@@ -31,14 +31,19 @@
 
   // ---------- Ilustraciones (Google Flow) ----------
   // Cuando una ilustración esté en assets/ilustraciones/, se añade su nombre a ILUS_LISTAS.
-  const ILUS = { F10: 'cat-proteccion-social', 'F10.2': 'cat-pensiones', F07: 'cat-sanidad', F09: 'cat-educacion', F04: 'cat-economia', F01: 'cat-gobierno',
-    INT: 'cat-deuda', F03: 'cat-seguridad', F08: 'cat-cultura', F05: 'cat-medio-ambiente', F02: 'cat-defensa', F06: 'cat-vivienda', I01: 'cat-impuestos', I02: 'cat-impuestos' };
-  const ILUS_LISTAS = new Set(['cat-educacion']);
+  // Qué ilustración lleva cada partida (las hijas usan la de su madre si no tienen una propia; decidido por Claude)
+  const ILUS = { F10: 'cat-proteccion-social', 'F10.2': 'cat-pensiones', 'F10.2.CLPAS': 'cat-pensionistas', 'F10.3': 'cat-pensionistas',
+    'F10.1': 'cat-trabajadores', 'F10.5': 'cat-trabajadores', 'F10.4': 'cat-familias', 'F10.6': 'cat-vivienda',
+    F07: 'cat-sanidad', F09: 'cat-educacion', 'F09.2': 'cat-estudiantes', 'F09.3': 'cat-estudiantes', 'F09.4': 'cat-estudiantes', 'F09.5': 'cat-estudiantes',
+    F04: 'cat-economia', 'F04.1': 'cat-empresas', 'F04.5': 'cat-transporte', 'F04.7': 'cat-empresas', F01: 'cat-gobierno',
+    INT: 'cat-deuda', F03: 'cat-seguridad', F08: 'cat-cultura', F05: 'cat-medio-ambiente', F02: 'cat-defensa', F06: 'cat-vivienda',
+    I01: 'cat-impuestos', 'I01.IS': 'cat-empresas', I02: 'cat-impuestos', I03: 'cat-impuestos', I04: 'cat-trabajadores', 'I04.EMP': 'cat-empresas', 'I04.AUT': 'cat-empresas', I05: 'cat-impuestos' };
+  const ILUS_LISTAS = new Set(['cat-educacion', 'cat-estudiantes', 'cat-familias', 'cat-trabajadores', 'cat-empresas', 'cat-economia', 'cat-medio-ambiente',
+    'cat-cultura', 'cat-transporte', 'cat-vivienda', 'cat-seguridad', 'cat-defensa', 'cat-proteccion-social', 'cat-pensionistas', 'cat-pensiones', 'cat-sanidad']);
+  // Sube por el árbol hasta encontrar una ilustración que ya esté hecha
   function ilustracion(id) {
-    let x = id;
-    while (x && !ILUS[x]) x = D.P[x] && D.P[x].padre;
-    const n = x && ILUS[x];
-    return n && ILUS_LISTAS.has(n) ? `assets/ilustraciones/${n}.webp` : null;
+    for (let x = id; x; x = D.P[x] && D.P[x].padre) if (ILUS[x] && ILUS_LISTAS.has(ILUS[x])) return `assets/ilustraciones/${ILUS[x]}.webp`;
+    return null;
   }
 
   // ---------- «Equivale a…» (costes medios de la pestaña Parámetros) ----------
@@ -547,8 +552,10 @@
       const pc100 = v / tot * 100;
       q('pct').textContent = pc100 > 0 && pc100 < 0.005 ? '< 0,01 %' : fmt(pc100, pc100 < 1 ? 2 : 1) + ' %';
       const hab = v * 1e6 / D.pob;
-      q('hab').textContent = hab >= 1 ? fmt(hab, hab < 10 ? 2 : 0) + ' €' : fmt(hab * 100, 0) + ' cént.';
-      q('mil').textContent = J.de1000(v, tot).txt;
+      // Tarjetas pequeñas: «cént.» en vez de «céntimos» para que quepa en el móvil
+      const corto = x => Math.abs(x) < 1e-9 ? '0 €' : Math.abs(x) >= 1 ? fmt(x, Math.abs(x) < 10 ? 2 : 0) + ' €' : Math.abs(x) * 100 < 0.5 ? '< 1 cént.' : fmt(x * 100, 0) + ' cént.';
+      q('hab').textContent = corto(hab);
+      q('mil').textContent = corto(J.de1000(v, tot).v);
       refrescarTipos(el);
       $$('[data-sub]', el).forEach(s => { s.textContent = millones(J.efReal(s.dataset.sub)); });
       const r = q('rango');
@@ -580,14 +587,18 @@
       }
       const ed = q('elim-d');
       if (ed) {
+        // Se compara siempre con la partida tal como era (con el resto de tus cambios), aunque ya la hayas tocado
+        const a = simular({ [id]: 0 }, () => ({ c: J.cuentas(), ap: J.apoyo(), v: J.efReal(id) }));
         const s = simular({ [id]: -100 }, () => ({ c: J.cuentas(), ap: J.apoyo() }));
-        ed.textContent = s.c.def < 0 ? 'Superávit ' + pct1(-s.c.def) : pct1(s.c.def); ed.style.color = s.c.def > e.c.def ? 'var(--coral-osc)' : 'var(--turquesa-osc)';
+        const ya = pc <= -100;
+        ed.textContent = s.c.def < 0 ? 'Superávit ' + pct1(-s.c.def) : pct1(s.c.def); ed.style.color = s.c.def > a.c.def + 1e-9 ? 'var(--coral-osc)' : s.c.def < a.c.def - 1e-9 ? 'var(--turquesa-osc)' : '';
         q('elim-a').textContent = fmt(s.ap.total, 1);
-        q('elim-a').style.color = s.ap.total < e.ap.total - 0.05 ? 'var(--coral-osc)' : s.ap.total > e.ap.total + 0.05 ? 'var(--turquesa-osc)' : '';
-        const ahorro = v;
-        if (this.ing) q('elim-t').textContent = `Dejarían de entrar ${millones(ahorro)} al año: el déficit pasaría del ${pct1(e.c.def)} al ${pct1(s.c.def)}. ` + (s.ap.total > e.ap.total + 0.05 ? `A quien lo paga le gustaría: el apoyo subiría ${fmt(s.ap.total - e.ap.total, 1)} puntos.` : 'Y habría que recortar gastos o subir otros impuestos.');
-        else q('elim-t').textContent = `Se ahorrarían ${millones(ahorro)} al año: ${s.c.def < 0 ? `pasarías de un déficit del ${pct1(e.c.def)} a un superávit (sobra dinero) del ${pct1(-s.c.def)}` : `el déficit pasaría del ${pct1(e.c.def)} al ${pct1(s.c.def)}`}. ` +
-          (s.ap.total < e.ap.total - 0.05 ? `Pero el apoyo ciudadano bajaría ${fmt(e.ap.total - s.ap.total, 1)} puntos: lo notarían quienes reciben este dinero.` : 'Casi nadie lo notaría en su bolsillo, pero el servicio dejaría de existir.');
+        q('elim-a').style.color = s.ap.total < a.ap.total - 0.05 ? 'var(--coral-osc)' : s.ap.total > a.ap.total + 0.05 ? 'var(--turquesa-osc)' : '';
+        const ahorro = a.v, defTxt = s.c.def < 0 ? `${ya ? 'pasas' : 'pasarías'} de un déficit del ${pct1(a.c.def)} a un superávit (sobra dinero) del ${pct1(-s.c.def)}` : `el déficit ${ya ? 'pasa' : 'pasaría'} del ${pct1(a.c.def)} al ${pct1(s.c.def)}`;
+        const dAp = a.ap.total - s.ap.total;
+        if (this.ing) q('elim-t').textContent = (ya ? `Ya lo has quitado: dejan de entrar ${millones(ahorro)} al año y ` : `Dejarían de entrar ${millones(ahorro)} al año: `) + `el déficit ${ya ? 'pasa' : 'pasaría'} del ${pct1(a.c.def)} al ${pct1(s.c.def)}. ` + (dAp < -0.05 ? `A quien lo paga le ${ya ? 'gusta' : 'gustaría'}: el apoyo ${ya ? 'sube' : 'subiría'} ${fmt(-dAp, 1)} puntos.` : dAp > 0.05 ? `Como lo pagan sobre todo los que más tienen, el resto lo ${ya ? 've' : 'vería'} injusto: el apoyo ${ya ? 'baja' : 'bajaría'} ${fmt(dAp, 1)} puntos.` : `Y ${ya ? 'hay' : 'habría'} que recortar gastos o subir otros impuestos.`);
+        else q('elim-t').textContent = (ya ? `Ya la has eliminado: te ahorras ${millones(ahorro)} al año y ` : `Se ahorrarían ${millones(ahorro)} al año: `) + defTxt + '. ' +
+          (dAp > 0.05 ? `Pero el apoyo ciudadano ${ya ? 'baja' : 'bajaría'} ${fmt(dAp, 1)} puntos: lo ${ya ? 'notan' : 'notarían'} quienes reciben este dinero.` : `Casi nadie lo ${ya ? 'nota' : 'notaría'} en su bolsillo, pero el servicio ${ya ? 'deja' : 'dejaría'} de existir.`);
       }
       const eqb = q('eq');
       if (eqb) {
@@ -682,7 +693,7 @@
       const ms = Math.max(Math.abs(e.c.saldo), Math.abs(BASE.c.saldo), 1);
       return par('Ingresos', BASE.c.I, e.c.I, v => millones(v), m, false) + par('Gastos', BASE.c.G, e.c.G, v => millones(v), m, true) +
         par(e.c.saldo < 0 ? 'Déficit' : 'Superávit', BASE.c.saldo, e.c.saldo, v => millones(v, true), ms, false) +
-        par('Déficit (% PIB)', BASE.c.def, e.c.def, pct1, 8, true) + par(`Deuda ${+D.anio + 5}`, BASE.deuda, e.deuda, pct1, 150, true) +
+        par(e.c.def < 0 ? 'Déficit o superávit (% PIB)' : 'Déficit (% PIB)', BASE.c.def, e.c.def, v => v < 0 ? 'superávit ' + pct1(-v) : pct1(v), 8, true) + par(`Deuda ${+D.anio + 5}`, BASE.deuda, e.deuda, pct1, 150, true) +
         par('Apoyo', BASE.ap.total, e.ap.total, v => fmt(v, 1), 100, false);
     },
     grafico(e) {
@@ -1431,6 +1442,7 @@
   const CON_NAV = { panel: 'gastos', ficha: 'gastos', resultados: 'resultados', ingresos: 'ingresos', pensiones: 'gastos', retos: 'retos', mitos: 'gastos', mito: 'gastos' };
   let actual = null;
   function pintar() {
+    if (!D || !J) return; // aún se están cargando los datos: se pinta al terminar
     const [r0, p] = (location.hash.slice(1) || 'inicio').split('/');
     const r = RUTAS[r0] ? r0 : 'inicio', S = RUTAS[r];
     cerrarHoja();

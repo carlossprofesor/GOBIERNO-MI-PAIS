@@ -289,7 +289,7 @@ body{padding-top:var(--barra-proto)}
 .moneda-1000 .centro{position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1.05}
 .moneda-1000 .centro b{font-size:26px;font-weight:800;display:block}
 .moneda-1000 .centro small{font-size:10px;font-weight:800;opacity:.9;letter-spacing:.04em}
-.rejilla-fun{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.rejilla-fun{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
 .fun{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:14px 16px;cursor:pointer;text-align:left;width:100%;
   transition:transform var(--rapido) var(--curva),box-shadow var(--rapido)}
 .fun:hover{transform:translateY(-2px);box-shadow:var(--sombra-3)}
@@ -727,3 +727,37 @@ html.sin-anim *,html.sin-anim *::before,html.sin-anim *::after{animation-duratio
 .anios div{background:var(--fondo);border-radius:12px;padding:8px 6px;text-align:center}
 .anios small{display:block;font-size:10px;font-weight:700;color:var(--tinta-3)}
 .anios b{display:block;font-size:var(--t-s);font-weight:800}
+
+/* ---------- Pantallas muy estrechas (320 px) ---------- */
+.fun{grid-template-columns:auto minmax(0,1fr) auto}
+.fun>span{min-width:0}
+.fun .linea2{flex-wrap:wrap;row-gap:2px}
+.destacada{grid-template-columns:minmax(0,1fr) auto}
+.destacada>div{min-width:0}
+.balanza .cab>div{min-width:0}
+.titulo-sec>div{min-width:0}
+.rejilla-fun>*{min-width:0}
+.mito-oye,.mito-cifra{overflow-wrap:anywhere}
+@media (max-width:359px){
+  .contenedor{padding:0 12px}
+  .fun{gap:10px;padding:12px}
+  .fun .tile,.fun>svg:first-child{width:42px;height:42px}
+  .destacada{gap:10px}
+  .destacada .moneda-1000{width:84px;height:84px}
+  .destacada .moneda-1000 .centro b{font-size:19px}
+  .destacada .moneda-1000 .centro small{font-size:8px}
+  .destacada .gran{font-size:var(--t-xl)}
+  .balanza .cab{flex-wrap:wrap}
+  .titulo-sec{flex-wrap:wrap;align-items:flex-start}
+  .saludo h1{font-size:var(--t-2xl)}
+  .balanza .fila{grid-template-columns:80px 1fr auto}
+}
+h1,h2,h3{overflow-wrap:break-word;hyphens:auto}
+.de-a s{white-space:nowrap}
+@media (max-width:359px){
+  .pantalla h1{font-size:min(var(--t-3xl),30px)}
+}
+@media (max-width:420px){
+  .control-pie{flex-wrap:wrap}
+  .control-pie .btn{flex:1 1 100%;white-space:normal}
+}
