@@ -158,23 +158,28 @@
     const PESO = { alta: d.par.P_PESO_ALTA ?? 1, media: d.par.P_PESO_MEDIA ?? .5, baja: d.par.P_PESO_BAJA ?? .2 };
     const G = Object.fromEntries(d.grupos.map(g => [g.id, g]));
     const principales = d.grupos.filter(g => g.tipo === 'principal');
+    // Reparte un cambio de dinero entre los grupos afectados.
+    // alta/media/baja dicen qué parte de la carga (o del beneficio) se lleva cada grupo de la lista;
+    // «todos» se reparte entre los grupos principales según su número de personas.
+    // Lo que se lleva una capa (rentas altas, jóvenes…) se queda en esa capa: cuenta para el apoyo
+    // solo a través de las personas de esa capa, no de todo el grupo principal.
     function repartir(delta, txt, acc) {
       if (!delta || !txt) return;
       const ent = [];
       txt.split(';').map(s => s.trim()).filter(Boolean).forEach(s => {
         const [g, n] = s.split(':').map(x => x.trim());
         const w = PESO[n] ?? .2;
-        if (g === 'todos') principales.forEach(p => ent.push({ g: p.id, w, cap: false }));
-        else if (G[g]) ent.push({ g, w, cap: G[g].tipo === 'capa' });
+        if (g === 'todos') ent.push({ todos: true, w });
+        else if (G[g] && G[g].tipo !== 'total') ent.push({ g, w, cap: G[g].tipo === 'capa' });
       });
-      const W = ent.reduce((a, e) => a + e.w * G[e.g].personas, 0);
+      const W = ent.reduce((a, e) => a + e.w, 0);
       if (!W) return;
+      const pobPrin = principales.reduce((a, p) => a + p.personas, 0);
       ent.forEach(e => {
-        const parte = delta * e.w * G[e.g].personas / W;
-        if (e.cap) {
-          acc.capa[e.g] = (acc.capa[e.g] || 0) + parte;
-          for (const [p, f] of Object.entries(CAPAS[e.g] || {})) acc.prin[p] = (acc.prin[p] || 0) + parte * f;
-        } else acc.prin[e.g] = (acc.prin[e.g] || 0) + parte;
+        const parte = delta * e.w / W;
+        if (e.todos) principales.forEach(p => { acc.prin[p.id] = (acc.prin[p.id] || 0) + parte * p.personas / pobPrin; });
+        else if (e.cap) acc.capa[e.g] = (acc.capa[e.g] || 0) + parte;
+        else acc.prin[e.g] = (acc.prin[e.g] || 0) + parte;
       });
     }
     function apoyo() {
@@ -203,6 +208,15 @@
       };
       const prin = principales.map(g => fila(g, acc.prin[g.id]));
       const capas = d.grupos.filter(g => g.tipo === 'capa').map(g => fila(g, acc.capa[g.id]));
+      // Cada capa mueve la satisfacción de los grupos principales solo en la parte de personas que tiene en ellos
+      for (const c of capas) {
+        const dif = c.sat - ini; if (!dif) continue;
+        for (const [p, f] of Object.entries(CAPAS[c.id] || {})) {
+          const g = prin.find(x => x.id === p); if (!g) continue;
+          const parte = Math.min(1, f * c.personas / g.personas);
+          g.sat = Math.max(0, Math.min(100, g.sat + dif * parte));
+        }
+      }
       const tot = prin.reduce((a, g) => a + g.personas, 0);
       let total = prin.reduce((a, g) => a + g.sat * g.personas, 0) / tot;
       const c = cuentas();
