@@ -658,6 +658,7 @@
   <section class="tarjeta aparece" style="--i:4;margin-top:12px"><h3>¿Quién gana y quién pierde?</h3><p class="etiqueta" style="margin:4px 0 6px">Cambio de dinero por persona y apoyo de cada grupo</p>
     <div class="grupos">${e.ap.prin.slice().sort((x, y) => y.personas - x.personas).map(g => this.grupo(g)).join('')}</div>
     <div class="quienes" style="margin-top:12px">${e.ap.capas.map(g => `<span class="chip ${g.sat >= 52.5 ? 'baja' : g.sat <= 47.5 ? 'alerta' : ''}">${esc(g.nombre.replace(/ \(.*\)/, ''))}: ${fmt(g.sat, 0)}</span>`).join('')}</div>
+    ${Math.abs(e.ap.justicia || 0) >= 0.05 ? `<p class="nota">${I('balanza', 16)}<span>${e.ap.justicia > 0 ? `Las rentas altas pagan ${millones(e.ap.pagoRicos)} más. El resto lo ve más justo y su apoyo sube` : `Las rentas altas pagan ${millones(-e.ap.pagoRicos)} menos. El resto lo ve injusto y su apoyo baja`} ${fmt(Math.abs(e.ap.justicia), 1)} puntos de media, más en los grupos con menos renta (estimación).</span></p>` : ''}
     <p class="nota">${I('info', 16)}<span>Es una simulación simplificada, no una encuesta real. Los grupos de colores no se solapan y suman toda la población de 16 años o más.</span></p>
   </section>
   <div class="acciones">
@@ -1405,6 +1406,7 @@
       La c media es ${fmt(p.P_C, 2)}, pero de un dinero extra, como un premio, se gasta menos (unos 0,40 según el Banco de España). Los estudios dan multiplicadores entre 0,6 y 2,5.</p>
       <p class="explica" style="margin-top:8px">El efecto se va apagando: queda el ${fmt((p.P_EFECTO_A2 || 0) * 100, 0)} % el segundo año, el ${fmt((p.P_EFECTO_A3 || 0) * 100, 0)} % el tercero… Es mayor en una recesión (×${fmt(p.P_K_RECESION, 1)}) y menor con la deuda por encima del ${fmt(p.P_DEUDA_ESTRES, 0)} % (×${fmt(p.P_K_ESTRES, 1)}).
       Por cada 1 % que sube el PIB, el empleo sube un ${fmt(p.P_OKUN, 1)} %. Las subidas de IVA y especiales pasan a los precios, y si sube mucho un impuesto, su base baja un poco.</p>
+      <p class="explica" style="margin-top:8px">Con los impuestos de los que más tienen (tramo más alto del IRPF, IRPF del ahorro, sociedades y patrimonio), una parte se escapa desde el primer punto: se declara menos, se lleva a otros países o se busca la forma de pagar menos. Por eso recaudan algo menos de lo que parece.</p>
       <h3 class="sub-h">Año a año</h3>
       <div class="anios">${x.anios.map(a => `<div><small>${a.anio}</small><b class="num">${s2(a.dPIBpct)} %</b><small>déficit ${fmt(a.def, 1)} %</small></div>`).join('')}</div>`);
   }

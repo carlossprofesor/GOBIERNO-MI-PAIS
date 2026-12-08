@@ -95,6 +95,11 @@
     familias_hijos: { trabajadores_privado: .6, empleados_publicos: .2, autonomos: .1, otros: .1 },
     rentas_altas: { trabajadores_privado: .4, empleados_publicos: .2, autonomos: .3, pensionistas: .1 }
   };
+  // Impuestos que pagan sobre todo las rentas altas: en avanzado, al subirlos una parte se escapa (estimación de Claude)
+  const RICOS = new Set(['I01.T6', 'I01.TAH', 'I01.IS']);
+  const RICOS_PCT = new Set(['I03.PATR']);
+  // Cuánto valora cada grupo que paguen más las rentas altas: más cuanto menos renta tiene (estimación de Claude)
+  const JUSTICIA_TOPE = 1.5;
   // Tipos que se cambian en puntos: impuesto de sociedades y cotizaciones (el tipo sale de Desgloses cuando existe)
   const TIPOS_PARTIDA = { 'I01.IS': { tipo: 25, dato: null }, 'I04.EMP': { dato: 'I04.D.TIPOEMP' }, 'I04.TRAB': { dato: 'I04.D.TIPOTRAB' }, 'I04.AUT': { dato: 'I04.D.TIPOAUT' } };
 
@@ -112,17 +117,31 @@
     const esIngreso = id => d.raizDe[id] === 'INGRESO';
     const factor = id => 1 + (st.pct[id] || 0) / 100;
     const tramosDe = pid => d.tramos.filter(t => t.pid === pid);
-    // En modo avanzado, subir mucho un impuesto reduce un poco su base (P_BASE_UMBRAL y P_BASE_REDUCCION)
-    const reduccion = pts => st.avanzado && pts > (d.par.P_BASE_UMBRAL ?? 3) ? (pts - (d.par.P_BASE_UMBRAL ?? 3)) * (d.par.P_BASE_REDUCCION ?? 1) / 100 : 0;
-    const deltaBase = (base, tipo, pts) => base * pts / 100 - base * reduccion(pts) * (tipo + pts) / 100;
-    const deltaTramos = pid => tramosDe(pid).reduce((a, t) => a + deltaBase(t.imp, t.tipoImp, st.pts[t.id] || 0), 0);
-    const deltaTipo = pid => tiposPartida[pid] ? deltaBase(d.P[pid].imp / tiposPartida[pid] * 100, tiposPartida[pid], st.pts[pid] || 0) : 0;
+    // En modo avanzado, subir mucho un impuesto reduce un poco su base (P_BASE_UMBRAL y P_BASE_REDUCCION).
+    // En los impuestos de las rentas altas la base baja desde el primer punto (elusión y deslocalización):
+    // baja P_ELUSION_RICOS × puntos / (100 − tipo), que es la elasticidad de la renta declarada (estimación de Claude)
+    const reduccion = (pts, tipo, id) => {
+      if (!st.avanzado || pts <= 0) return 0;
+      const umb = d.par.P_BASE_UMBRAL ?? 3;
+      const gen = pts > umb ? (pts - umb) * (d.par.P_BASE_REDUCCION ?? 1) / 100 : 0;
+      const ric = RICOS.has(id) ? (d.par.P_ELUSION_RICOS ?? 0) * pts / Math.max(1, 100 - tipo) : 0;
+      return Math.min(.9, Math.max(gen, ric));
+    };
+    const deltaBase = (base, tipo, pts, id) => base * pts / 100 - base * reduccion(pts, tipo, id) * (tipo + pts) / 100;
+    const deltaTramos = pid => tramosDe(pid).reduce((a, t) => a + deltaBase(t.imp, t.tipoImp, st.pts[t.id] || 0, t.id), 0);
+    const deltaTipo = pid => tiposPartida[pid] ? deltaBase(d.P[pid].imp / tiposPartida[pid] * 100, tiposPartida[pid], st.pts[pid] || 0, pid) : 0;
+    // Patrimonio: si se sube lo que se recauda, en avanzado una parte se escapa (como mucho el 60 %)
+    const fuga = id => {
+      const p = st.pct[id] || 0;
+      if (!st.avanzado || p <= 0 || !RICOS_PCT.has(id)) return 0;
+      return d.P[id].imp * p / 100 * Math.min(.6, (d.par.P_ELUSION_RICOS ?? 0) * p / 100);
+    };
 
     function ef(id) {
       const ch = d.hijos[id];
       if (ch && ch.length) return ch.reduce((a, c) => a + ef(c), 0) * factor(id) + (st.abs[id] || 0);
       let v = d.P[id].imp * factor(id) + (st.abs[id] || 0);
-      if (esIngreso(id)) v += deltaTramos(id) + deltaTipo(id);
+      if (esIngreso(id)) v += deltaTramos(id) + deltaTipo(id) - fuga(id);
       return v;
     }
     // Importe de una partida contando también los cambios hechos en sus partidas madre
@@ -190,14 +209,14 @@
         const base = d.P[id].imp;
         let anc = 1, x = d.P[id].padre;
         while (x) { anc *= factor(x); x = d.P[x].padre; }
-        const dPct = (base * factor(id) - base) * anc + base * (anc - 1);
+        const dPct = (base * factor(id) - base - fuga(id)) * anc + base * (anc - 1);
         if (Math.abs(dPct) > 1e-9) repartir(ing ? -dPct : dPct, d.P[id].grupos, acc);
         if (ing && deltaTipo(id)) repartir(-deltaTipo(id) * anc, d.P[id].grupos, acc);
       }
       for (const t of d.tramos) {
         let anc = 1, x = t.pid;
         while (x) { anc *= factor(x); x = d.P[x].padre; }
-        const dt = deltaBase(t.imp, t.tipoImp, st.pts[t.id] || 0) * anc;
+        const dt = deltaBase(t.imp, t.tipoImp, st.pts[t.id] || 0, t.id) * anc;
         if (dt) repartir(-dt, GRUPOS_TRAMO[t.id] || d.P[t.pid].grupos, acc);
       }
       const sens = d.par.P_SENSIB ?? 5, ini = d.par.P_APOYO_INICIO ?? 50;
@@ -217,13 +236,26 @@
           g.sat = Math.max(0, Math.min(100, g.sat + dif * parte));
         }
       }
+      // Sensación de justicia: si las rentas altas pagan más, el resto lo valora un poco (y al revés si pagan menos).
+      // Sube como mucho P_JUSTICIA_MAX puntos y cada vez da menos (tanh). No cuenta para las propias rentas altas.
+      const pagoRicos = -(acc.capa.rentas_altas || 0);
+      const jMax = d.par.P_JUSTICIA_MAX ?? 0, jEsc = d.par.P_JUSTICIA_ESCALA || 2000;
+      const justicia = jMax * Math.tanh(pagoRicos / jEsc);
+      const ingMedio = (G.todos && G.todos.ingreso) || 16387, ric = G.rentas_altas;
+      if (Math.abs(justicia) > 1e-6) for (const g of prin) {
+        const f = Math.min(JUSTICIA_TOPE, ingMedio / G[g.id].ingreso);
+        const sinRicos = 1 - Math.min(1, ric ? (CAPAS.rentas_altas[g.id] || 0) * ric.personas / g.personas : 0);
+        g.justicia = justicia * f * sinRicos;
+        g.sat = Math.max(0, Math.min(100, g.sat + g.justicia));
+      }
       const tot = prin.reduce((a, g) => a + g.personas, 0);
       let total = prin.reduce((a, g) => a + g.sat * g.personas, 0) / tot;
       const c = cuentas();
       const umbral = Math.max(d.par.P_LIM_DEF ?? 3, B.def);
       const penal = Math.max(0, c.def - umbral) * (d.par.P_PEN_DEFICIT ?? 2);
       total = Math.max(0, Math.min(100, total - penal));
-      return { total, prin, capas, penal };
+      const jTotal = prin.reduce((a, g) => a + (g.justicia || 0) * g.personas, 0) / tot;
+      return { total, prin, capas, penal, pagoRicos, justicia: jTotal };
     }
 
     function foto() { return JSON.stringify({ pct: st.pct, pts: st.pts }); }

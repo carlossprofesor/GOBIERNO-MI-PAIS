@@ -26,11 +26,14 @@ P_TRASLADO_IMP,Parte de una subida de IVA o especiales que pasa a los precios,1,
 P_PRECIOS_DEMANDA,Subida de precios por cada 1 % de PIB de demanda nueva,0.3,puntos de IPC,Empleo y precios,avanzado,"Si el Estado gasta mucho más, una parte se va a precios."
 P_BASE_UMBRAL,Subida de un impuesto a partir de la cual se reduce la base,3,puntos,Empleo y precios,avanzado,"Si un impuesto sube mucho, la gente compra o declara menos y la base baja."
 P_BASE_REDUCCION,Cuánto baja la base por cada punto por encima del umbral,1,% de la base,Empleo y precios,avanzado,"Por cada punto de subida por encima del umbral, la base baja un 1 %."
+P_ELUSION_RICOS,Cuánto se escapa al subir los impuestos de las rentas altas,0.4,elasticidad,Empleo y precios,avanzado,"Si suben los impuestos de los que más ganan, una parte de lo que declaran se va a otros países o se esconde: por cada 1 % que baja lo que les queda, lo declarado baja un 0,4 % (estimación de Claude)."
 P_APOYO_INICIO,Apoyo ciudadano al empezar,50,% de personas,Apoyo ciudadano,todos,"Con el presupuesto real, la mitad de las personas está satisfecha."
 P_PESO_ALTA,Cuánto cuenta una partida que afecta «mucho»,1,peso,Apoyo ciudadano,todos,Peso de la intensidad «alta».
 P_PESO_MEDIA,Cuánto cuenta una partida que afecta «algo»,0.5,peso,Apoyo ciudadano,todos,Peso de la intensidad «media».
 P_PESO_BAJA,Cuánto cuenta una partida que afecta «poco»,0.2,peso,Apoyo ciudadano,todos,Peso de la intensidad «baja».
 P_SENSIB,Cambio de satisfacción por cada 1 % de ingreso ganado o perdido,5,puntos,Apoyo ciudadano,todos,"Si un grupo pierde el 1 % de su ingreso típico, su satisfacción baja 5 puntos."
+P_JUSTICIA_MAX,Apoyo máximo por sensación de justicia,3,puntos,Apoyo ciudadano,todos,"Si los que más ganan pagan más, el resto lo ve más justo y el apoyo sube como mucho 3 puntos (más en los grupos con menos renta). Si pagan menos, baja igual (estimación de Claude)."
+P_JUSTICIA_ESCALA,Dinero de las rentas altas para notar la sensación de justicia,2000,millones de euros,Apoyo ciudadano,todos,Con 2.000 millones más pagados por las rentas altas se nota ya tres cuartas partes del efecto; luego cada vez da menos (estimación de Claude).
 P_PEN_DEFICIT,Apoyo que se pierde por cada punto de déficit por encima del 3 %,2,puntos,Apoyo ciudadano,todos,Un déficit muy alto preocupa y el apoyo baja.
 P_PEN_DEUDA,Apoyo que se pierde cada año por cada 5 puntos que sube la deuda,1,puntos,Apoyo ciudadano,todos,"Si la deuda no para de subir, el apoyo baja con el tiempo."
 P_PRESION_UE,Presión fiscal media de la UE,40.4,% del PIB,Referencias,todos,"Lo que se paga de media en impuestos y cotizaciones en la UE, comparado con el PIB."
