@@ -1,0 +1,7 @@
+id,nombre,unidad,2024,2023,2022,2021,2020,fuente,enlace
+G_PIB,PIB a precios corrientes,millones de €,1598588,1496277,1375863,1235474,1129214,"Banco de España, Boletín Estadístico, cuadro 2.9",https://www.bde.es/webbde/es/estadis/infoest/a0209.pdf
+G_POB,Población (1 de julio),personas,48821936,48320520,47781354,47346836,47344852,"INE, Estadística continua de población (ECP320)",https://www.ine.es/jaxiT3/Tabla.htm?t=56934
+G_SALDO,Saldo de las administraciones (déficit si es negativo),millones de €,-50807,-50027,-63105,-82174,-111897,"Banco de España, Boletín Estadístico, cuadro 2.9",https://www.bde.es/webbde/es/estadis/infoest/a0209.pdf
+G_DEUDA,Deuda de las administraciones,millones de €,1620578,1575377,1504105,1429404,1346916,"Banco de España, Boletín Estadístico, cuadro 2.9",https://www.bde.es/webbde/es/estadis/infoest/a0209.pdf
+G_INT,Intereses de la deuda,millones de €,39644,36726,32610,26976,26092,"IGAE, COFOG 2020-2024",https://www.igae.pap.hacienda.gob.es/sitios/igae/es-ES/Contabilidad/ContabilidadNacional/Publicaciones/Documents/AAPP_A/Funcional%202020-2024.pdf
+G_GASTO,Gasto público total,millones de €,725001,680225,637117,611124,580164,"IGAE, COFOG 2020-2024",https://www.igae.pap.hacienda.gob.es/sitios/igae/es-ES/Contabilidad/ContabilidadNacional/Publicaciones/Documents/AAPP_A/Funcional%202020-2024.pdf

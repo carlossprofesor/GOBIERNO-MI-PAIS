@@ -1,0 +1,46 @@
+id,nombre,valor,unidad,bloque,modo,que_es
+P_LIM_DEF,Límite de déficit de la UE,3,% del PIB,Cuentas,todos,La UE pide que el déficit no pase del 3 % del PIB.
+P_LIM_DEUDA,Límite de deuda de la UE,60,% del PIB,Cuentas,todos,"La UE pide que la deuda no pase del 60 % del PIB. España está muy por encima, como Francia o Italia."
+P_PAGAS,Pagas de las pensiones al año,14,pagas,Cuentas,todos,Las pensiones se cobran en 14 pagas: una cada mes y dos extra.
+P_TIPO_INT,Interés medio de la deuda,2.21,%,Cuentas,todos,Lo que se paga de media al año por cada 100 € de deuda.
+P_CREC_2025,Crecimiento del PIB nominal en 2025,5.7,%,Cuentas,todos,"Cuánto creció el PIB en euros en 2025, contando la subida de precios."
+P_CREC_2026,Crecimiento del PIB nominal previsto para 2026,3.5,%,Cuentas,todos,Previsión oficial de cuánto crecerá el PIB en euros.
+P_CREC_2027,Crecimiento del PIB nominal previsto para 2027,3.4,%,Cuentas,todos,Previsión oficial de cuánto crecerá el PIB en euros.
+P_CREC_2028,Crecimiento del PIB nominal previsto para 2028,3.2,%,Cuentas,todos,Previsión oficial de cuánto crecerá el PIB en euros.
+P_CREC_2029,Crecimiento del PIB nominal previsto para 2029,3.2,%,Cuentas,todos,Se supone que crece como en 2028.
+P_C,Propensión marginal a consumir (c),0.864,de cada 1 €,Multiplicador,avanzado,"De cada euro más de renta disponible, cuánto se gasta. El resto se ahorra (s = 1 − c)."
+P_T,Tipo impositivo medio (t),0.421456,de cada 1 €,Multiplicador,avanzado,"De cada euro más de PIB, cuánto se llevan los impuestos y las cotizaciones."
+P_M,Propensión a importar (m),0.329,de cada 1 €,Multiplicador,avanzado,"De cada euro que se gasta, cuánto va a productos de otros países."
+P_K,Multiplicador del gasto público (k),1.206072,veces,Multiplicador,avanzado,Cuánto sube el PIB por cada euro más de gasto público.
+P_K_TR,Multiplicador de las transferencias y de los impuestos,1.042046,veces,Multiplicador,avanzado,"Cuánto sube el PIB por cada euro más de pensiones, paro o ayudas, o por cada euro menos de impuestos."
+P_EFECTO_A1,Efecto que queda el año 1,1,parte del efecto,Multiplicador,avanzado,El primer año el multiplicador actúa entero.
+P_EFECTO_A2,Efecto que queda el año 2,0.6,parte del efecto,Multiplicador,avanzado,El segundo año queda el 60 % del efecto.
+P_EFECTO_A3,Efecto que queda el año 3,0.3,parte del efecto,Multiplicador,avanzado,El tercer año queda el 30 %.
+P_EFECTO_A4,Efecto que queda el año 4,0.1,parte del efecto,Multiplicador,avanzado,El cuarto año queda el 10 %.
+P_EFECTO_A5,Efecto que queda el año 5,0,parte del efecto,Multiplicador,avanzado,El quinto año ya no queda efecto.
+P_K_RECESION,Multiplicador en una recesión,1.5,veces,Multiplicador,avanzado,En una crisis el gasto público mueve más la economía.
+P_K_ESTRES,Multiplicador con la deuda disparada,0.5,veces,Multiplicador,avanzado,"Si la deuda es muy alta, gastar más mueve menos la economía."
+P_DEUDA_ESTRES,Deuda a partir de la cual hay estrés fiscal,120,% del PIB,Multiplicador,avanzado,Por encima de esta deuda se usa el multiplicador con la deuda disparada.
+P_OKUN,Cuánto sube el empleo por cada 1 % que sube el PIB,0.8,% de empleo,Empleo y precios,avanzado,"Ley de Okun: si el PIB crece un 1 %, el empleo crece un 0,8 %."
+P_TRASLADO_IMP,Parte de una subida de IVA o especiales que pasa a los precios,1,parte,Empleo y precios,avanzado,"Si sube el IVA, las tiendas suben los precios."
+P_PRECIOS_DEMANDA,Subida de precios por cada 1 % de PIB de demanda nueva,0.3,puntos de IPC,Empleo y precios,avanzado,"Si el Estado gasta mucho más, una parte se va a precios."
+P_BASE_UMBRAL,Subida de un impuesto a partir de la cual se reduce la base,3,puntos,Empleo y precios,avanzado,"Si un impuesto sube mucho, la gente compra o declara menos y la base baja."
+P_BASE_REDUCCION,Cuánto baja la base por cada punto por encima del umbral,1,% de la base,Empleo y precios,avanzado,"Por cada punto de subida por encima del umbral, la base baja un 1 %."
+P_APOYO_INICIO,Apoyo ciudadano al empezar,50,% de personas,Apoyo ciudadano,todos,"Con el presupuesto real, la mitad de las personas está satisfecha."
+P_PESO_ALTA,Cuánto cuenta una partida que afecta «mucho»,1,peso,Apoyo ciudadano,todos,Peso de la intensidad «alta».
+P_PESO_MEDIA,Cuánto cuenta una partida que afecta «algo»,0.5,peso,Apoyo ciudadano,todos,Peso de la intensidad «media».
+P_PESO_BAJA,Cuánto cuenta una partida que afecta «poco»,0.2,peso,Apoyo ciudadano,todos,Peso de la intensidad «baja».
+P_SENSIB,Cambio de satisfacción por cada 1 % de ingreso ganado o perdido,5,puntos,Apoyo ciudadano,todos,"Si un grupo pierde el 1 % de su ingreso típico, su satisfacción baja 5 puntos."
+P_PEN_DEFICIT,Apoyo que se pierde por cada punto de déficit por encima del 3 %,2,puntos,Apoyo ciudadano,todos,Un déficit muy alto preocupa y el apoyo baja.
+P_PEN_DEUDA,Apoyo que se pierde cada año por cada 5 puntos que sube la deuda,1,puntos,Apoyo ciudadano,todos,"Si la deuda no para de subir, el apoyo baja con el tiempo."
+P_PRESION_UE,Presión fiscal media de la UE,40.4,% del PIB,Referencias,todos,"Lo que se paga de media en impuestos y cotizaciones en la UE, comparado con el PIB."
+P_PRESION_ES,Presión fiscal de España,37.012601,% del PIB,Referencias,todos,"Lo que se paga en España en impuestos y cotizaciones, comparado con el PIB."
+P_OTAN_TOTAL,Objetivo de gasto en defensa de la OTAN para 2035,5,% del PIB,Referencias,todos,"3,5 % defensa básica + 1,5 % seguridad."
+P_OTAN_BASICA,Objetivo de la OTAN en defensa básica,3.5,% del PIB,Referencias,todos,Parte del objetivo que es defensa en sentido estricto.
+P_OTAN_ESPANA,Compromiso de España con la OTAN,2.1,% del PIB,Referencias,todos,"España acordó cumplir sus compromisos con alrededor del 2,1 % del PIB."
+P_IPC_PENSIONES,Subida de las pensiones con el IPC (2025),2.8,%,Referencias,todos,Cuánto suben las pensiones para no perder poder de compra.
+P_EQ_PENSION,Pensión media de jubilación al año,20197.38,€ al año,Equivale a,todos,pensiones de jubilación durante un año
+P_EQ_BECA,Beca media por estudiante,1234.462813,€ al año,Equivale a,todos,becas
+P_EQ_SANIDAD,Lo que cuesta de media un trabajador de la sanidad pública al año,58787.6,€ al año,Equivale a,todos,trabajadores de la sanidad pública durante un año
+P_EQ_EDUCACION,Lo que cuesta de media un trabajador de la educación pública al año,56100.2,€ al año,Equivale a,todos,trabajadores de la educación pública durante un año
+P_EQ_HABITANTES,Habitantes,48821936,personas,Equivale a,todos,€ por habitante al año
