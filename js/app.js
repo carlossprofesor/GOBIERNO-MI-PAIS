@@ -199,14 +199,21 @@
       const inp = $('input', h), out = $('.res-b', h);
       const pinta = () => {
         const q = sinTildes(inp.value.trim());
-        if (q.length < 2) { out.innerHTML = `<p class="nota">${I('info', 16)}<span>Escribe con tus palabras: «colegios», «jubilados», «gasolina»…</span></p>`; return; }
+        if (q.length < 2) {
+          out.innerHTML = `<p class="nota">${I('info', 16)}<span>Escribe con tus palabras: «colegios», «jubilados», «gasolina»…</span></p>
+            <button class="resultado-b" data-ir="#mitos"><span class="tile" style="width:40px;height:40px;--a:#FF8F87;--b:#D4524C">${I('lupa', 20, '#fff')}</span><span><b>Cazabulos: mito y realidad</b><small>Lo que se oye y lo que dicen los datos</small></span></button>`;
+          return;
+        }
+        const mitos = D.mitos.filter(m => sinTildes(m.busquedas).split(';').some(x => x.trim() && (x.trim().includes(q) || q.includes(x.trim()))) || sinTildes(m.tema).includes(q)).slice(0, 3);
         const r = Object.values(D.P).filter(p => p.id !== 'GASTO' && p.id !== 'INGRESO').map(p => {
-          const n = sinTildes(p.nombre), s = sinTildes(p.sin);
-          const pts = n.startsWith(q) ? 3 : n.includes(q) ? 2 : s.split(';').some(x => x.trim().startsWith(q)) ? 1.5 : s.includes(q) ? 1 : 0;
+          const n = sinTildes(p.nombre), syn = sinTildes(p.sin);
+          const pts = n.startsWith(q) ? 3 : n.includes(q) ? 2 : syn.split(';').some(x => x.trim().startsWith(q)) ? 1.5 : syn.includes(q) ? 1 : 0;
           return { p, pts };
         }).filter(x => x.pts).sort((a, b) => b.pts - a.pts || b.p.imp - a.p.imp).slice(0, 8);
-        out.innerHTML = r.length ? r.map(({ p }) => `<button class="resultado-b" data-ir="#ficha/${p.id}">${Iconos.ficha(p.id, 40)}<span><b>${esc(p.nombre)}</b><small>${millones(p.imp)} · ${J.esIngreso(p.id) ? 'ingreso' : 'gasto'}</small></span></button>`).join('')
-          : `<p class="nota">${I('alerta', 16)}<span>Esta partida no aparece con ese nombre en los presupuestos. Prueba con otra palabra.</span></p>`;
+        const htmlM = mitos.map(m => `<button class="resultado-b" data-ir="#mito/${m.id}"><span class="tile" style="width:40px;height:40px;--a:#FF8F87;--b:#D4524C">${I('lupa', 20, '#fff')}</span><span><b>Mito y realidad: ${esc(m.tema)}</b><small>${esc(m.lo_que_se_oye)}</small></span></button>`).join('');
+        const htmlP = r.map(({ p }) => `<button class="resultado-b" data-ir="#ficha/${p.id}">${Iconos.ficha(p.id, 40)}<span><b>${esc(p.nombre)}</b><small>${millones(p.imp)} · ${J.esIngreso(p.id) ? 'ingreso' : 'gasto'}</small></span></button>`).join('');
+        out.innerHTML = htmlM + htmlP || `<p class="nota">${I('alerta', 16)}<span>Esta partida no aparece con ese nombre en los presupuestos. Prueba con una de estas:</span></p>
+          ${['F07', 'F09', 'F10', 'I01.IRPF'].map(id => `<button class="resultado-b" data-ir="#ficha/${id}">${Iconos.ficha(id, 40)}<span><b>${esc(D.P[id].nombre)}</b><small>${millones(D.P[id].imp)}</small></span></button>`).join('')}`;
       };
       inp.addEventListener('input', pinta); pinta(); setTimeout(() => inp.focus(), 50);
     });
@@ -355,6 +362,7 @@
     <div class="fila"><span><b>Lo que sale</b><small>Todo el gasto público</small></span><span class="cifra num" data-k="vg">–</span><span class="barra"><i data-k="bg" style="--c:linear-gradient(90deg,#FFC27D,var(--naranja))"></i></span></div>
     <div class="hueco" data-k="hueco">${I('alerta', 22)}<span data-k="hueco-t">–</span><span class="grande num" data-k="vs">–</span></div>
   </section>
+  <button class="tarjeta cazabulos aparece" style="--i:1;margin-top:12px" data-ir="#mitos"><span class="tile" style="width:48px;height:48px;--a:#FF8F87;--b:#D4524C">${I('lupa', 24, '#fff')}</span><span><b>Cazabulos</b><small>¿Los políticos, la Casa Real o los inmigrantes se llevan el presupuesto? Mira los datos.</small></span>${I('flecha', 20)}</button>
   <div class="titulo-sec aparece" style="--i:2"><div><h2>¿En qué se gasta?</h2><p>Toca una partida para verla y cambiarla</p></div><span class="chip oro">${I('moneda', 14)} de cada 1.000 €</span></div>
   <section class="tarjeta destacada aparece" style="--i:2" data-ir="#pensiones" data-fun="F10" role="button" tabindex="0">
     <div><span class="insignia">${I('estrella', 12)} La partida más grande</span>
@@ -1011,11 +1019,58 @@
     montar(el) { el.addEventListener('click', ev => { const b = ev.target.closest('[data-reto]'); if (b) abrirReto(b.dataset.reto); }); }
   };
 
+
+  // =====================================================================
+  //  CAZABULOS: MITO Y REALIDAD
+  // =====================================================================
+  function datosMito(m) {
+    const ids = (m.partidas_relacionadas || '').split(';').map(x => x.trim()).filter(x => D.P[x]);
+    const cifra = m.cifra_millones !== '' ? Number(String(m.cifra_millones).replace(',', '.')) : null;
+    const soloGasto = ids.length && ids.every(x => !J.esIngreso(x));
+    return { ids, cifra: isFinite(cifra) ? cifra : null, soloGasto };
+  }
+  const Mitos = {
+    html() {
+      return `<div class="mitos-cab"><div class="contenedor">
+        <p class="etiqueta" style="color:#FFD2CF">Cazabulos</p><h1>Mito y realidad</h1>
+        <p>Lo que se oye en la calle y en las redes, comparado con lo que dicen los datos oficiales.</p></div></div>
+      <div class="contenedor con-nav" style="margin-top:-34px;position:relative"><div class="rejilla-fun">
+      ${D.mitos.map((m, i) => { const x = datosMito(m); return `<button class="tarjeta mito aparece" style="--i:${i}" data-ir="#mito/${m.id}">
+        <span class="mito-tema">${esc(m.tema)}</span>
+        <span class="mito-oye">${esc(m.lo_que_se_oye)}</span>
+        ${x.cifra != null ? `<span class="mito-cifra"><b class="num">${millones(x.cifra)}</b> · ${J.de1000(x.cifra, BASE.c.G).txt} de cada 1.000 € de gasto</span>` : '<span class="mito-cifra">No es una partida del presupuesto</span>'}
+        <span class="mito-ver">Ver qué dicen los datos ${I('flecha', 16)}</span></button>`; }).join('')}
+      </div></div>`;
+    }
+  };
+  const Mito = {
+    html(p) {
+      const m = D.mitos.find(x => x.id === p) || D.mitos[0], x = datosMito(m);
+      this.m = m;
+      const pctG = x.cifra != null ? x.cifra / BASE.c.G * 100 : null;
+      return `${hudHTML()}<div class="contenedor con-nav">
+      <section class="tarjeta mito-ficha aparece">
+        <nav class="miga"><a href="#mitos">Cazabulos</a>${I('flecha', 12)}<span>${esc(m.tema)}</span></nav>
+        <h1>${esc(m.tema)}</h1>
+        <div class="mito-bloque oye"><p class="etiqueta">Lo que se oye</p><p class="cita">${esc(m.lo_que_se_oye)}</p></div>
+        <div class="mito-bloque real"><p class="etiqueta">Qué dicen los datos</p><p>${esc(m.la_realidad)}</p>${m.dato_clave ? `<p class="clave">${I('info', 16)} ${esc(m.dato_clave)}</p>` : ''}</div>
+        ${x.cifra != null ? `<div class="datos3"><div class="dato"><b class="num">${millones(x.cifra)}</b><small>al año (${esc(m['año'])})</small></div>
+          <div class="dato"><b class="num">${pctG < 0.01 ? '< 0,01 %' : fmt(pctG, pctG < 1 ? 2 : 1) + ' %'}</b><small>del gasto público</small></div>
+          <div class="dato"><b class="num">${J.de1000(x.cifra, BASE.c.G).txt}</b><small>de cada 1.000 € de gasto</small></div></div>` : ''}
+        ${x.cifra != null && x.soloGasto ? `<div class="eliminar" style="margin-top:12px;border-radius:var(--r-m);padding:14px"><h3 style="display:flex;gap:8px;align-items:center;font-size:var(--t-m)">${I('alerta', 20)} Si se eliminara del todo</h3>
+          <p style="color:var(--tinta-2);font-weight:500;margin-top:6px">El déficit pasaría del <b>${pct1(BASE.c.def)}</b> al <b>${pct1((-BASE.c.saldo - x.cifra) / D.pib * 100)}</b> del PIB.</p></div>` : ''}
+        ${x.ids.length ? `<h3 class="sub-h">Partidas relacionadas</h3>${x.ids.map(id => `<button class="subp" data-ir="#ficha/${id}"><span><h4>${esc(D.P[id].nombre)}</h4></span><span class="der"><span class="num">${millones(D.P[id].imp)}</span>${I('flecha', 18)}</span></button>`).join('')}` : ''}
+        <p class="fuente" style="margin-top:12px">${I('info', 16)}<span>Fuente: ${esc(m.fuente)}${m.enlace ? ` · <a href="${esc(m.enlace)}" target="_blank" rel="noopener">ver el documento oficial</a>` : ''}</span></p>
+      </section>
+      <button class="btn btn-claro btn-ancho" style="margin-top:12px" data-ir="#mitos">${I('atras', 18)} Más mitos</button></div>`;
+    }
+  };
+
   // =====================================================================
   //  Navegación entre pantallas
   // =====================================================================
-  const RUTAS = { inicio: Inicio, avatar: Crear, panel: Panel, ficha: Ficha, resultados: Resultados, ingresos: Ingresos, pensiones: Pensiones, retos: MapaRetos };
-  const CON_NAV = { panel: 'gastos', ficha: 'gastos', resultados: 'resultados', ingresos: 'ingresos', pensiones: 'gastos', retos: 'retos' };
+  const RUTAS = { inicio: Inicio, avatar: Crear, panel: Panel, ficha: Ficha, resultados: Resultados, ingresos: Ingresos, pensiones: Pensiones, retos: MapaRetos, mitos: Mitos, mito: Mito };
+  const CON_NAV = { panel: 'gastos', ficha: 'gastos', resultados: 'resultados', ingresos: 'ingresos', pensiones: 'gastos', retos: 'retos', mitos: 'gastos', mito: 'gastos' };
   let actual = null;
   function pintar() {
     const [r0, p] = (location.hash.slice(1) || 'inicio').split('/');
@@ -1036,7 +1091,7 @@
     const nav = $('#nav');
     nav.classList.toggle('oculto', !CON_NAV[r]);
     $$('button', nav).forEach(b => { if (b.dataset.nav === CON_NAV[r]) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-    document.title = { inicio: 'Gobierno mi país', avatar: 'Crea tu personaje · Gobierno mi país', panel: 'Panel del Gobierno · Gobierno mi país', ficha: (D.P[Ficha.id] || {}).nombre + ' · Gobierno mi país', resultados: 'Resultados · Gobierno mi país', ingresos: 'Ingresos · Gobierno mi país', pensiones: 'Pensiones · Gobierno mi país', retos: 'Retos · Gobierno mi país' }[r];
+    document.title = { inicio: 'Gobierno mi país', avatar: 'Crea tu personaje · Gobierno mi país', panel: 'Panel del Gobierno · Gobierno mi país', ficha: (D.P[Ficha.id] || {}).nombre + ' · Gobierno mi país', resultados: 'Resultados · Gobierno mi país', ingresos: 'Ingresos · Gobierno mi país', pensiones: 'Pensiones · Gobierno mi país', retos: 'Retos · Gobierno mi país', mitos: 'Cazabulos · Gobierno mi país', mito: 'Mito y realidad · Gobierno mi país' }[r];
     if (r === 'ficha' && J.esIngreso(Ficha.id)) $$('button', nav).forEach(b => { if (b.dataset.nav === 'ingresos') b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   }
   function refrescar() {
