@@ -182,6 +182,7 @@ body{padding-top:var(--barra-proto)}
 .inicio-ciudad img{width:100%;height:100%;display:block;object-fit:cover;object-position:56% 62%;
   -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 22%);mask-image:linear-gradient(180deg,transparent 0,#000 22%);animation:ciudad-entra 1.2s var(--curva) both}
 @keyframes ciudad-entra{from{opacity:0;transform:scale(1.04)}}
+.inicio-ciudad picture{display:contents}
 .inicio-ciudad::after{content:"";position:absolute;inset:auto 0 0 0;height:62%;background:linear-gradient(180deg,transparent,rgba(14,27,44,.55) 45%,rgba(14,27,44,.92))}
 .inicio-cab{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:14px var(--e4) 0}
 .sello{display:flex;align-items:center;gap:10px;font-size:var(--t-xs);font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#E9D7B6}
@@ -524,6 +525,16 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radiu
   .inicio-titulo{padding-top:3vh}
   .inicio-heroe{width:240px}
   .res-cuerpo .dos{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+}
+/* Pantallas verticales: la ciudad vertical (C2) ocupa toda la pantalla */
+@media (orientation:portrait){
+  .inicio-ciudad{inset:0;height:auto}
+  .inicio-ciudad picture{display:block;width:100%;height:100%}
+  .inicio-ciudad img{object-position:var(--ox,30%) 100%;-webkit-mask-image:none;mask-image:none}
+  .inicio-ciudad::before{content:"";position:absolute;inset:0 0 auto 0;height:52%;z-index:1;background:linear-gradient(180deg,rgba(14,27,44,.88),rgba(14,27,44,.55) 55%,transparent)}
+  .inicio-ciudad::after{z-index:1;height:38%}
+  .inicio .estrellas,.inicio .nube{display:none}
+  .inicio-escena{justify-content:flex-start;padding-left:max(4vw,calc(50% - 300px))}
 }
 @media (max-width:380px){
   .metros{gap:6px}.metro{padding:8px 8px 9px}.metro .m-val{font-size:19px}
