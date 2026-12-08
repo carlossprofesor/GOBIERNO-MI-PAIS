@@ -6,6 +6,7 @@ from desgloses import D
 from resto import GENERAL_HEAD, GENERAL, GRUPOS_HEAD, GRUPOS, GRUPOS_FUENTE, PARAM_HEAD, PARAM
 from mitos import MITOS_HEAD, MITOS
 from niveles import NIVELES_HEAD, NIVELES
+from eventos import EVENTOS_HEAD, EVENTOS
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "datos", "2024")
 
@@ -90,10 +91,16 @@ for n in NIVELES:
     for campo in (n[6], n[7], n[8], n[9], n[10]):
         for m in re.findall(r"\b([FI][0-9]{2}(?:\.[A-Z0-9]+)*|INT)\b", campo or ""):
             assert m in ids or m in tram or m in grupos_esp, ("nivel con partida desconocida", n[0], m)
+for e in EVENTOS:
+    for campo in e[16:23]:
+        for m in re.findall(r"\b(?:gasto|ingreso) ([A-Z][A-Z0-9.]*)", campo or ""):
+            assert m in ids, ("evento con partida desconocida", e[0], m)
+# la columna «imagen» no está en la hoja: el nombre de la ilustración se pone en la app
+write("Eventos.csv", EVENTOS_HEAD[:-1], [[num(v) if isinstance(v, float) else ("" if v is None else v) for v in e[:-1]] for e in EVENTOS])
 write("Niveles.csv", NIVELES_HEAD, [[num(v) if isinstance(v, float) else v for v in n] for n in NIVELES])
 
 with open(os.path.join(OUT, "..", "indice.json"), "w", encoding="utf-8") as f:
     json.dump({"años": [2024], "por_defecto": 2024,
-               "archivos": ["Partidas", "Desgloses", "General", "Grupos", "Parametros", "Mitos", "Niveles"]},
+               "archivos": ["Partidas", "Desgloses", "General", "Grupos", "Parametros", "Mitos", "Niveles", "Eventos"]},
               f, ensure_ascii=False, indent=1)
 print("Listo")

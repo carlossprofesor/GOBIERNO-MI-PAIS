@@ -51,7 +51,7 @@
 
   // ---------- Preparar los datos ----------
   function preparar(raw) {
-    const d = { anio: raw.anio, P: {}, hijos: {}, raizDe: {}, D: [], par: {}, grupos: [], G: {}, mitos: raw.Mitos || [], niveles: raw.Niveles || [] };
+    const d = { anio: raw.anio, P: {}, hijos: {}, raizDe: {}, D: [], par: {}, grupos: [], G: {}, mitos: raw.Mitos || [], niveles: raw.Niveles || [], eventos: raw.Eventos || [] };
     for (const r of raw.Partidas) {
       d.P[r.id] = { id: r.id, padre: r.id_padre || null, nombre: r.nombre, imp: num(r.importe) || 0, anio: r['año'], fuente: r.fuente, enlace: r.enlace,
         que: r.que_es, benef: r.beneficiarios, sin: r.sinonimos, grupos: r.grupos_afectados, prov: r.provisional === 'sí', oficial: r.nombre_oficial };
@@ -99,7 +99,8 @@
   const TIPOS_PARTIDA = { 'I01.IS': { tipo: 25, dato: null }, 'I04.EMP': { dato: 'I04.D.TIPOEMP' }, 'I04.TRAB': { dato: 'I04.D.TIPOTRAB' }, 'I04.AUT': { dato: 'I04.D.TIPOAUT' } };
 
   function nuevo(d, guardado) {
-    const st = { pct: {}, pts: {} };
+    // abs: millones que se suman o restan a una partida (eventos); avanzado: activa la reducción de la base
+    const st = { pct: {}, pts: {}, abs: {}, avanzado: false };
     if (guardado) { Object.assign(st.pct, guardado.pct || {}); Object.assign(st.pts, guardado.pts || {}); }
     const hist = [];
     const tiposPartida = {};
@@ -111,13 +112,16 @@
     const esIngreso = id => d.raizDe[id] === 'INGRESO';
     const factor = id => 1 + (st.pct[id] || 0) / 100;
     const tramosDe = pid => d.tramos.filter(t => t.pid === pid);
-    const deltaTramos = pid => tramosDe(pid).reduce((a, t) => a + t.imp * (st.pts[t.id] || 0) / 100, 0);
-    const deltaTipo = pid => tiposPartida[pid] ? d.P[pid].imp * (st.pts[pid] || 0) / tiposPartida[pid] : 0;
+    // En modo avanzado, subir mucho un impuesto reduce un poco su base (P_BASE_UMBRAL y P_BASE_REDUCCION)
+    const reduccion = pts => st.avanzado && pts > (d.par.P_BASE_UMBRAL ?? 3) ? (pts - (d.par.P_BASE_UMBRAL ?? 3)) * (d.par.P_BASE_REDUCCION ?? 1) / 100 : 0;
+    const deltaBase = (base, tipo, pts) => base * pts / 100 - base * reduccion(pts) * (tipo + pts) / 100;
+    const deltaTramos = pid => tramosDe(pid).reduce((a, t) => a + deltaBase(t.imp, t.tipoImp, st.pts[t.id] || 0), 0);
+    const deltaTipo = pid => tiposPartida[pid] ? deltaBase(d.P[pid].imp / tiposPartida[pid] * 100, tiposPartida[pid], st.pts[pid] || 0) : 0;
 
     function ef(id) {
       const ch = d.hijos[id];
-      if (ch && ch.length) return ch.reduce((a, c) => a + ef(c), 0) * factor(id);
-      let v = d.P[id].imp * factor(id);
+      if (ch && ch.length) return ch.reduce((a, c) => a + ef(c), 0) * factor(id) + (st.abs[id] || 0);
+      let v = d.P[id].imp * factor(id) + (st.abs[id] || 0);
       if (esIngreso(id)) v += deltaTramos(id) + deltaTipo(id);
       return v;
     }
@@ -131,8 +135,8 @@
       const G = ef('GASTO'), I = ef('INGRESO'), saldo = I - G;
       return { G, I, saldo, def: -saldo / d.pib * 100, int: ef('INT') };
     }
-    const vacio = { pct: {}, pts: {} };
-    function conEstado(s, fn) { const bk = { pct: st.pct, pts: st.pts }; st.pct = s.pct; st.pts = s.pts; try { return fn(); } finally { st.pct = bk.pct; st.pts = bk.pts; } }
+    const vacio = { pct: {}, pts: {}, abs: {} };
+    function conEstado(s, fn) { const bk = { pct: st.pct, pts: st.pts, abs: st.abs }; st.pct = s.pct; st.pts = s.pts; st.abs = s.abs || {}; try { return fn(); } finally { st.pct = bk.pct; st.pts = bk.pts; st.abs = bk.abs; } }
     const B = conEstado(vacio, cuentas);
 
     function deuda5(c) {
@@ -188,7 +192,7 @@
       for (const t of d.tramos) {
         let anc = 1, x = t.pid;
         while (x) { anc *= factor(x); x = d.P[x].padre; }
-        const dt = t.imp * (st.pts[t.id] || 0) / 100 * anc;
+        const dt = deltaBase(t.imp, t.tipoImp, st.pts[t.id] || 0) * anc;
         if (dt) repartir(-dt, GRUPOS_TRAMO[t.id] || d.P[t.pid].grupos, acc);
       }
       const sens = d.par.P_SENSIB ?? 5, ini = d.par.P_APOYO_INICIO ?? 50;

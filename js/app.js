@@ -21,7 +21,9 @@
   if (perfil) perfil.cfg = limpiaCfg(perfil.cfg);
   const ajustes = LS.get('ajustes', { anim: true });
   const visitas = new Set(LS.get('visitas', []));
-  let D, J, RETOS = [], RETO = null, BASE_RETO;
+  let D, J, RETOS = [], RETO = null, BASE_RETO, EVENTO = LS.get('evento', null);
+  let DIF = LS.get('dificultad', 'basico');
+  const NOMBRE_DIF = { basico: 'Básico', avanzado: 'Avanzado', eventos: 'Avanzado con eventos' };
   const progreso = LS.get('progreso', {});
   const app = $('#app');
   const reducido = () => !ajustes.anim || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -86,8 +88,30 @@
 
   // ---------- Estado del juego ----------
   function estado() {
-    const c = J.cuentas(), d5 = J.deuda5(c), ap = J.apoyo();
-    return { c, d5, deuda: d5[d5.length - 1].pct, ap };
+    let c = J.cuentas(), d5 = J.deuda5(c), ap = J.apoyo();
+    const ef = efectosEvento();
+    if (ef && Object.keys(ef.apoyo).length) ap = ajustarApoyo(ap, ef.apoyo);
+    const e = { c, d5, deuda: d5[d5.length - 1].pct, ap };
+    if (DIF !== 'basico' && BASE) {
+      const crisis = RETO && RETO.r.avanzado;
+      const eco = Economia.calcular(J, D, BASE, { recesion: !!crisis, shock: (ef ? ef.pib : 0) + (crisis ? -0.03 * D.pib : 0) });
+      e.c = Object.assign({}, c, { def: eco.def1, saldo: eco.saldo1 });
+      e.d5 = eco.d5; e.deuda = eco.d5[eco.d5.length - 1].pct; e.eco = eco;
+      const pen = eco.pen.length ? eco.pen[eco.pen.length - 1] : 0;
+      if (pen) e.ap = Object.assign({}, e.ap, { total: Math.max(0, e.ap.total - pen) });
+      e.apoyoMin = Math.max(0, ap.total - Math.max(0, ...eco.pen, 0));
+    }
+    return e;
+  }
+  // Suma a la satisfacción de cada grupo los puntos de un evento («apoyo todos +3»)
+  function ajustarApoyo(ap, deltas) {
+    const prin = ap.prin.map(g => {
+      const dlt = (deltas[g.id] || 0) + (deltas.todos || 0);
+      return dlt ? Object.assign({}, g, { sat: Math.max(0, Math.min(100, g.sat + dlt)) }) : g;
+    });
+    const tot = prin.reduce((a, g) => a + g.personas, 0);
+    const total = Math.max(0, Math.min(100, prin.reduce((a, g) => a + g.sat * g.personas, 0) / tot - (ap.penal || 0)));
+    return Object.assign({}, ap, { prin, total });
   }
   let BASE;
   function hayCambios() { return Object.keys(J.st.pct).length + Object.keys(J.st.pts).length > 0; }
@@ -126,6 +150,8 @@
     <button class="metro" data-metro="deuda" aria-label="Deuda: ver detalle"><div class="m-et"><span>Deuda ${+D.anio + 5}</span><small data-hud="deu-d"></small></div><div class="m-val num"><span data-hud="deu">–</span></div><div class="barra"><i data-hud="deu-b"></i><b style="left:${60 / 150 * 100}%"></b></div></button>
     <button class="metro" data-metro="apoyo" aria-label="Apoyo ciudadano: ver detalle"><div class="m-et"><span>Apoyo</span><small data-hud="apo-d"></small></div><div class="m-val num"><span data-hud="apo">–</span></div><div class="barra"><i data-hud="apo-b"></i><b style="left:50%"></b></div></button>
   </div>
+  ${DIF !== 'basico' ? `<button class="eco-fila" data-acc="eco" aria-label="Efectos en la economía"><span>${I('subida', 15)} PIB <b class="num" data-hud="pib">–</b></span><span>${I('personas', 15)} Empleo <b class="num" data-hud="emp">–</b></span><span>${I('moneda', 15)} Precios <b class="num" data-hud="ipc">–</b></span></button>` : ''}
+  ${EVENTO && EVENTO.opcion && tareaEvento() ? `<button class="tarea-ev" data-acc="evento-ver">${I('alerta', 16)}<span data-hud="tarea">–</span></button>` : ''}
   ${RETO ? `<div class="reto-barra"><button class="reto-info" data-acc="reto-info">${I('retos', 18)}<span><small>Reto ${RETO.r.orden}</small><b>${esc(RETO.r.nombre)}</b></span><span class="reto-est" data-hud="est">${[0, 1, 2].map(() => I('estrella', 16)).join('')}</span></button><button class="btn btn-oro reto-fin" data-acc="reto-fin">Terminar</button></div>` : ''}
 </div></header>`;
   }
@@ -154,6 +180,14 @@
       const k = m.dataset.metro, v = k === 'def' ? -dd : k === 'deuda' ? -du : da;
       m.classList.toggle('bien', v > 0.05); m.classList.toggle('mal', v < -0.05);
     });
+    if (q('pib') && e.eco) {
+      q('pib').textContent = (e.eco.dPIBpct >= 0 ? '+' : '−') + fmt(Math.abs(e.eco.dPIBpct), 2) + ' %';
+      q('emp').textContent = (e.eco.empleos >= 0 ? '+' : '−') + fmt(Math.abs(e.eco.empleos), 0);
+      q('ipc').textContent = (e.eco.ipc >= 0 ? '+' : '−') + fmt(Math.abs(e.eco.ipc), 1);
+      q('pib').className = 'num ' + (e.eco.dPIBpct > 0.005 ? 'delta-baja' : e.eco.dPIBpct < -0.005 ? 'delta-sube' : '');
+      q('emp').className = 'num ' + (e.eco.empleos > 0.5 ? 'delta-baja' : e.eco.empleos < -0.5 ? 'delta-sube' : '');
+    }
+    if (q('tarea')) q('tarea').textContent = textoTarea(e);
     const est = q('est');
     if (est && RETO) { const sR = estrellasReto(); $$('svg', est).forEach((x, i) => x.classList.toggle('on', !!sR[i])); }
     const a = animo(e);
@@ -181,17 +215,17 @@
   }
 
   // ---------- Hoja emergente ----------
-  function abrirHoja(html, alAbrir) {
+  function abrirHoja(html, alAbrir, fija) {
     cerrarHoja();
     const v = document.createElement('div'); v.className = 'velo';
     const h = document.createElement('section'); h.className = 'hoja'; h.setAttribute('role', 'dialog'); h.setAttribute('aria-modal', 'true');
     h.innerHTML = `<div class="asa"></div>${html}`;
-    v.addEventListener('click', cerrarHoja);
+    if (!fija) v.addEventListener('click', cerrarHoja); else h.dataset.fija = '1';
     document.body.append(v, h);
     if (alAbrir) alAbrir(h);
   }
   function cerrarHoja() { $$('.velo,.hoja').forEach(x => x.remove()); }
-  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') cerrarHoja(); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('.hoja[data-fija]')) cerrarHoja(); });
 
   // ---------- Buscador ----------
   function buscador() {
@@ -242,6 +276,7 @@
   </div>
   <div class="inicio-escena"><div class="inicio-heroe">${Avatar.svg(p.cfg, 'contento', { label: 'Tu personaje' })}<div class="bocadillo">¿Gobernamos?</div></div></div>
   <div class="inicio-panel">
+    <div class="difs-inicio" role="group" aria-label="Dificultad">${Object.keys(NOMBRE_DIF).map(k => `<button data-dif-ini="${k}" aria-pressed="${DIF === k}">${k === 'eventos' ? 'Con eventos' : NOMBRE_DIF[k]}</button>`).join('')}</div>
     <button class="btn btn-oro btn-grande btn-ancho" data-ir="#avatar">${I('cupula', 24)} Comenzar a gobernar</button>
     ${perfil ? `<button class="btn btn-cristal btn-ancho" data-ir="#panel">${I('flecha', 20)} Continuar partida de ${esc(perfil.nick)}</button>` : ''}
     <p class="privacidad">${I('candado', 16)} Esta app no guarda ni envía ningún dato personal.</p>
@@ -612,6 +647,14 @@
       <div class="leyenda-linea"><span><i style="background:#B9C5D3"></i>Sin cambios</span><span><i style="background:var(--electrico)"></i>Tu propuesta</span></div>
       <p class="nota">${I('info', 16)}<span>La UE pide no pasar del 60 %. Cálculo simplificado con el crecimiento previsto del PIB.</span></p></section>
   </div>
+  ${e.eco ? `<section class="tarjeta aparece" style="--i:4;margin-top:12px"><h3>Efectos en la economía</h3><p class="etiqueta" style="margin:4px 0 12px">Estimación simplificada · primer año</p>
+    <div class="datos3"><div class="dato"><b class="num">${(e.eco.dPIBpct >= 0 ? '+' : '−') + fmt(Math.abs(e.eco.dPIBpct), 2)} %</b><small>PIB</small></div>
+      <div class="dato"><b class="num">${(e.eco.empleos >= 0 ? '+' : '−') + fmt(Math.abs(e.eco.empleos), 0)}</b><small>empleos</small></div>
+      <div class="dato"><b class="num">${(e.eco.ipc >= 0 ? '+' : '−') + fmt(Math.abs(e.eco.ipc), 1)}</b><small>puntos de IPC</small></div></div>
+    <button class="btn btn-claro btn-ancho" style="margin-top:12px" data-acc="eco">${I('info', 18)} ¿Cómo se calcula?</button></section>` : ''}
+  ${EVENTO && EVENTO.opcion ? (() => { const ev = evDato(EVENTO.id); return `<section class="tarjeta aparece" style="--i:4;margin-top:12px"><h3>Evento del año</h3><p class="etiqueta" style="margin:4px 0 10px">Gravedad ${EVENTO.grav} · ${millones(EVENTO.impacto)}</p>
+    <p style="font-weight:800">${esc(ev.titular_en_el_juego)}</p><p class="nota">${I('check', 16)}<span>Tu respuesta: ${esc(ev['opcion_' + EVENTO.opcion])}</span></p>
+    <button class="btn btn-claro btn-ancho" style="margin-top:10px" data-acc="evento-ver">Esto pasó de verdad</button></section>`; })() : ''}
   <section class="tarjeta aparece" style="--i:4;margin-top:12px"><h3>¿Quién gana y quién pierde?</h3><p class="etiqueta" style="margin:4px 0 6px">Cambio de dinero por persona y apoyo de cada grupo</p>
     <div class="grupos">${e.ap.prin.slice().sort((x, y) => y.personas - x.personas).map(g => this.grupo(g)).join('')}</div>
     <div class="quienes" style="margin-top:12px">${e.ap.capas.map(g => `<span class="chip ${g.sat >= 52.5 ? 'baja' : g.sat <= 47.5 ? 'alerta' : ''}">${esc(g.nombre.replace(/ \(.*\)/, ''))}: ${fmt(g.sat, 0)}</span>`).join('')}</div>
@@ -866,7 +909,7 @@
   // =====================================================================
   function guardarReto() {
     if (!RETO) { LS.set('reto', null); return; }
-    LS.set('reto', { id: RETO.r.id, vistas: [...RETO.vistas], acierto: RETO.acierto, libre: RETO.libre });
+    LS.set('reto', { id: RETO.r.id, vistas: [...RETO.vistas], acierto: RETO.acierto, libre: RETO.libre, receta: RETO.receta || null });
   }
   let setPct0, setPts0;
   function instalarGuardas() {
@@ -884,14 +927,19 @@
     J.setPct = guarda(setPct0, 'esta partida'); J.setPts = guarda(setPts0, 'este impuesto');
   }
   function aplicarCambiosReto(r) { for (const c of r.cambios) (c.pts ? setPts0 : setPct0)(c.id, c.v, true); }
-  function estrellasReto() {
+  function estrellasReto(final) {
     if (!RETO) return [false, false, false];
     const lib = RETO.rg.libres();
+    const e = estado();
+    const recetas = new Set(LS.get('recetas', [])); if (RETO.receta) recetas.add(RETO.receta);
+    const extra = { ha_abierto_fichas: lib.length > 0 && lib.every(x => RETO.vistas.has(x)), acierta_pregunta_inicial: RETO.acierto === true,
+      receta_elegida: !!RETO.receta, años_jugados: final ? 5 : 0, recetas_probadas: final ? recetas.size : 0 };
+    if (e.eco) extra.eco = { def: e.c.def, def5: e.eco.def5, saldo: e.c.saldo, deuda5: e.deuda, apoyo: e.ap.total, apoyoMin: e.apoyoMin };
     try {
-      return Retos.evaluar(RETO.r, J, D, BASE_RETO, { ha_abierto_fichas: lib.length > 0 && lib.every(x => RETO.vistas.has(x)), acierta_pregunta_inicial: RETO.acierto === true });
+      return Retos.evaluar(RETO.r, J, D, BASE_RETO, extra);
     } catch (err) { console.error(err); return [false, false, false]; }
   }
-  const desbloqueado = (r, i) => !r.avanzado && (i === 0 || (progreso[RETOS[i - 1].id] || 0) >= 1);
+  const desbloqueado = (r, i) => (!r.avanzado || DIF !== 'basico') && (i === 0 || (progreso[RETOS[i - 1].id] || 0) >= 1);
   function destinoReto(r) {
     const ids = r.reglas.todoFija ? [...r.reglas.libres] : r.cambios.map(c => c.id);
     if (!ids.length) return '#panel';
@@ -913,12 +961,12 @@
   function abrirReto(id) {
     const i = RETOS.findIndex(x => x.id === id), r = RETOS[i];
     if (!r) return;
-    if (r.avanzado) { aviso('Este reto necesita el modo avanzado, que llega muy pronto.', 'candado'); return; }
+    if (r.avanzado && DIF === 'basico') { aviso('Este reto necesita la dificultad avanzada. Cámbiala tocando «Básico» arriba o en el inicio.', 'candado'); return; }
     if (!desbloqueado(r, i)) { aviso('Consigue al menos una estrella en el reto anterior para desbloquearlo.', 'candado'); return; }
     abrirHoja(fichaReto(r) + `<div class="acciones" style="margin-top:16px"><button class="btn btn-claro" data-hoja="cerrar">Ahora no</button><button class="btn btn-oro" data-empezar="${r.id}">${I('retos', 20)} Empezar</button></div>`, h => {
       h.addEventListener('click', ev => {
         if (ev.target.closest('[data-hoja="cerrar"]')) cerrarHoja();
-        else if (ev.target.closest('[data-empezar]')) { if (r.pregunta) pregunta(r); else empezarReto(r, null); }
+        else if (ev.target.closest('[data-empezar]')) { if (r.avanzado) recetaCrisis(r); else if (r.pregunta) pregunta(r); else empezarReto(r, null); }
       });
     });
   }
@@ -964,7 +1012,8 @@
   }
   function terminarReto() {
     if (!RETO) return;
-    const r = RETO.r, s = estrellasReto(), n = s.filter(Boolean).length;
+    const r = RETO.r, s = estrellasReto(true), n = s.filter(Boolean).length;
+    if (RETO.receta) { const rc = new Set(LS.get('recetas', [])); rc.add(RETO.receta); LS.set('recetas', [...rc]); }
     const antes = progreso[r.id] || 0;
     if (n > antes) { progreso[r.id] = n; LS.set('progreso', progreso); }
     const i = RETOS.indexOf(r), sig = RETOS[i + 1];
@@ -977,7 +1026,7 @@
       ${n ? `<div class="aprendido"><h3>${I('info', 20)} Lo que has aprendido</h3><p>${esc(r.final)}</p></div>` : ''}
       ${n > antes && antes ? `<p class="nota">${I('estrella', 16)}<span>¡Has mejorado tu marca!</span></p>` : ''}
     </div>
-    <div class="acciones" style="margin-top:16px">${n ? `<button class="btn btn-claro" data-f="repetir">${I('reiniciar', 18)} Repetir</button>${sig && !sig.avanzado ? `<button class="btn btn-oro" data-f="sig">Siguiente reto ${I('flecha', 18)}</button>` : `<button class="btn btn-oro" data-f="mapa">Volver a los retos</button>`}`
+    <div class="acciones" style="margin-top:16px">${n ? `<button class="btn btn-claro" data-f="repetir">${I('reiniciar', 18)} Repetir</button>${sig && (!sig.avanzado || DIF !== 'basico') ? `<button class="btn btn-oro" data-f="sig">Siguiente reto ${I('flecha', 18)}</button>` : `<button class="btn btn-oro" data-f="mapa">Volver a los retos</button>`}`
       : `<button class="btn btn-claro" data-f="salir">Salir del reto</button><button class="btn btn-oro" data-f="seguir">Seguir intentándolo</button>`}</div>`, h => {
       h.addEventListener('click', ev => {
         const b = ev.target.closest('[data-f]'); if (!b) return;
@@ -999,11 +1048,12 @@
 
   const MapaRetos = {
     html() {
-      const total = RETOS.filter(r => !r.avanzado).length * 3, tengo = RETOS.reduce((a, r) => a + (progreso[r.id] || 0), 0);
+      const total = RETOS.filter(r => !r.avanzado || DIF !== 'basico').length * 3, tengo = RETOS.reduce((a, r) => a + (progreso[r.id] || 0), 0);
       const pos = i => [50, 74, 60, 30, 24, 44][i % 6];
       return `<div class="mapa-cab"><div class="contenedor">
         <p class="etiqueta" style="color:var(--dorado)">Modo retos</p><h1>Retos del Gobierno</h1>
         <p>Supera cada reto para desbloquear el siguiente. Cuantas más estrellas, mejor.</p>
+        <button class="chip-dif" data-acc="dif" style="margin-top:10px">Dificultad: ${NOMBRE_DIF[DIF]} · cambiar</button>
         <div class="mapa-total"><span class="tile" style="width:44px;height:44px;--a:#FFD978;--b:#D9A23A">${I('estrella', 24, '#fff')}</span><div><b class="num">${tengo} / ${total}</b><small>estrellas conseguidas</small></div>
         ${RETO ? `<button class="btn btn-cristal" data-acc="reto-info" style="margin-left:auto;min-height:44px;font-size:var(--t-s)">Reto en curso: ${esc(RETO.r.nombre)}</button>` : ''}</div>
       </div></div>
@@ -1011,7 +1061,7 @@
         <svg class="camino" viewBox="0 0 100 ${RETOS.length * 120}" preserveAspectRatio="none" aria-hidden="true"><path d="${RETOS.map((r, i) => (i ? 'L' : 'M') + pos(i) + ' ' + (i * 120 + 50)).join(' ')}" fill="none" stroke="#C9D6E6" stroke-width="1.2" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/></svg>
         ${RETOS.map((r, i) => {
           const ok = desbloqueado(r, i), e = progreso[r.id] || 0, actual = RETO && RETO.r.id === r.id;
-          const estado = r.avanzado ? 'avanzado' : !ok ? 'bloqueado' : e ? 'hecho' : 'libre';
+          const estado = r.avanzado && DIF === 'basico' ? 'avanzado' : !ok ? 'bloqueado' : e ? 'hecho' : 'libre';
           return `<button class="nivel ${estado} ${actual ? 'actual' : ''} aparece" style="--i:${i};top:${i * 120}px;left:${pos(i)}%" data-reto="${r.id}" aria-label="Reto ${r.orden}: ${esc(r.nombre)}">
             <span class="disco">${estado === 'bloqueado' || estado === 'avanzado' ? I('candado', 26) : `<b>${r.orden}</b>`}</span>
             <span class="est-n">${[0, 1, 2].map(k => `<i class="${k < e ? 'on' : ''}">${I('estrella', 14)}</i>`).join('')}</span>
@@ -1140,7 +1190,9 @@
     const hoy = new Date();
     return {
       nick: yo().nick, nombres, fecha: hoy.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }), anio: D.anio,
-      modo: RETO ? `Reto ${reto.nombre}` : 'Modo libre', dificultad: 'Dificultad básica: déficit, deuda y apoyo ciudadano', reto,
+      modo: RETO ? `Reto ${reto.nombre}` : 'Modo libre', dificultad: 'Dificultad: ' + NOMBRE_DIF[DIF] + (DIF === 'basico' ? ' (déficit, deuda y apoyo ciudadano)' : ' (con efectos estimados en PIB, empleo y precios)'), reto,
+      eco: e.eco ? { pib: (e.eco.dPIBpct >= 0 ? '+' : '-') + fmt(Math.abs(e.eco.dPIBpct), 2) + ' %', rango: e.eco.rangoPct.map(v => fmt(v, 2) + ' %').join(' a '), empleos: (e.eco.empleos >= 0 ? '+' : '-') + fmt(Math.abs(e.eco.empleos), 0), ipc: (e.eco.ipc >= 0 ? '+' : '-') + fmt(Math.abs(e.eco.ipc), 1) + ' puntos' } : null,
+      evento: EVENTO && EVENTO.opcion ? (() => { const ev = evDato(EVENTO.id); return { titular: ev.titular_en_el_juego, gravedad: EVENTO.grav, impacto: millones(EVENTO.impacto), respuesta: ev['opcion_' + EVENTO.opcion], real: `Esto pasó de verdad (${ev.cuando}): ${ev.que_paso} ${ev.que_hizo_el_gobierno}`, fuente: ev.fuente }; })() : null,
       resumen, cambios, impuestos, pensiones, grupos, medallas: MEDALLAS.filter(m => m.ok(e)).map(m => m.nombre), justificacion, fuentes, avatar
     };
   }
@@ -1211,6 +1263,165 @@
     }, objetivo ? 450 : 0);
   }
 
+
+  // =====================================================================
+  //  EVENTOS SORPRESA (dificultad «Avanzado con eventos»)
+  // =====================================================================
+  const IMG_EVENTO = { E01: 'evento-ucrania', E02: 'evento-crisis-petroleo', E03: 'evento-aranceles', E04: 'evento-bce', E05: 'evento-crisis-financiera', E06: 'evento-covid',
+    E07: 'evento-dana', E08: 'evento-volcan', E09: 'evento-cayucos', E10: 'evento-fondos-europeos', E11: 'evento-recaudacion', E12: 'evento-chips', E13: 'evento-cliente' };
+  const GRAV = { leve: 'impacto_leve_pct_pib', medio: 'impacto_medio_pct_pib', fuerte: 'impacto_fuerte_pct_pib' };
+  const numES = x => Number(String(x).replace(',', '.'));
+  const evDato = id => D.eventos.find(x => x.id === id);
+  // Lee un efecto escrito con las palabras de la leyenda de la pestaña Eventos
+  function leerEfecto(txt, impacto) {
+    const out = { abs: {}, apoyo: {}, pib: 0, oblig: [] };
+    for (let parte of String(txt || '').split(';')) {
+      parte = parte.trim();
+      if (parte.includes('|')) {
+        const alt = parte.split('|').map(x => x.trim());
+        parte = (DIF === 'basico' ? alt.find(x => x.includes('(básico)')) : alt.find(x => x.includes('(avanzado)'))) || alt[0];
+      }
+      parte = parte.replace(/\((básico|avanzado)\)/g, '').trim();
+      if (!parte || parte === 'nada') continue;
+      let m;
+      if ((m = parte.match(/^(gasto|ingreso) ([A-Z][A-Z0-9.]*) ([+-])\s*([\d,]*)\s*×\s*impacto$/))) {
+        const v = (m[3] === '-' ? -1 : 1) * (m[4] ? numES(m[4]) : 1) * impacto;
+        if (D.P[m[2]]) out.abs[m[2]] = (out.abs[m[2]] || 0) + v;
+      } else if ((m = parte.match(/^pib ([+-])\s*([\d,]*)\s*×?\s*impacto\s*÷\s*P_T$/))) {
+        out.pib += (m[1] === '-' ? -1 : 1) * (m[2] ? numES(m[2]) : 1) * impacto / D.par.P_T;
+      } else if ((m = parte.match(/^apoyo (\w+) ([+-])\s*([\d,]+)$/))) {
+        out.apoyo[m[1]] = (out.apoyo[m[1]] || 0) + (m[2] === '-' ? -1 : 1) * numES(m[3]);
+      } else if ((m = parte.match(/^(recorte_libre|subida_libre|gasto_libre) ([\d,]+)\s*×\s*impacto$/))) {
+        out.oblig.push({ tipo: m[1], m: numES(m[2]) * impacto });
+      } else console.warn('Efecto de evento que no entiendo:', parte);
+    }
+    return out;
+  }
+  function efectosEvento() {
+    if (!EVENTO || !EVENTO.opcion) return null;
+    const ev = evDato(EVENTO.id); if (!ev) return null;
+    const a = leerEfecto(ev.efecto_automatico, EVENTO.impacto), b = leerEfecto(ev['efecto_' + EVENTO.opcion], EVENTO.impacto);
+    const abs = Object.assign({}, a.abs); for (const k in b.abs) abs[k] = (abs[k] || 0) + b.abs[k];
+    const apoyo = Object.assign({}, a.apoyo); for (const k in b.apoyo) apoyo[k] = (apoyo[k] || 0) + b.apoyo[k];
+    return { abs, apoyo, pib: a.pib + b.pib, oblig: a.oblig.concat(b.oblig) };
+  }
+  function aplicarEvento() { const ef = efectosEvento(); J.st.abs = ef ? ef.abs : {}; }
+  function tareaEvento() { const ef = efectosEvento(); return ef && ef.oblig[0]; }
+  function sumaAbs(raiz) { const ef = efectosEvento(); if (!ef) return 0; return Object.keys(ef.abs).filter(k => D.raizDe[k] === raiz).reduce((a, k) => a + ef.abs[k], 0); }
+  function textoTarea(e) {
+    const t = tareaEvento(); if (!t) return '';
+    const c = J.cuentas();
+    const hecho = t.tipo === 'recorte_libre' ? BASE.c.G + sumaAbs('GASTO') - c.G : t.tipo === 'subida_libre' ? c.I - BASE.c.I - sumaAbs('INGRESO') : c.G - BASE.c.G - sumaAbs('GASTO');
+    const verbo = { recorte_libre: 'recorta', subida_libre: 'sube impuestos por', gasto_libre: 'gasta' }[t.tipo];
+    return hecho >= t.m - 0.5 ? `Tarea del evento cumplida (${millones(t.m)})` : `Evento: ${verbo} ${millones(t.m)} · llevas ${millones(Math.max(0, hecho))}`;
+  }
+  function imagenEvento(ev) {
+    const n = IMG_EVENTO[ev.id];
+    return n && ILUS_LISTAS.has(n) ? `<img src="assets/ilustraciones/${n}.webp" alt="">` : `<span class="tile" style="width:72px;height:72px;--a:${ev.mejora_o_empeora === 'Mejora' ? '#5BD4BA;--b:#14957C' : '#FF8F87;--b:#D4524C'}">${I(ev.mejora_o_empeora === 'Mejora' ? 'subida' : 'alerta', 36, '#fff')}</span>`;
+  }
+  function lanzarEvento() {
+    const lista = D.eventos.filter(x => x.efecto_automatico !== '' || x.opcion_1);
+    const ev = lista[Math.floor(Math.random() * lista.length)];
+    const graves = Object.keys(GRAV).filter(g => ev[GRAV[g]] !== '');
+    const grav = graves[Math.floor(Math.random() * graves.length)];
+    const pct = numES(ev[GRAV[grav]]);
+    EVENTO = { id: ev.id, grav, pct, impacto: pct / 100 * D.pib, opcion: null };
+    LS.set('evento', EVENTO);
+    noticia();
+  }
+  function noticia() {
+    const ev = evDato(EVENTO.id);
+    const ops = [1, 2, 3].filter(n => ev['opcion_' + n]);
+    abrirHoja(`<div class="noticia">
+      <p class="etiqueta noticia-sup">${I('alerta', 14)} Última hora · ${+D.anio + 1}</p>
+      <div class="noticia-img">${imagenEvento(ev)}</div>
+      <h2>${esc(ev.titular_en_el_juego)}</h2>
+      <div class="quienes"><span class="chip ${ev.mejora_o_empeora === 'Mejora' ? 'baja' : 'alerta'}">Gravedad: ${EVENTO.grav}</span><span class="chip">Impacto: ${fmt(EVENTO.pct, 2)} % del PIB (${millones(EVENTO.impacto)})</span><span class="chip">${esc(ev.efecto)}</span></div>
+      <h3 class="sub-h">¿Qué haces?</h3>
+      <div class="opciones">${ops.map(n => `<button class="btn btn-claro btn-ancho op-ev" data-opev="${n}">${esc(ev['opcion_' + n])}</button>`).join('')}</div>
+    </div>`, h => {
+      h.addEventListener('click', ev2 => {
+        const b = ev2.target.closest('[data-opev]'); if (!b) return;
+        EVENTO.opcion = +b.dataset.opev; LS.set('evento', EVENTO);
+        aplicarEvento(); cambio();
+        verdad();
+      });
+    }, true);
+  }
+  function verdad() {
+    const ev = evDato(EVENTO.id), real = +ev.opcion_real;
+    abrirHoja(`<div class="noticia">
+      <p class="etiqueta noticia-sup" style="color:var(--turquesa-osc)">${I('check', 14)} Esto pasó de verdad (${esc(ev.cuando)})</p>
+      <h2>${esc(ev.nombre)}</h2>
+      <p class="explica">${esc(ev.que_paso)}</p>
+      <div class="aprendido"><h3>${I('cupula', 20)} Qué hizo el Gobierno</h3><p>${esc(ev.que_hizo_el_gobierno)}</p>
+        ${ev.coste_oficial_millones ? `<p style="margin-top:8px"><b>Coste:</b> ${millones(numES(ev.coste_oficial_millones))}</p>` : ''}</div>
+      <p class="nota">${I(EVENTO.opcion === real ? 'estrella' : 'info', 16)}<span>${EVENTO.opcion === real ? 'Tu respuesta se parece a lo que hizo el Gobierno.' : `Lo que hizo el Gobierno se parece más a: «${esc(ev['opcion_' + real])}».`} ${esc(ev.nota_opciones)}</span></p>
+      ${tareaEvento() ? `<p class="nota">${I('alerta', 16)}<span>Tienes una tarea: ${esc(textoTarea())}. La verás arriba, debajo de los indicadores.</span></p>` : ''}
+      <p class="fuente" style="margin-top:12px">${I('info', 16)}<span>Fuente: ${esc(ev.fuente)}${ev.enlace ? ` · <a href="${esc(ev.enlace)}" target="_blank" rel="noopener">ver el documento oficial</a>` : ''}</span></p>
+      <button class="btn btn-oro btn-ancho" style="margin-top:14px" data-hoja="cerrar">Seguir gobernando</button></div>`, h => {
+      h.addEventListener('click', e2 => { if (e2.target.closest('[data-hoja="cerrar"]')) cerrarHoja(); });
+    });
+  }
+  function quizasEvento() {
+    if (DIF !== 'eventos' || RETO || !actual || !['panel', 'ficha', 'ingresos', 'pensiones'].includes(actual.r)) return;
+    if (EVENTO && !EVENTO.opcion) { if (!$('.hoja')) noticia(); return; }
+    if (!EVENTO && Object.keys(J.st.pct).length + Object.keys(J.st.pts).length >= 3) setTimeout(() => { if (!EVENTO && !$('.hoja')) lanzarEvento(); }, 900);
+  }
+
+  // =====================================================================
+  //  Dificultad y «¿Cómo se calcula?»
+  // =====================================================================
+  function elegirDificultad(dif) {
+    DIF = dif; LS.set('dificultad', DIF); J.st.avanzado = DIF !== 'basico';
+    if (DIF !== 'eventos' && EVENTO) { EVENTO = null; LS.set('evento', null); aplicarEvento(); }
+    cerrarHoja(); pintar(); aviso('Dificultad: ' + NOMBRE_DIF[DIF], 'rayo');
+  }
+  function hojaDificultad() {
+    const op = (k, t) => `<button class="opcion-dif ${DIF === k ? 'on' : ''}" data-dif="${k}"><b>${NOMBRE_DIF[k]}</b><small>${t}</small></button>`;
+    abrirHoja(`<h2>Dificultad</h2><p class="explica">Puedes cambiarla cuando quieras.</p><div class="difs">
+      ${op('basico', 'Solo las cuentas: déficit, deuda y apoyo ciudadano. Para empezar (3.º y 4.º de ESO).')}
+      ${op('avanzado', 'Además, efectos estimados en el PIB, el empleo y los precios durante 5 años.')}
+      ${op('eventos', 'Lo anterior y un acontecimiento real por partida: guerras, crisis, DANA, fondos europeos…')}</div>`, h => {
+      h.addEventListener('click', ev => { const b = ev.target.closest('[data-dif]'); if (b) elegirDificultad(b.dataset.dif); });
+    });
+  }
+  function hojaEconomia() {
+    const e = estado(), x = e.eco, p = D.par;
+    if (!x) { hojaDificultad(); return; }
+    const s2 = v => (v >= 0 ? '+' : '−') + fmt(Math.abs(v), 2);
+    abrirHoja(`<p class="etiqueta">Modo avanzado · estimación simplificada</p><h2>Efectos en la economía</h2>
+      <div class="grid2">
+        <div class="dato"><b class="num">${s2(x.dPIBpct)} %</b><small>PIB el primer año (${millones(x.dPIB1, true)})</small></div>
+        <div class="dato"><b class="num">${x.empleos >= 0 ? '+' : '−'}${fmt(Math.abs(x.empleos), 0)}</b><small>empleos (ley de Okun)</small></div>
+        <div class="dato"><b class="num">${s2(x.ipc)}</b><small>puntos de subida de precios (IPC)</small></div>
+        <div class="dato"><b class="num">${millones(x.segunda, true)}</b><small>recaudación extra por el cambio del PIB</small></div>
+      </div>
+      <p class="nota">${I('info', 16)}<span>Según los estudios, el efecto en el PIB podría ir de ${s2(x.rangoPct[0])} % a ${s2(x.rangoPct[1])} %.</span></p>
+      <h3 class="sub-h">¿Cómo se calcula?</h3>
+      <div class="formula">C = C₀ + c·Yd &nbsp;·&nbsp; Yd = Y − T + Tr &nbsp;·&nbsp; PIB = C + I + G + X − M<br>k = 1 / (1 − c·(1 − t) + m) = <b>${fmt(x.kBase, 2)}</b></div>
+      <p class="explica">Con c = ${fmt(p.P_C, 3)} (de cada euro que se gana, cuánto se gasta), t = ${fmt(p.P_T, 2)} (impuestos) y m = ${fmt(p.P_M, 2)} (importaciones).
+      Si el Estado gasta 1 € más, el PIB sube ${fmt(x.kBase, 2)} €. Las pensiones y ayudas (transferencias) y los impuestos mueven el PIB c·k = ${fmt(p.P_C * x.kBase, 2)} € por euro, porque la gente no gasta todo lo que recibe.
+      La c media es ${fmt(p.P_C, 2)}, pero de un dinero extra, como un premio, se gasta menos (unos 0,40 según el Banco de España). Los estudios dan multiplicadores entre 0,6 y 2,5.</p>
+      <p class="explica" style="margin-top:8px">El efecto se va apagando: queda el ${fmt((p.P_EFECTO_A2 || 0) * 100, 0)} % el segundo año, el ${fmt((p.P_EFECTO_A3 || 0) * 100, 0)} % el tercero… Es mayor en una recesión (×${fmt(p.P_K_RECESION, 1)}) y menor con la deuda por encima del ${fmt(p.P_DEUDA_ESTRES, 0)} % (×${fmt(p.P_K_ESTRES, 1)}).
+      Por cada 1 % que sube el PIB, el empleo sube un ${fmt(p.P_OKUN, 1)} %. Las subidas de IVA y especiales pasan a los precios, y si sube mucho un impuesto, su base baja un poco.</p>
+      <h3 class="sub-h">Año a año</h3>
+      <div class="anios">${x.anios.map(a => `<div><small>${a.anio}</small><b class="num">${s2(a.dPIBpct)} %</b><small>déficit ${fmt(a.def, 1)} %</small></div>`).join('')}</div>`);
+  }
+
+  // =====================================================================
+  //  Reto de la crisis (solo en avanzado)
+  // =====================================================================
+  function recetaCrisis(r) {
+    abrirHoja(`<p class="etiqueta">Reto ${r.orden} · ${esc(r.nombre)}</p><h2>Elige tu receta</h2><p class="explica">${esc(r.texto)}</p>
+      <div class="difs">
+        <button class="opcion-dif" data-receta="neoliberal"><b>Neoliberal: recortar y ahorrar</b><small>Bajar el gasto para que la deuda no se dispare y vuelva la confianza.</small></button>
+        <button class="opcion-dif" data-receta="neokeynesiana"><b>Neokeynesiana: gastar más</b><small>Subir el gasto para que la economía se recupere antes, aunque suba la deuda.</small></button>
+      </div>`, h => {
+      h.addEventListener('click', ev => { const b = ev.target.closest('[data-receta]'); if (b) { empezarReto(r, null); RETO.receta = b.dataset.receta; guardarReto(); refrescar(); } });
+    });
+  }
+
   // =====================================================================
   //  Navegación entre pantallas
   // =====================================================================
@@ -1232,6 +1443,7 @@
     ultimoAnimo = null;
     if (S.montar) S.montar(nuevo, p);
     refrescar();
+    if (EVENTO && !EVENTO.opcion) setTimeout(quizasEvento, 600);
     $$('#proto a').forEach(a => { if (a.getAttribute('href').slice(1) === r) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     const nav = $('#nav');
     nav.classList.toggle('oculto', !CON_NAV[r]);
@@ -1245,7 +1457,7 @@
     refrescarHUD(actual.el, e);
     if (actual.S.refrescar) actual.S.refrescar(actual.el, e);
   }
-  function cambio() { guardar(); refrescar(); }
+  function cambio() { guardar(); refrescar(); quizasEvento(); }
 
   // Clics generales
   document.addEventListener('click', ev => {
@@ -1267,13 +1479,16 @@
     else if (a === 'reiniciar' && RETO) { J.reiniciar(); aplicarCambiosReto(RETO.r); cambio(); aviso('Has vuelto al principio del reto', 'reiniciar'); }
     else if (a === 'reto-info') infoReto();
     else if (a === 'reto-fin') terminarReto();
-    else if (a === 'reiniciar') { if (hayCambios()) { J.reiniciar(); cambio(); aviso('Has vuelto al presupuesto real', 'reiniciar'); if (actual.r === 'resultados') pintar(); } else aviso('Ya estás en el presupuesto real', 'info'); }
+    else if (a === 'reiniciar') { if (hayCambios() || EVENTO) { J.reiniciar(); EVENTO = null; LS.set('evento', null); aplicarEvento(); cambio(); aviso('Has vuelto al presupuesto real', 'reiniciar'); if (actual.r === 'resultados') pintar(); } else aviso('Ya estás en el presupuesto real', 'info'); }
     else if (a === 'buscar') buscador();
     else if (a === 'anim') { ajustes.anim = !ajustes.anim; LS.set('ajustes', ajustes); document.documentElement.classList.toggle('sin-anim', !ajustes.anim); pintar(); aviso(ajustes.anim ? 'Animaciones activadas' : 'Animaciones desactivadas', 'rayo'); }
     else if (a === 'pdf') hojaInforme();
     else if (a === 'exportar') exportarPartida();
     else if (a === 'importar') importarPartida();
     else if (a === 'tutorial') tutorial(0);
+    else if (a === 'eco') hojaEconomia();
+    else if (a === 'dif') hojaDificultad();
+    else if (a === 'evento-ver') verdad();
     else if (a === 'ejemplo') {
       J.reiniciar();
       for (const k in EJEMPLO.pct) J.setPct(k, EJEMPLO.pct[k], true);
@@ -1281,6 +1496,7 @@
       guardar(); pintar();
     }
   });
+  document.addEventListener('click', ev => { const b = ev.target.closest('[data-dif-ini]'); if (b) elegirDificultad(b.dataset.difIni); });
   document.addEventListener('keydown', ev => {
     if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('[role=button][data-ir]')) { ev.preventDefault(); ev.target.click(); }
   });
@@ -1303,8 +1519,16 @@
     RETOS = Retos.preparar(D);
     instalarGuardas();
     const rg = LS.get('reto', null), rr = rg && RETOS.find(x => x.id === rg.id);
-    if (rr) RETO = { r: rr, rg: Retos.reglas(D, rr), vistas: new Set(rg.vistas || []), acierto: rg.acierto, libre: rg.libre };
-    BASE = (() => { const g = { pct: J.st.pct, pts: J.st.pts }; J.st.pct = {}; J.st.pts = {}; const e = estado(); J.st.pct = g.pct; J.st.pts = g.pts; return e; })();
+    if (rr) RETO = { r: rr, rg: Retos.reglas(D, rr), vistas: new Set(rg.vistas || []), acierto: rg.acierto, libre: rg.libre, receta: rg.receta || null };
+    J.st.avanzado = DIF !== 'basico';
+    BASE = (() => {
+      const g = { pct: J.st.pct, pts: J.st.pts, abs: J.st.abs }, ev = EVENTO;
+      J.st.pct = {}; J.st.pts = {}; J.st.abs = {}; EVENTO = null;
+      const e = estado();
+      J.st.pct = g.pct; J.st.pts = g.pts; J.st.abs = g.abs; EVENTO = ev;
+      return e;
+    })();
+    aplicarEvento();
     BASE_RETO = { c: BASE.c };
     $('#carga').style.opacity = 0; setTimeout(() => $('#carga').remove(), 300);
     pintar();

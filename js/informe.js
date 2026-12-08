@@ -126,6 +126,18 @@
         x.pensiones.map(r => [r.nombre, r.num, r.media, r.cambio, r.gasto]));
     }
 
+    // ---- Economía (modo avanzado) ----
+    if (x.eco) {
+      titulo('Efectos en la economía (estimación simplificada)');
+      tabla([{ t: 'Primer año', w: 70 }, { t: 'Efecto', w: 108, a: 'right' }],
+        [['PIB', x.eco.pib + ' (según los estudios, de ' + x.eco.rango + ')'], ['Empleo', x.eco.empleos + ' empleos'], ['Precios (IPC)', x.eco.ipc]]);
+    }
+    if (x.evento) {
+      titulo('Evento sorpresa');
+      parrafo(`${x.evento.titular} (gravedad ${x.evento.gravedad}, ${x.evento.impacto}). Respuesta elegida: ${x.evento.respuesta}.`, 10, C.noche);
+      parrafo(x.evento.real + ' Fuente: ' + x.evento.fuente, 9);
+    }
+
     // ---- Grupos ----
     titulo('¿Quién gana y quién pierde?');
     tabla([{ t: 'Grupo', w: 74 }, { t: 'Personas', w: 34, a: 'right' }, { t: '€ por persona al año', w: 40, a: 'right' }, { t: 'Apoyo', w: 30, a: 'right' }],

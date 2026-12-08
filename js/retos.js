@@ -101,10 +101,13 @@
         return nodos.concat(tr).some(n => (signo > 0 ? (J.st.pct[n] || 0) > 0 || (J.st.pts[n] || 0) > 0 : (J.st.pct[n] || 0) < 0 || (J.st.pts[n] || 0) < 0));
       });
     };
+    // En modo avanzado, la app pasa en extra.eco las cifras con los efectos en la economía
+    const eco = extra && extra.eco;
     return {
       v: {
-        deficit: c.def, deficit_inicial: base.c.def, deficit_5: c.def, saldo: c.saldo, deuda_5: d5[d5.length - 1].pct,
-        apoyo: ap.total, apoyo_min: ap.total, presion, defensa_otan: defensa, recauda_mas: J.efReal('INGRESO') - d.P.INGRESO.imp
+        deficit: eco ? eco.def : c.def, deficit_inicial: base.c.def, deficit_5: eco ? eco.def5 : c.def, saldo: eco ? eco.saldo : c.saldo,
+        deuda_5: eco ? eco.deuda5 : d5[d5.length - 1].pct, apoyo: eco ? eco.apoyo : ap.total, apoyo_min: eco ? eco.apoyoMin : ap.total,
+        presion, defensa_otan: defensa, recauda_mas: J.efReal('INGRESO') - d.P.INGRESO.imp
       },
       f: {
         importe: id => J.efReal(id),
@@ -112,7 +115,7 @@
         no_sube: id => !cambio(id, 1),
         no_baja: id => !cambio(id, -1)
       },
-      flags: Object.assign({ ha_abierto_fichas: false, acierta_pregunta_inicial: false, receta_elegida: false }, extra || {}),
+      flags: Object.assign({ ha_abierto_fichas: false, acierta_pregunta_inicial: false, receta_elegida: false, años_jugados: 0, recetas_probadas: 0 }, extra || {}),
       par: d.par
     };
   }
