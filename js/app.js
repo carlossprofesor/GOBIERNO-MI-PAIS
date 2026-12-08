@@ -216,7 +216,7 @@
       return `<div class="inicio" style="min-height:calc(100dvh - var(--barra-proto))">
   <div class="estrellas" aria-hidden="true">${est}</div>
   <div class="nube" style="top:14%;width:140px;animation-duration:70s"></div><div class="nube" style="top:26%;width:90px;animation-duration:52s;animation-delay:-30s"></div><div class="nube" style="top:8%;width:110px;animation-duration:85s;animation-delay:-60s"></div>
-  <div class="inicio-ciudad">${Ciudad.svg({ semilla: 11, ajuste: innerWidth > innerHeight * 1.1 ? 'xMidYMax meet' : 'xMidYMax slice' })}</div>
+  <div class="inicio-ciudad"><img src="assets/ilustraciones/ciudad-horizontal-1280.webp" srcset="assets/ilustraciones/ciudad-horizontal-1280.webp 1280w, assets/ilustraciones/ciudad-horizontal-2048.webp 2048w" sizes="(min-width: 860px) 100vw, 180vh" alt="Una ciudad con el palacio del Gobierno en el centro, junto al mar" decoding="async"></div>
   <header class="inicio-cab">
     <div class="sello">${I('cupula', 30, '#F2C45B')}<span>Datos oficiales de ${D.anio}</span></div>
     <button class="btn-ico oscuro" data-acc="anim" aria-pressed="${!ajustes.anim}" title="Animaciones" aria-label="Activar o desactivar las animaciones">${I(ajustes.anim ? 'rayo' : 'ojo', 20)}</button>
