@@ -21,7 +21,8 @@
   if (perfil) perfil.cfg = limpiaCfg(perfil.cfg);
   const ajustes = LS.get('ajustes', { anim: true });
   const visitas = new Set(LS.get('visitas', []));
-  let D, J;
+  let D, J, RETOS = [], RETO = null, BASE_RETO;
+  const progreso = LS.get('progreso', {});
   const app = $('#app');
   const reducido = () => !ajustes.anim || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const yo = () => perfil || { cfg: CFG_DEF, nick: 'Ministerio' };
@@ -125,6 +126,7 @@
     <button class="metro" data-metro="deuda" aria-label="Deuda: ver detalle"><div class="m-et"><span>Deuda ${+D.anio + 5}</span><small data-hud="deu-d"></small></div><div class="m-val num"><span data-hud="deu">–</span></div><div class="barra"><i data-hud="deu-b"></i><b style="left:${60 / 150 * 100}%"></b></div></button>
     <button class="metro" data-metro="apoyo" aria-label="Apoyo ciudadano: ver detalle"><div class="m-et"><span>Apoyo</span><small data-hud="apo-d"></small></div><div class="m-val num"><span data-hud="apo">–</span></div><div class="barra"><i data-hud="apo-b"></i><b style="left:50%"></b></div></button>
   </div>
+  ${RETO ? `<div class="reto-barra"><button class="reto-info" data-acc="reto-info">${I('retos', 18)}<span><small>Reto ${RETO.r.orden}</small><b>${esc(RETO.r.nombre)}</b></span><span class="reto-est" data-hud="est">${[0, 1, 2].map(() => I('estrella', 16)).join('')}</span></button><button class="btn btn-oro reto-fin" data-acc="reto-fin">Terminar</button></div>` : ''}
 </div></header>`;
   }
   let ultimoAnimo = null;
@@ -152,6 +154,8 @@
       const k = m.dataset.metro, v = k === 'def' ? -dd : k === 'deuda' ? -du : da;
       m.classList.toggle('bien', v > 0.05); m.classList.toggle('mal', v < -0.05);
     });
+    const est = q('est');
+    if (est && RETO) { const sR = estrellasReto(); $$('svg', est).forEach((x, i) => x.classList.toggle('on', !!sR[i])); }
     const a = animo(e);
     if (a !== ultimoAnimo || !q('av').dataset.expr) { q('av').innerHTML = cara(yo().cfg, a); q('av').dataset.expr = a; ultimoAnimo = a; }
   }
@@ -402,6 +406,7 @@
       const id = D.P[p] ? p : 'F07';
       this.id = id;
       visitas.add(id); LS.set('visitas', [...visitas]);
+      if (RETO) { RETO.vistas.add(id); guardarReto(); }
       const P = D.P[id], [a, b] = Iconos.colores(id), img = ilustracion(id);
       const ing = J.esIngreso(id), conTipos = ing && (J.tramosDe(id).length > 0 || J.tiposPartida[id] != null);
       this.ing = ing;
@@ -411,7 +416,7 @@
       const quien = des('quien'), enque = des('en_que'), dato = des('dato')[0];
       const nP = D.D.find(r => r.pid === id && r.tipo === 'num_pensiones'), mP = D.D.find(r => r.pid === id && r.tipo === 'pension_media');
       const hijos = D.hijos[id] || [];
-      const bloq = J.bloqueada(id), eq = EQUIV[id];
+      const bloq = J.bloqueada(id) || (RETO && RETO.rg.bloqueo(id)), eq = EQUIV[id];
       const totQ = quien.reduce((s, r) => s + r.imp, 0), maxE = Math.max(1, ...enque.map(r => r.imp));
       const maxH = hijos.length ? D.P[hijos[0]].imp : 1;
       const grupos = (P.grupos || '').split(';').map(s => s.trim().split(':')).filter(g => g[0]);
@@ -496,7 +501,8 @@
       const q = k => $(`[data-k="${k}"]`, el);
       fijar(q('imp'), v, x => fmt(x, 0));
       const tot = this.ing ? e.c.I : e.c.G;
-      q('pct').textContent = fmt(v / tot * 100, v / tot * 100 < 1 ? 2 : 1) + ' %';
+      const pc100 = v / tot * 100;
+      q('pct').textContent = pc100 > 0 && pc100 < 0.005 ? '< 0,01 %' : fmt(pc100, pc100 < 1 ? 2 : 1) + ' %';
       const hab = v * 1e6 / D.pob;
       q('hab').textContent = hab >= 1 ? fmt(hab, hab < 10 ? 2 : 0) + ' €' : fmt(hab * 100, 0) + ' cént.';
       q('mil').textContent = J.de1000(v, tot).txt;
@@ -560,7 +566,7 @@
     { id: 'explorador', nombre: 'Explorador', txt: 'Abre 5 fichas', icono: 'brujula', a: '#8B6CF2', b: '#6A4BD6', ok: () => visitas.size >= 5 },
     { id: 'eficiente', nombre: 'Gobierno eficiente', txt: 'Recorta en administración con apoyo de 50', icono: 'rayo', a: '#2C9FB3', b: '#1D7F91',
       ok: e => Object.keys(J.st.pct).some(k => k.startsWith('F01') && J.st.pct[k] < 0) && e.ap.total >= 50 },
-    { id: 'cazabulos', nombre: 'Cazabulos', txt: 'Llega con los retos', icono: 'lupa', a: '#EF716B', b: '#D4524C', ok: () => false }
+    { id: 'cazabulos', nombre: 'Cazabulos', txt: 'Supera el reto Cazabulos', icono: 'lupa', a: '#EF716B', b: '#D4524C', ok: () => (progreso.N01 || 0) >= 1 }
   ];
   const EJEMPLO = { pct: { F07: 5, F09: 5, F01: -10 }, pts: { 'I02.T21': 1, 'I01.IS': 2 } };
   const Resultados = {
@@ -755,13 +761,13 @@
   const PENSIONES = [
     { id: 'F10.2.JUB', nombre: 'Jubilación', ico: 'pension' },
     { id: 'F10.3.VIUD', nombre: 'Viudedad', ico: 'personas' },
-    { id: 'F10.1', d: 'F10.1.IP', nombre: 'Incapacidad permanente', ico: 'F07', nota: 'Se cambia con toda la partida de bajas e incapacidad, que también incluye las bajas por enfermedad.' },
+    { id: 'F10.1.IP', nombre: 'Incapacidad permanente', ico: 'F07' },
     { id: 'F10.3.ORF', nombre: 'Orfandad', ico: 'F10' },
     { id: 'F10.3.FAM', nombre: 'A favor de familiares', ico: 'personas' },
-    { id: 'F10.2.NOCONT', nombre: 'No contributivas', ico: 'moneda', nota: 'Para quien no cotizó lo suficiente. Hay más no contributivas por invalidez dentro de las bajas.' },
+    { id: 'F10.2.NOCONT', nombre: 'No contributivas', ico: 'moneda', nota: 'Para mayores que no cotizaron lo suficiente. Las de invalidez se cambian a la vez con «Subir o bajar todas».' },
     { id: 'F10.2.CLPAS', nombre: 'Clases pasivas (funcionarios)', ico: 'cupula' }
   ];
-  const IDS_PENS = PENSIONES.filter(p => !p.d).map(p => p.id).concat('F10.2.MIN');
+  const IDS_PENS = PENSIONES.filter(p => !p.d).map(p => p.id).concat('F10.2.MIN', 'F10.1.NOCONT');
   const Pensiones = {
     html() {
       const dat = (id, t) => D.D.find(x => x.pid === id && x.tipo === t);
@@ -842,11 +848,174 @@
     }
   };
 
+
+  // =====================================================================
+  //  RETOS
+  // =====================================================================
+  function guardarReto() {
+    if (!RETO) { LS.set('reto', null); return; }
+    LS.set('reto', { id: RETO.r.id, vistas: [...RETO.vistas], acierto: RETO.acierto, libre: RETO.libre });
+  }
+  let setPct0, setPts0;
+  function instalarGuardas() {
+    setPct0 = J.setPct; setPts0 = J.setPts;
+    const guarda = (orig, unidad) => (id, v, sinHist) => {
+      if (RETO) {
+        const b = RETO.rg.bloqueo(id);
+        if (b) { aviso(b, 'candado'); return false; }
+        const l = RETO.rg.limites(id);
+        if (v > l.max) { v = l.max; aviso(`En este reto no puedes subir ${unidad}`, 'candado'); }
+        if (v < l.min) { v = l.min; aviso(`En este reto no puedes bajar ${unidad}`, 'candado'); }
+      }
+      orig(id, v, sinHist); return true;
+    };
+    J.setPct = guarda(setPct0, 'esta partida'); J.setPts = guarda(setPts0, 'este impuesto');
+  }
+  function aplicarCambiosReto(r) { for (const c of r.cambios) (c.pts ? setPts0 : setPct0)(c.id, c.v, true); }
+  function estrellasReto() {
+    if (!RETO) return [false, false, false];
+    const lib = RETO.rg.libres();
+    try {
+      return Retos.evaluar(RETO.r, J, D, BASE_RETO, { ha_abierto_fichas: lib.length > 0 && lib.every(x => RETO.vistas.has(x)), acierta_pregunta_inicial: RETO.acierto === true });
+    } catch (err) { console.error(err); return [false, false, false]; }
+  }
+  const desbloqueado = (r, i) => !r.avanzado && (i === 0 || (progreso[RETOS[i - 1].id] || 0) >= 1);
+  function destinoReto(r) {
+    const ids = r.reglas.todoFija ? [...r.reglas.libres] : r.cambios.map(c => c.id);
+    if (!ids.length) return '#panel';
+    if (ids.every(x => D.tramos.some(t => t.id === x))) return '#ingresos';
+    return r.reglas.todoFija ? '#ficha/' + ids[0] : '#panel';
+  }
+  function estrellasTxt(r, s) {
+    return r.textoEstrellas.map((t, i) => `<div class="crit ${s && s[i] ? 'ok' : ''}">${'<span class="mini-est">' + I('estrella', 14) + '</span>'.repeat(1)}<span><b>${i + 1} ${i ? 'estrellas' : 'estrella'}:</b> ${esc(t)}</span></div>`).join('');
+  }
+  function fichaReto(r) {
+    const lib = r.reglas.todoFija ? [...r.reglas.libres] : [];
+    const cifra = r.cifra != null ? `<div class="dato" style="margin-top:12px"><b class="num">${r.cifraQue && r.cifraQue.includes('%') ? fmt(r.cifra, 1) + ' %' : millones(r.cifra)}</b><small>${esc((r.cifraQue || '').replace(/ \((millones de €|% del PIB)\)$/, ''))}</small></div>` : '';
+    return `<p class="etiqueta">Reto ${r.orden}${progreso[r.id] ? ' · mejor: ' + '★'.repeat(progreso[r.id]) : ''}</p><h2>${esc(r.nombre)}</h2>
+      <p class="explica">${esc(r.texto)}</p>${cifra}
+      <h3 class="sub-h">Estrellas</h3><div class="crits">${estrellasTxt(r, null)}</div>
+      ${lib.length ? `<h3 class="sub-h">Partidas que puedes tocar</h3><div class="quienes">${lib.map(x => `<span class="chip">${esc((D.P[x] || D.tramos.find(t => t.id === x) || { nombre: x }).nombre)}</span>`).join('')}</div>` : ''}
+      ${r.cambios.length ? `<p class="nota">${I('info', 16)}<span>Al empezar, el reto ya aplica el cambio que pide; tú tienes que conseguir el resto.</span></p>` : ''}`;
+  }
+  function abrirReto(id) {
+    const i = RETOS.findIndex(x => x.id === id), r = RETOS[i];
+    if (!r) return;
+    if (r.avanzado) { aviso('Este reto necesita el modo avanzado, que llega muy pronto.', 'candado'); return; }
+    if (!desbloqueado(r, i)) { aviso('Consigue al menos una estrella en el reto anterior para desbloquearlo.', 'candado'); return; }
+    abrirHoja(fichaReto(r) + `<div class="acciones" style="margin-top:16px"><button class="btn btn-claro" data-hoja="cerrar">Ahora no</button><button class="btn btn-oro" data-empezar="${r.id}">${I('retos', 20)} Empezar</button></div>`, h => {
+      h.addEventListener('click', ev => {
+        if (ev.target.closest('[data-hoja="cerrar"]')) cerrarHoja();
+        else if (ev.target.closest('[data-empezar]')) { if (r.pregunta) pregunta(r); else empezarReto(r, null); }
+      });
+    });
+  }
+  function pregunta(r) {
+    let primera = null;
+    abrirHoja(`<p class="etiqueta">Antes de empezar</p><h2>${esc(r.pregunta.texto)}</h2><p class="explica">Elige una respuesta. Si aciertas a la primera, ganas una estrella extra.</p>
+      <div class="opciones">${r.pregunta.opciones.map(o => `<button class="btn btn-claro btn-ancho" data-op="${esc(o)}">${esc(o)}</button>`).join('')}</div>`, h => {
+      h.addEventListener('click', ev => {
+        const b = ev.target.closest('[data-op]'); if (!b) return;
+        const ok = b.dataset.op === r.pregunta.correcta;
+        if (primera === null) primera = ok;
+        if (ok) { b.classList.add('acierto'); setTimeout(() => empezarReto(r, primera), 700); }
+        else { b.classList.add('fallo'); b.disabled = true; aviso('No es esa. Prueba otra vez.', 'info'); }
+      });
+    });
+  }
+  function empezarReto(r, acierto) {
+    const libre = RETO ? RETO.libre : { pct: { ...J.st.pct }, pts: { ...J.st.pts } };
+    J.st.pct = {}; J.st.pts = {};
+    aplicarCambiosReto(r);
+    RETO = { r, rg: Retos.reglas(D, r), vistas: new Set(), acierto, libre };
+    guardarReto(); guardar(); cerrarHoja();
+    aviso(`Reto ${r.orden}: ${r.nombre}`, 'retos');
+    J.limpiarHist();
+    irA(destinoReto(r));
+  }
+  function salirReto() {
+    if (!RETO) return;
+    J.st.pct = { ...(RETO.libre.pct || {}) }; J.st.pts = { ...(RETO.libre.pts || {}) };
+    RETO = null; J.limpiarHist(); guardarReto(); guardar();
+  }
+  function irA(h) { if (location.hash === h) pintar(); else location.hash = h; }
+  function infoReto() {
+    if (!RETO) return;
+    const s = estrellasReto();
+    abrirHoja(fichaReto(RETO.r).replace(estrellasTxt(RETO.r, null), estrellasTxt(RETO.r, s)) + `<div class="acciones" style="margin-top:16px"><button class="btn btn-claro" data-r="salir">Abandonar el reto</button><button class="btn btn-oro" data-r="fin">Terminar y ver estrellas</button></div>`, h => {
+      h.addEventListener('click', ev => {
+        const b = ev.target.closest('[data-r]'); if (!b) return;
+        if (b.dataset.r === 'fin') terminarReto();
+        else { salirReto(); cerrarHoja(); aviso('Has salido del reto. Vuelves a tu partida libre.', 'atras'); irA('#retos'); }
+      });
+    });
+  }
+  function terminarReto() {
+    if (!RETO) return;
+    const r = RETO.r, s = estrellasReto(), n = s.filter(Boolean).length;
+    const antes = progreso[r.id] || 0;
+    if (n > antes) { progreso[r.id] = n; LS.set('progreso', progreso); }
+    const i = RETOS.indexOf(r), sig = RETOS[i + 1];
+    const est = [0, 1, 2].map(k => Medallas.estrella(k < n).replace('<svg ', `<svg style="--i:${k}" `)).join('');
+    abrirHoja(`<div class="res-reto ${n ? 'bien' : ''}">
+      <p class="etiqueta">Reto ${r.orden} · ${esc(r.nombre)}</p>
+      <h2>${n === 3 ? '¡Reto perfecto!' : n ? '¡Reto superado!' : 'Todavía no lo has conseguido'}</h2>
+      <div class="estrellas-res">${est}</div>
+      <div class="crits">${estrellasTxt(r, s)}</div>
+      ${n ? `<div class="aprendido"><h3>${I('info', 20)} Lo que has aprendido</h3><p>${esc(r.final)}</p></div>` : ''}
+      ${n > antes && antes ? `<p class="nota">${I('estrella', 16)}<span>¡Has mejorado tu marca!</span></p>` : ''}
+    </div>
+    <div class="acciones" style="margin-top:16px">${n ? `<button class="btn btn-claro" data-f="repetir">${I('reiniciar', 18)} Repetir</button>${sig && !sig.avanzado ? `<button class="btn btn-oro" data-f="sig">Siguiente reto ${I('flecha', 18)}</button>` : `<button class="btn btn-oro" data-f="mapa">Volver a los retos</button>`}`
+      : `<button class="btn btn-claro" data-f="salir">Salir del reto</button><button class="btn btn-oro" data-f="seguir">Seguir intentándolo</button>`}</div>`, h => {
+      h.addEventListener('click', ev => {
+        const b = ev.target.closest('[data-f]'); if (!b) return;
+        const f = b.dataset.f;
+        if (f === 'seguir') { cerrarHoja(); return; }
+        salirReto(); cerrarHoja();
+        if (f === 'repetir') abrirReto(r.id);
+        else if (f === 'sig') { irA('#retos'); setTimeout(() => abrirReto(sig.id), 350); }
+        else irA('#retos');
+      });
+    });
+    if (n === 3 && !reducido()) confeti();
+  }
+  function confeti() {
+    const c = document.createElement('div'); c.className = 'confeti'; c.style.cssText = 'position:fixed;inset:0;z-index:72';
+    for (let i = 0; i < 50; i++) c.innerHTML += `<i style="left:${(i * 37) % 100}%;background:${['#F2C45B', '#20B99A', '#3986F6', '#EF716B', '#F49B48'][i % 5]};--d:${(i % 12) * .08}s"></i>`;
+    document.body.appendChild(c); setTimeout(() => c.remove(), 3500);
+  }
+
+  const MapaRetos = {
+    html() {
+      const total = RETOS.filter(r => !r.avanzado).length * 3, tengo = RETOS.reduce((a, r) => a + (progreso[r.id] || 0), 0);
+      const pos = i => [50, 74, 60, 30, 24, 44][i % 6];
+      return `<div class="mapa-cab"><div class="contenedor">
+        <p class="etiqueta" style="color:var(--dorado)">Modo retos</p><h1>Retos del Gobierno</h1>
+        <p>Supera cada reto para desbloquear el siguiente. Cuantas más estrellas, mejor.</p>
+        <div class="mapa-total"><span class="tile" style="width:44px;height:44px;--a:#FFD978;--b:#D9A23A">${I('estrella', 24, '#fff')}</span><div><b class="num">${tengo} / ${total}</b><small>estrellas conseguidas</small></div>
+        ${RETO ? `<button class="btn btn-cristal" data-acc="reto-info" style="margin-left:auto;min-height:44px;font-size:var(--t-s)">Reto en curso: ${esc(RETO.r.nombre)}</button>` : ''}</div>
+      </div></div>
+      <div class="contenedor con-nav"><div class="mapa">
+        <svg class="camino" viewBox="0 0 100 ${RETOS.length * 120}" preserveAspectRatio="none" aria-hidden="true"><path d="${RETOS.map((r, i) => (i ? 'L' : 'M') + pos(i) + ' ' + (i * 120 + 50)).join(' ')}" fill="none" stroke="#C9D6E6" stroke-width="1.2" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/></svg>
+        ${RETOS.map((r, i) => {
+          const ok = desbloqueado(r, i), e = progreso[r.id] || 0, actual = RETO && RETO.r.id === r.id;
+          const estado = r.avanzado ? 'avanzado' : !ok ? 'bloqueado' : e ? 'hecho' : 'libre';
+          return `<button class="nivel ${estado} ${actual ? 'actual' : ''} aparece" style="--i:${i};top:${i * 120}px;left:${pos(i)}%" data-reto="${r.id}" aria-label="Reto ${r.orden}: ${esc(r.nombre)}">
+            <span class="disco">${estado === 'bloqueado' || estado === 'avanzado' ? I('candado', 26) : `<b>${r.orden}</b>`}</span>
+            <span class="est-n">${[0, 1, 2].map(k => `<i class="${k < e ? 'on' : ''}">${I('estrella', 14)}</i>`).join('')}</span>
+            <span class="nombre-n">${esc(r.nombre)}${r.avanzado ? '<small>Modo avanzado</small>' : ''}</span></button>`;
+        }).join('')}
+        <div style="height:${RETOS.length * 120}px"></div>
+      </div></div>`;
+    },
+    montar(el) { el.addEventListener('click', ev => { const b = ev.target.closest('[data-reto]'); if (b) abrirReto(b.dataset.reto); }); }
+  };
+
   // =====================================================================
   //  Navegación entre pantallas
   // =====================================================================
-  const RUTAS = { inicio: Inicio, avatar: Crear, panel: Panel, ficha: Ficha, resultados: Resultados, ingresos: Ingresos, pensiones: Pensiones };
-  const CON_NAV = { panel: 'gastos', ficha: 'gastos', resultados: 'resultados', ingresos: 'ingresos', pensiones: 'gastos' };
+  const RUTAS = { inicio: Inicio, avatar: Crear, panel: Panel, ficha: Ficha, resultados: Resultados, ingresos: Ingresos, pensiones: Pensiones, retos: MapaRetos };
+  const CON_NAV = { panel: 'gastos', ficha: 'gastos', resultados: 'resultados', ingresos: 'ingresos', pensiones: 'gastos', retos: 'retos' };
   let actual = null;
   function pintar() {
     const [r0, p] = (location.hash.slice(1) || 'inicio').split('/');
@@ -867,7 +1036,7 @@
     const nav = $('#nav');
     nav.classList.toggle('oculto', !CON_NAV[r]);
     $$('button', nav).forEach(b => { if (b.dataset.nav === CON_NAV[r]) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-    document.title = { inicio: 'Gobierno mi país', avatar: 'Crea tu personaje · Gobierno mi país', panel: 'Panel del Gobierno · Gobierno mi país', ficha: (D.P[Ficha.id] || {}).nombre + ' · Gobierno mi país', resultados: 'Resultados · Gobierno mi país', ingresos: 'Ingresos · Gobierno mi país', pensiones: 'Pensiones · Gobierno mi país' }[r];
+    document.title = { inicio: 'Gobierno mi país', avatar: 'Crea tu personaje · Gobierno mi país', panel: 'Panel del Gobierno · Gobierno mi país', ficha: (D.P[Ficha.id] || {}).nombre + ' · Gobierno mi país', resultados: 'Resultados · Gobierno mi país', ingresos: 'Ingresos · Gobierno mi país', pensiones: 'Pensiones · Gobierno mi país', retos: 'Retos · Gobierno mi país' }[r];
     if (r === 'ficha' && J.esIngreso(Ficha.id)) $$('button', nav).forEach(b => { if (b.dataset.nav === 'ingresos') b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   }
   function refrescar() {
@@ -890,11 +1059,14 @@
       else if (n === 'gastos') location.hash = '#panel';
       else if (n === 'resultados') location.hash = '#resultados';
       else if (n === 'ingresos') location.hash = '#ingresos';
-      else aviso('Los 15 retos llegan muy pronto.', 'info');
+      else if (n === 'retos') location.hash = '#retos';
       return;
     }
     const a = t.dataset.acc;
     if (a === 'deshacer') { if (J.deshacer()) { cambio(); aviso('Cambio deshecho', 'deshacer'); } else aviso('No hay nada que deshacer', 'info'); }
+    else if (a === 'reiniciar' && RETO) { J.reiniciar(); aplicarCambiosReto(RETO.r); cambio(); aviso('Has vuelto al principio del reto', 'reiniciar'); }
+    else if (a === 'reto-info') infoReto();
+    else if (a === 'reto-fin') terminarReto();
     else if (a === 'reiniciar') { if (hayCambios()) { J.reiniciar(); cambio(); aviso('Has vuelto al presupuesto real', 'reiniciar'); if (actual.r === 'resultados') pintar(); } else aviso('Ya estás en el presupuesto real', 'info'); }
     else if (a === 'buscar') buscador();
     else if (a === 'anim') { ajustes.anim = !ajustes.anim; LS.set('ajustes', ajustes); document.documentElement.classList.toggle('sin-anim', !ajustes.anim); pintar(); aviso(ajustes.anim ? 'Animaciones activadas' : 'Animaciones desactivadas', 'rayo'); }
@@ -925,7 +1097,12 @@
       return;
     }
     J = Motor.nuevo(D, LS.get('juego', null));
+    RETOS = Retos.preparar(D);
+    instalarGuardas();
+    const rg = LS.get('reto', null), rr = rg && RETOS.find(x => x.id === rg.id);
+    if (rr) RETO = { r: rr, rg: Retos.reglas(D, rr), vistas: new Set(rg.vistas || []), acierto: rg.acierto, libre: rg.libre };
     BASE = (() => { const g = { pct: J.st.pct, pts: J.st.pts }; J.st.pct = {}; J.st.pts = {}; const e = estado(); J.st.pct = g.pct; J.st.pts = g.pts; return e; })();
+    BASE_RETO = { c: BASE.c };
     $('#carga').style.opacity = 0; setTimeout(() => $('#carga').remove(), 300);
     pintar();
   }

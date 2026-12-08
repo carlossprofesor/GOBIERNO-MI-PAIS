@@ -5,6 +5,7 @@ from partidas import P
 from desgloses import D
 from resto import GENERAL_HEAD, GENERAL, GRUPOS_HEAD, GRUPOS, GRUPOS_FUENTE, PARAM_HEAD, PARAM
 from mitos import MITOS_HEAD, MITOS
+from niveles import NIVELES_HEAD, NIVELES
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "datos", "2024")
 
@@ -81,8 +82,18 @@ for (i, t, o, rea, c, dk, pr, bu, an, (f, e)) in MITOS:
     mrow.append([i, t, o, rea, num(c), dk, pr, bu, an, f, e])
 write("Mitos.csv", MITOS_HEAD, mrow)
 
+# Niveles: comprobar que las partidas que se nombran existen
+import re
+grupos_esp = {"TODO", "INGRESO", "GASTO", "PENSIONES"}
+tram = {r[0] for r in D}
+for n in NIVELES:
+    for campo in (n[6], n[7], n[8], n[9], n[10]):
+        for m in re.findall(r"\b([FI][0-9]{2}(?:\.[A-Z0-9]+)*|INT)\b", campo or ""):
+            assert m in ids or m in tram or m in grupos_esp, ("nivel con partida desconocida", n[0], m)
+write("Niveles.csv", NIVELES_HEAD, [[num(v) if isinstance(v, float) else v for v in n] for n in NIVELES])
+
 with open(os.path.join(OUT, "..", "indice.json"), "w", encoding="utf-8") as f:
     json.dump({"años": [2024], "por_defecto": 2024,
-               "archivos": ["Partidas", "Desgloses", "General", "Grupos", "Parametros", "Mitos"]},
+               "archivos": ["Partidas", "Desgloses", "General", "Grupos", "Parametros", "Mitos", "Niveles"]},
               f, ensure_ascii=False, indent=1)
 print("Listo")

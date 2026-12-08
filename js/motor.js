@@ -51,7 +51,7 @@
 
   // ---------- Preparar los datos ----------
   function preparar(raw) {
-    const d = { anio: raw.anio, P: {}, hijos: {}, raizDe: {}, D: [], par: {}, grupos: [], G: {}, mitos: raw.Mitos || [] };
+    const d = { anio: raw.anio, P: {}, hijos: {}, raizDe: {}, D: [], par: {}, grupos: [], G: {}, mitos: raw.Mitos || [], niveles: raw.Niveles || [] };
     for (const r of raw.Partidas) {
       d.P[r.id] = { id: r.id, padre: r.id_padre || null, nombre: r.nombre, imp: num(r.importe) || 0, anio: r['año'], fuente: r.fuente, enlace: r.enlace,
         que: r.que_es, benef: r.beneficiarios, sin: r.sinonimos, grupos: r.grupos_afectados, prov: r.provisional === 'sí', oficial: r.nombre_oficial };
@@ -240,7 +240,7 @@
 
     return {
       d, st, B, ef, efReal, cuentas, deuda5, apoyo, setPct, setPts, deshacer, reiniciar, de1000, esIngreso, tipoActual, tiposPartida,
-      bloqueada: id => BLOQUEADAS[id] || null, hayHist: () => hist.length > 0, foto, tramosDe, deltaTramos, deltaTipo
+      bloqueada: id => BLOQUEADAS[id] || null, hayHist: () => hist.length > 0, limpiarHist: () => { hist.length = 0; }, foto, tramosDe, deltaTramos, deltaTipo
     };
   }
 
