@@ -16,7 +16,9 @@
     set(k, v) { try { localStorage.setItem('gmp.' + k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } }
   };
   const CFG_DEF = { estilo: 6, piel: 2, pelo: null, cabeza: 'nada', gafas: false };
+  const limpiaCfg = c => (c && c.cabeza === 'hiyab' ? { ...c, cabeza: 'nada' } : c);
   let perfil = LS.get('perfil', null);
+  if (perfil) perfil.cfg = limpiaCfg(perfil.cfg);
   const ajustes = LS.get('ajustes', { anim: true });
   const visitas = new Set(LS.get('visitas', []));
   let D, J;
@@ -52,7 +54,7 @@
     autonomos: { estilo: 6, piel: 4 },
     parados: { estilo: 5, piel: 3 },
     estudiantes: { estilo: 10, piel: 2 },
-    otros: { estilo: 7, piel: 5, cabeza: 'hiyab' }
+    otros: { estilo: 7, piel: 5, cabeza: 'sombrero' }
   };
   const cara = (cfg, expr) => Avatar.svg(cfg, expr, { anim: false }).replace('viewBox="0 0 200 222"', 'viewBox="40 22 120 124"');
   const exprDe = sat => sat >= 52.5 ? 'contento' : sat <= 47.5 ? 'preocupado' : 'normal';
@@ -242,7 +244,7 @@
   const NICK_A = ['Lince', 'Halcón', 'Búho', 'Delfín', 'Zorro', 'Cometa', 'Faro', 'Rayo', 'Lobo', 'Cóndor', 'Tigre', 'Ancla'];
   const NICK_B = ['Fiscal', 'Contable', 'Prudente', 'Audaz', 'Veloz', 'Brillante', 'del Superávit', 'de las Cuentas', 'del Presupuesto', 'Estratega'];
   const PASOS = ['Estilo', 'Piel', 'Cabeza', 'Gafas', 'Nick'];
-  const CABEZAS = [['nada', 'Al descubierto'], ['gorra', 'Gorra'], ['sombrero', 'Sombrero'], ['hiyab', 'Hiyab']];
+  const CABEZAS = [['nada', 'Al descubierto'], ['gorra', 'Gorra'], ['sombrero', 'Sombrero']];
   const Crear = {
     b: null, paso: 0, expr: 'contento',
     html() {
