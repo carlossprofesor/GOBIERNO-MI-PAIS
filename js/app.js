@@ -410,7 +410,8 @@
       <h3>${esc(f10.nombre)}</h3>
       <div class="gran num" data-k="imp">${millones(f10.imp)}</div>
       <p class="sub">${fmt(nPens / 1e6, 1)} millones de pensiones al mes, más el paro, las bajas y las ayudas a familias</p>
-      <div class="de1000">${I('flecha', 18)} Ver y cambiar las pensiones</div></div>
+      <div class="de1000">${I('flecha', 18)} Ver y cambiar las pensiones</div>
+      <button class="btn btn-cristal destacada-otras" data-ir="#ficha/F10">Paro, bajas, familias y otras ayudas ${I('flecha', 16)}</button></div>
     <div class="moneda-1000"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(20,38,61,.2)" stroke-width="14"/><circle cx="60" cy="60" r="50" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-dasharray="${(2 * Math.PI * 50 * sh).toFixed(1)} 400" data-k="anillo"/></svg>
       <div class="centro"><span><b class="num" data-k="mil1">${fmt(sh * 1000, 0)} €</b><small>DE CADA 1.000 €</small></span></div></div>
   </section>
@@ -480,7 +481,7 @@
   <div class="ficha-cab"><div class="tarjeta aparece">
     <nav class="miga" aria-label="Dónde estás">${migas.map(m => `<a href="#${m === 'GASTO' || m === 'INGRESO' ? 'panel' : 'ficha/' + m}">${esc(m === 'GASTO' ? 'Gasto público' : m === 'INGRESO' ? 'Ingresos' : D.P[m].nombre)}</a>${I('flecha', 12)}`).join('')}<span>${esc(P.nombre)}</span></nav>
     <h1>${esc(P.nombre)}</h1>
-    ${P.oficial ? `<p class="oficial">Nombre oficial: ${esc(P.oficial)}</p>` : ''}
+    ${P.oficial && !/diferencia/i.test(P.oficial) ? `<p class="oficial">Nombre oficial: ${esc(P.oficial)}</p>` : ''}
     <div class="importe"><b class="num" data-k="imp">${fmt(P.imp, 0)}</b><span>millones de € en ${P.anio}</span>${P.prov ? '<span class="chip">Dato provisional</span>' : ''}</div>
     <div class="datos3">
       <div class="dato"><b class="num" data-k="pct">–</b><small>${ing ? 'de los ingresos' : 'del gasto público'}</small></div>
@@ -514,7 +515,7 @@
   <div class="secciones" style="margin-top:12px">
     <section class="tarjeta bloque aparece" style="--i:2"><h3>${I('info', 22)} ¿Qué es?</h3><p>${esc(P.que)}</p>
       ${P.benef ? `<h3 style="margin-top:16px">${I('personas', 22)} ¿A quién llega?</h3><p>${esc(P.benef)}</p>` : ''}
-      ${grupos.length ? `<div class="quienes">${grupos.map(([g, n]) => `<span class="chip ${n === 'alta' ? 'oro' : ''}">${esc(nombreG(g))}</span>`).join('')}</div>` : ''}
+      ${grupos.length ? `<button class="btn btn-claro btn-ancho" style="margin-top:14px" data-acc="quien">${I('personas', 18)} ¿Quién lo nota si ${ing ? 'lo' : 'la'} cambias?</button>` : ''}
     </section>
     ${!bloq && !conTipos ? `<section class="tarjeta bloque eliminar aparece" style="--i:3"><h3>${I('alerta', 22)} ${ing ? 'Si lo quitaras' : 'Si la eliminaras'}, ¿qué pasaría?</h3><p data-k="elim-t">–</p>
       <div class="vs"><div><small>Déficit</small><b class="num" data-k="elim-d">–</b></div><div><small>Apoyo</small><b class="num" data-k="elim-a">–</b></div></div></section>` : ''}
@@ -579,7 +580,8 @@
         const fr = q('frase');
         if (Math.abs(dif) > 0.001) {
           fr.classList.remove('oculto');
-          q('frase-t').textContent = this.ing ? `Acabas de ${dif > 0 ? 'subir' : 'bajar'} ${J.de1000(Math.abs(dif), BASE.c.I).txt} de cada 1.000 € que entran.` : `Acabas de ${dif > 0 ? 'subir' : 'reducir'} ${J.de1000(Math.abs(dif), BASE.c.G).txt} de cada 1.000 € que gasta el Estado.`;
+          const tot0 = this.ing ? BASE.c.I : BASE.c.G, m1 = J.de1000(Math.abs(dif), tot0), verbo = dif > 0 ? 'subir' : this.ing ? 'bajar' : 'reducir', cola = this.ing ? 'que entran' : 'que gasta el Estado';
+          q('frase-t').textContent = Math.abs(m1.v) < 0.01 ? `Acabas de ${verbo} ${millones(Math.abs(dif))} al año: menos de 1 céntimo de cada 1.000 € ${cola}.` : `Acabas de ${verbo} ${m1.txt} de cada 1.000 € ${cola}.`;
         } else fr.classList.add('oculto');
         const pe = q('pens');
         if (pe) {
@@ -597,9 +599,14 @@
         ed.textContent = s.c.def < 0 ? 'Superávit ' + pct1(-s.c.def) : pct1(s.c.def); ed.style.color = s.c.def > a.c.def + 1e-9 ? 'var(--coral-osc)' : s.c.def < a.c.def - 1e-9 ? 'var(--turquesa-osc)' : '';
         q('elim-a').textContent = fmt(s.ap.total, 1);
         q('elim-a').style.color = s.ap.total < a.ap.total - 0.05 ? 'var(--coral-osc)' : s.ap.total > a.ap.total + 0.05 ? 'var(--turquesa-osc)' : '';
-        const ahorro = a.v, defTxt = s.c.def < 0 ? `${ya ? 'pasas' : 'pasarías'} de un déficit del ${pct1(a.c.def)} a un superávit (sobra dinero) del ${pct1(-s.c.def)}` : `el déficit ${ya ? 'pasa' : 'pasaría'} del ${pct1(a.c.def)} al ${pct1(s.c.def)}`;
+        // Frase del cambio en las cuentas: déficit o superávit, antes y después
+        const da = a.c.def, ds = s.c.def, fd = v => v < 0 ? `un superávit (sobra dinero) del ${pct1(-v)}` : `un déficit del ${pct1(v)}`;
+        const cambioDef = pct1(Math.abs(da)) === pct1(Math.abs(ds)) && (da < 0) === (ds < 0) ? `las cuentas casi no ${ya ? 'cambian' : 'cambiarían'}: ${ya ? 'sigues' : 'seguirías'} con ${fd(ds)}`
+          : (da < 0) === (ds < 0) ? `${da < 0 ? 'el superávit' : 'el déficit'} ${ya ? 'pasa' : 'pasaría'} del ${pct1(Math.abs(da))} al ${pct1(Math.abs(ds))}`
+          : `${ya ? 'pasas' : 'pasarías'} de ${fd(da)} a ${fd(ds)}`;
+        const ahorro = a.v, defTxt = cambioDef;
         const dAp = a.ap.total - s.ap.total;
-        if (this.ing) q('elim-t').textContent = (ya ? `Ya lo has quitado: dejan de entrar ${millones(ahorro)} al año y ` : `Dejarían de entrar ${millones(ahorro)} al año: `) + `el déficit ${ya ? 'pasa' : 'pasaría'} del ${pct1(a.c.def)} al ${pct1(s.c.def)}. ` + (dAp < -0.05 ? `A quien lo paga le ${ya ? 'gusta' : 'gustaría'}: el apoyo ${ya ? 'sube' : 'subiría'} ${fmt(-dAp, 1)} puntos.` : dAp > 0.05 ? `Como lo pagan sobre todo los que más tienen, el resto lo ${ya ? 've' : 'vería'} injusto: el apoyo ${ya ? 'baja' : 'bajaría'} ${fmt(dAp, 1)} puntos.` : `Y ${ya ? 'hay' : 'habría'} que recortar gastos o subir otros impuestos.`);
+        if (this.ing) q('elim-t').textContent = (ya ? `Ya lo has quitado: dejan de entrar ${millones(ahorro)} al año y ` : `Dejarían de entrar ${millones(ahorro)} al año: `) + cambioDef + '. ' + (dAp < -0.05 ? `A quien lo paga le ${ya ? 'gusta' : 'gustaría'}: el apoyo ${ya ? 'sube' : 'subiría'} ${fmt(-dAp, 1)} puntos.` : dAp > 0.05 ? `Como lo pagan sobre todo los que más tienen, el resto lo ${ya ? 've' : 'vería'} injusto: el apoyo ${ya ? 'baja' : 'bajaría'} ${fmt(dAp, 1)} puntos.` : `Y ${ya ? 'hay' : 'habría'} que recortar gastos o subir otros impuestos.`);
         else q('elim-t').textContent = (ya ? `Ya la has eliminado: te ahorras ${millones(ahorro)} al año y ` : `Se ahorrarían ${millones(ahorro)} al año: `) + defTxt + '. ' +
           (dAp > 0.05 ? `Pero el apoyo ciudadano ${ya ? 'baja' : 'bajaría'} ${fmt(dAp, 1)} puntos: lo ${ya ? 'notan' : 'notarían'} quienes reciben este dinero.` : `Casi nadie lo ${ya ? 'nota' : 'notaría'} en su bolsillo, pero el servicio ${ya ? 'deja' : 'dejaría'} de existir.`);
       }
@@ -923,6 +930,18 @@
   // =====================================================================
   //  RETOS
   // =====================================================================
+  // ---------- A quién afecta una partida (se abre con un botón en la ficha) ----------
+  function hojaQuien(id) {
+    const P = D.P[id], ing = J.esIngreso(id);
+    const grupos = (P.grupos || '').split(';').map(s => s.trim().split(':')).filter(g => g[0]);
+    const nombre = g => g === 'todos' ? 'Toda la población' : (D.grupos.find(x => x.id === g) || { nombre: g }).nombre;
+    const orden = { alta: 0, media: 1, baja: 2 };
+    grupos.sort((a, b) => (orden[a[1]] ?? 3) - (orden[b[1]] ?? 3));
+    abrirHoja(`<p class="etiqueta">${esc(P.nombre)}</p><h2>¿Quién lo nota si ${ing ? 'lo' : 'la'} cambias?</h2>
+      <p class="explica">Son los grupos cuyo apoyo sube o baja si cambias ${ing ? 'este ingreso' : 'esta partida'}. Cuanto más les afecta, más cambia su apoyo.</p>
+      <div class="quien-lista">${grupos.map(([g, n]) => `<div class="quien-fila"><span>${esc(nombre(g))}</span><span class="chip ${n === 'alta' ? 'oro' : ''}">${n === 'alta' ? 'Mucho' : n === 'media' ? 'Algo' : 'Poco'}</span></div>`).join('')}</div>`);
+  }
+
   // ---------- Guía del reto: qué partidas puedes cambiar y cuál toca ahora ----------
   function partidasReto() {
     if (!RETO) return [];
@@ -1520,6 +1539,7 @@
     else if (a === 'reiniciar' && RETO) { J.reiniciar(); aplicarCambiosReto(RETO.r); cambio(); aviso('Has vuelto al principio del reto', 'reiniciar'); }
     else if (a === 'reto-info') infoReto();
     else if (a === 'reto-fin') terminarReto();
+    else if (a === 'quien') hojaQuien(Ficha.id);
     else if (a === 'reiniciar') { if (hayCambios() || EVENTO) { J.reiniciar(); EVENTO = null; LS.set('evento', null); aplicarEvento(); cambio(); aviso('Has vuelto al presupuesto real', 'reiniciar'); if (actual.r === 'resultados') pintar(); } else aviso('Ya estás en el presupuesto real', 'info'); }
     else if (a === 'buscar') buscador();
     else if (a === 'anim') { ajustes.anim = !ajustes.anim; LS.set('ajustes', ajustes); document.documentElement.classList.toggle('sin-anim', !ajustes.anim); pintar(); aviso(ajustes.anim ? 'Animaciones activadas' : 'Animaciones desactivadas', 'rayo'); }
