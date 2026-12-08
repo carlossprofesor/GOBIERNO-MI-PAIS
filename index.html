@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gobierno mi país</title>
+<meta name="description" content="Videojuego educativo: gobierna el presupuesto real de España. Decide qué gastos subir o bajar y mira al momento el déficit, la deuda y el apoyo ciudadano.">
+<meta name="claude:search" content="Prototipo de la fase 1 del videojuego educativo «Gobierno mi país», en el que el alumno hace de ministro de Hacienda con el presupuesto real de España de 2024. Cinco pantallas: inicio con ciudad isométrica, creación del avatar, panel del Gobierno con déficit, deuda y apoyo ciudadano, ficha de una partida con control para cambiar el gasto, y resultados con estrellas, medallas, deuda a 5 años y quién gana y quién pierde.">
+<meta name="theme-color" content="#14263D">
+<link rel="preload" href="assets/fuentes/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/estilos.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2314263D'/%3E%3Cpath d='M12 50h40M16 50V36M24 50V36M40 50V36M48 50V36M14 36h36M18 36a14 14 0 0 1 28 0M32 14v6' stroke='%23F2C45B' stroke-width='4.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<nav id="proto" aria-label="Pantallas del prototipo">
+  <span class="et">Prototipo · fase 1</span>
+  <a href="#inicio">1 · Inicio</a>
+  <a href="#avatar">2 · Avatar</a>
+  <a href="#panel">3 · Panel</a>
+  <a href="#ficha/F07">4 · Ficha</a>
+  <a href="#resultados">5 · Resultados</a>
+</nav>
+
+<div id="carga" class="carga" role="status">
+  <div>
+    <h1 class="logo" style="font-size:40px">Gobierno<span>mi país</span></h1>
+    <div class="barra"><i style="width:0"></i></div>
+    <p>Cargando los datos oficiales…</p>
+  </div>
+</div>
+
+<main id="app"></main>
+
+<nav id="nav" class="nav oculto" aria-label="Secciones del juego">
+  <button data-nav="inicio"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7M5.5 9.5V20h13V9.5"/></svg>Inicio</button>
+  <button data-nav="gastos"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Gastos</button>
+  <button data-nav="ingresos"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v13H4zM4 7l3-4h10l3 4M10 12h4"/></svg>Ingresos</button>
+  <button data-nav="retos"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg>Retos</button>
+  <button data-nav="resultados"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Resultados</button>
+</nav>
+
+<script src="js/motor.js"></script>
+<script src="js/iconos.js"></script>
+<script src="js/avatar.js"></script>
+<script src="js/ciudad.js"></script>
+<script src="js/medallas.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

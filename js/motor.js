@@ -1,0 +1,264 @@
+/* Motor económico de «Gobierno mi país». Sin nada de pantalla: solo datos y cuentas.
+   Todas las cifras salen de los CSV de /datos/AAAA/. */
+(function () {
+  'use strict';
+
+  // ---------- Lectura de CSV ----------
+  function parseCSV(t) {
+    t = t.replace(/^﻿/, '');
+    const primera = t.slice(0, t.indexOf('\n'));
+    const sep = (primera.split(';').length > primera.split(',').length) ? ';' : ',';
+    const filas = []; let fila = [], campo = '', q = false;
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i];
+      if (q) {
+        if (c === '"') { if (t[i + 1] === '"') { campo += '"'; i++; } else q = false; }
+        else campo += c;
+      } else if (c === '"') q = true;
+      else if (c === sep) { fila.push(campo); campo = ''; }
+      else if (c === '\n') { fila.push(campo); filas.push(fila); fila = []; campo = ''; }
+      else if (c !== '\r') campo += c;
+    }
+    if (campo !== '' || fila.length) { fila.push(campo); filas.push(fila); }
+    const cab = filas.shift().map(h => h.trim());
+    return filas.filter(f => f.some(x => x !== '')).map(f => Object.fromEntries(cab.map((h, j) => [h, (f[j] ?? '').trim()])));
+  }
+  function num(x) {
+    if (x == null || x === '') return null;
+    let s = String(x).replace(/\s/g, '');
+    if (s.includes(',') && s.includes('.')) s = s.replace(/\./g, '').replace(',', '.');
+    else if (s.includes(',')) s = s.replace(',', '.');
+    const n = Number(s);
+    return isFinite(n) ? n : null;
+  }
+
+  async function cargar(base, alProgreso) {
+    base = base || 'datos/';
+    const ind = await (await fetch(base + 'indice.json')).json();
+    const anio = ind.por_defecto;
+    const nombres = ind.archivos;
+    const out = { anio };
+    let hechos = 0;
+    await Promise.all(nombres.map(async n => {
+      const r = await fetch(`${base}${anio}/${n}.csv`);
+      if (!r.ok) throw new Error('No se pudo cargar ' + n);
+      out[n] = parseCSV(await r.text());
+      hechos++;
+      if (alProgreso) alProgreso(hechos, nombres.length);
+    }));
+    return preparar(out);
+  }
+
+  // ---------- Preparar los datos ----------
+  function preparar(raw) {
+    const d = { anio: raw.anio, P: {}, hijos: {}, raizDe: {}, D: [], par: {}, grupos: [], G: {}, mitos: raw.Mitos || [] };
+    for (const r of raw.Partidas) {
+      d.P[r.id] = { id: r.id, padre: r.id_padre || null, nombre: r.nombre, imp: num(r.importe) || 0, anio: r['año'], fuente: r.fuente, enlace: r.enlace,
+        que: r.que_es, benef: r.beneficiarios, sin: r.sinonimos, grupos: r.grupos_afectados, prov: r.provisional === 'sí', oficial: r.nombre_oficial };
+    }
+    for (const id in d.P) {
+      const p = d.P[id];
+      if (p.padre) (d.hijos[p.padre] = d.hijos[p.padre] || []).push(id);
+    }
+    for (const k in d.hijos) d.hijos[k].sort((a, b) => d.P[b].imp - d.P[a].imp);
+    for (const id in d.P) { let x = id; while (d.P[x].padre) x = d.P[x].padre; d.raizDe[id] = x; }
+    d.D = raw.Desgloses.map(r => ({ id: r.id, pid: r.id_partida, tipo: r.tipo, nombre: r.nombre, imp: num(r.importe), anio: r['año'], fuente: r.fuente, enlace: r.enlace, que: r.que_es, benef: r.beneficiarios, oficial: r.nombre_oficial, tipoImp: num(r.tipo_impositivo) }));
+    for (const r of raw.Parametros) d.par[r.id] = num(r.valor);
+    d.grupos = raw.Grupos.map(r => ({ id: r.id, nombre: r.nombre, tipo: r.tipo, personas: num(r.personas), ingreso: num(r.ingreso_tipico), que: r.que_es }));
+    for (const r of raw.General) d.G[r.id] = num(r[String(d.anio)]);
+    d.pib = d.G.G_PIB; d.pob = d.G.G_POB; d.deuda0 = d.G.G_DEUDA;
+    d.tramos = d.D.filter(x => x.tipo === 'tramo');
+    return d;
+  }
+
+  // ---------- Reglas que no son cifras (decididas en el diseño) ----------
+  const BLOQUEADAS = {
+    INT: 'No se puede dejar de pagar los intereses: sería no devolver lo que se debe (un impago).',
+    'I04.IMP': 'No es dinero que entre de verdad: se apunta igual en los ingresos y en los gastos.'
+  };
+  // A quién afecta subir cada tramo (estimación de Claude, se puede llevar a la hoja más adelante)
+  const GRUPOS_TRAMO = {
+    'I01.T1': 'trabajadores_privado:alta; empleados_publicos:alta; pensionistas:media; autonomos:media',
+    'I01.T2': 'trabajadores_privado:alta; empleados_publicos:alta; pensionistas:media; autonomos:media',
+    'I01.T3': 'trabajadores_privado:alta; empleados_publicos:alta; pensionistas:media; autonomos:media',
+    'I01.T4': 'trabajadores_privado:media; empleados_publicos:alta; autonomos:media; pensionistas:baja',
+    'I01.T5': 'rentas_altas:alta; empleados_publicos:media; trabajadores_privado:baja; autonomos:baja',
+    'I01.T6': 'rentas_altas:alta',
+    'I01.TAH': 'rentas_altas:alta; pensionistas:media; todos:baja',
+    'I02.T21': 'todos:alta', 'I02.T10': 'todos:alta', 'I02.T4': 'todos:alta; pensionistas:media; otros:media'
+  };
+  // Cómo se reparten las capas entre los grupos principales para el apoyo total
+  const CAPAS = {
+    jovenes: { estudiantes: .4, trabajadores_privado: .4, parados: .2 },
+    adultos: { trabajadores_privado: .6, empleados_publicos: .15, autonomos: .15, parados: .1 },
+    mayores: { pensionistas: 1 },
+    familias_hijos: { trabajadores_privado: .6, empleados_publicos: .2, autonomos: .1, otros: .1 },
+    rentas_altas: { trabajadores_privado: .4, empleados_publicos: .2, autonomos: .3, pensionistas: .1 }
+  };
+  // Tipos que se cambian en puntos: impuesto de sociedades y cotizaciones (el tipo sale de Desgloses cuando existe)
+  const TIPOS_PARTIDA = { 'I01.IS': { tipo: 25, dato: null }, 'I04.EMP': { dato: 'I04.D.TIPOEMP' }, 'I04.TRAB': { dato: 'I04.D.TIPOTRAB' }, 'I04.AUT': { dato: 'I04.D.TIPOAUT' } };
+
+  function nuevo(d, guardado) {
+    const st = { pct: {}, pts: {} };
+    if (guardado) { Object.assign(st.pct, guardado.pct || {}); Object.assign(st.pts, guardado.pts || {}); }
+    const hist = [];
+    const tiposPartida = {};
+    for (const k in TIPOS_PARTIDA) {
+      const t = TIPOS_PARTIDA[k];
+      const dd = t.dato && d.D.find(x => x.id === t.dato);
+      tiposPartida[k] = dd ? dd.imp : t.tipo;
+    }
+    const esIngreso = id => d.raizDe[id] === 'INGRESO';
+    const factor = id => 1 + (st.pct[id] || 0) / 100;
+    const tramosDe = pid => d.tramos.filter(t => t.pid === pid);
+    const deltaTramos = pid => tramosDe(pid).reduce((a, t) => a + t.imp * (st.pts[t.id] || 0) / 100, 0);
+    const deltaTipo = pid => tiposPartida[pid] ? d.P[pid].imp * (st.pts[pid] || 0) / tiposPartida[pid] : 0;
+
+    function ef(id) {
+      const ch = d.hijos[id];
+      if (ch && ch.length) return ch.reduce((a, c) => a + ef(c), 0) * factor(id);
+      let v = d.P[id].imp * factor(id);
+      if (esIngreso(id)) v += deltaTramos(id) + deltaTipo(id);
+      return v;
+    }
+    // Importe de una partida contando también los cambios hechos en sus partidas madre
+    function efReal(id) {
+      let v = ef(id), x = d.P[id].padre;
+      while (x) { v *= factor(x); x = d.P[x].padre; }
+      return v;
+    }
+    function cuentas() {
+      const G = ef('GASTO'), I = ef('INGRESO'), saldo = I - G;
+      return { G, I, saldo, def: -saldo / d.pib * 100, int: ef('INT') };
+    }
+    const vacio = { pct: {}, pts: {} };
+    function conEstado(s, fn) { const bk = { pct: st.pct, pts: st.pts }; st.pct = s.pct; st.pts = s.pts; try { return fn(); } finally { st.pct = bk.pct; st.pts = bk.pts; } }
+    const B = conEstado(vacio, cuentas);
+
+    function deuda5(c) {
+      c = c || cuentas();
+      const g = ['P_CREC_2025', 'P_CREC_2026', 'P_CREC_2027', 'P_CREC_2028', 'P_CREC_2029'].map(k => d.par[k] || 0);
+      const i = B.int / d.deuda0;
+      const prim = (c.saldo + c.int) / d.pib;
+      let D = d.deuda0, pib = d.pib;
+      const out = [{ anio: +d.anio, pct: D / pib * 100, deuda: D }];
+      g.forEach((gr, k) => {
+        pib *= 1 + gr / 100;
+        const saldo = prim * pib - i * D;
+        D -= saldo;
+        out.push({ anio: +d.anio + 1 + k, pct: D / pib * 100, deuda: D, saldo });
+      });
+      return out;
+    }
+
+    const PESO = { alta: d.par.P_PESO_ALTA ?? 1, media: d.par.P_PESO_MEDIA ?? .5, baja: d.par.P_PESO_BAJA ?? .2 };
+    const G = Object.fromEntries(d.grupos.map(g => [g.id, g]));
+    const principales = d.grupos.filter(g => g.tipo === 'principal');
+    function repartir(delta, txt, acc) {
+      if (!delta || !txt) return;
+      const ent = [];
+      txt.split(';').map(s => s.trim()).filter(Boolean).forEach(s => {
+        const [g, n] = s.split(':').map(x => x.trim());
+        const w = PESO[n] ?? .2;
+        if (g === 'todos') principales.forEach(p => ent.push({ g: p.id, w, cap: false }));
+        else if (G[g]) ent.push({ g, w, cap: G[g].tipo === 'capa' });
+      });
+      const W = ent.reduce((a, e) => a + e.w * G[e.g].personas, 0);
+      if (!W) return;
+      ent.forEach(e => {
+        const parte = delta * e.w * G[e.g].personas / W;
+        if (e.cap) {
+          acc.capa[e.g] = (acc.capa[e.g] || 0) + parte;
+          for (const [p, f] of Object.entries(CAPAS[e.g] || {})) acc.prin[p] = (acc.prin[p] || 0) + parte * f;
+        } else acc.prin[e.g] = (acc.prin[e.g] || 0) + parte;
+      });
+    }
+    function apoyo() {
+      const acc = { prin: {}, capa: {} };
+      for (const id in d.P) {
+        if (d.hijos[id] && d.hijos[id].length) continue;
+        const ing = esIngreso(id);
+        const base = d.P[id].imp;
+        let anc = 1, x = d.P[id].padre;
+        while (x) { anc *= factor(x); x = d.P[x].padre; }
+        const dPct = (base * factor(id) - base) * anc + base * (anc - 1);
+        if (Math.abs(dPct) > 1e-9) repartir(ing ? -dPct : dPct, d.P[id].grupos, acc);
+        if (ing && deltaTipo(id)) repartir(-deltaTipo(id) * anc, d.P[id].grupos, acc);
+      }
+      for (const t of d.tramos) {
+        let anc = 1, x = t.pid;
+        while (x) { anc *= factor(x); x = d.P[x].padre; }
+        const dt = t.imp * (st.pts[t.id] || 0) / 100 * anc;
+        if (dt) repartir(-dt, GRUPOS_TRAMO[t.id] || d.P[t.pid].grupos, acc);
+      }
+      const sens = d.par.P_SENSIB ?? 5, ini = d.par.P_APOYO_INICIO ?? 50;
+      const fila = (g, m) => {
+        const eur = (m || 0) * 1e6 / g.personas;
+        const rel = eur / g.ingreso * 100;
+        return { id: g.id, nombre: g.nombre, tipo: g.tipo, personas: g.personas, eur, rel, sat: Math.max(0, Math.min(100, ini + sens * rel)) };
+      };
+      const prin = principales.map(g => fila(g, acc.prin[g.id]));
+      const capas = d.grupos.filter(g => g.tipo === 'capa').map(g => fila(g, acc.capa[g.id]));
+      const tot = prin.reduce((a, g) => a + g.personas, 0);
+      let total = prin.reduce((a, g) => a + g.sat * g.personas, 0) / tot;
+      const c = cuentas();
+      const umbral = Math.max(d.par.P_LIM_DEF ?? 3, B.def);
+      const penal = Math.max(0, c.def - umbral) * (d.par.P_PEN_DEFICIT ?? 2);
+      total = Math.max(0, Math.min(100, total - penal));
+      return { total, prin, capas, penal };
+    }
+
+    function foto() { return JSON.stringify({ pct: st.pct, pts: st.pts }); }
+    function marcar() { hist.push(foto()); if (hist.length > 200) hist.shift(); }
+    function setPct(id, v, sinHist) {
+      if (BLOQUEADAS[id]) return;
+      v = Math.max(-100, Math.min(100, Math.round(v)));
+      if (!sinHist) marcar();
+      if (v) st.pct[id] = v; else delete st.pct[id];
+    }
+    function tipoActual(tid) {
+      const t = d.tramos.find(x => x.id === tid);
+      return t ? t.tipoImp : tiposPartida[tid];
+    }
+    function setPts(tid, v, sinHist) {
+      const base = tipoActual(tid) || 0;
+      v = Math.max(-base, Math.min(15, Math.round(v * 10) / 10));
+      if (!sinHist) marcar();
+      if (v) st.pts[tid] = v; else delete st.pts[tid];
+    }
+    function deshacer() { if (!hist.length) return false; const s = JSON.parse(hist.pop()); st.pct = s.pct; st.pts = s.pts; return true; }
+    function reiniciar() { marcar(); st.pct = {}; st.pts = {}; }
+
+    // Escala de 1.000 €
+    function de1000(m, total) {
+      const v = m / (total || B.G) * 1000;
+      const a = Math.abs(v);
+      if (a >= 1) return { v, txt: fmt(v, a < 10 ? 2 : 0) + ' €' };
+      if (a * 100 >= 1) { const c = Math.round(v * 100); return { v, txt: fmt(c, 0) + (Math.abs(c) === 1 ? ' céntimo' : ' céntimos') }; }
+      return { v, txt: 'menos de 1 céntimo' };
+    }
+
+    return {
+      d, st, B, ef, efReal, cuentas, deuda5, apoyo, setPct, setPts, deshacer, reiniciar, de1000, esIngreso, tipoActual, tiposPartida,
+      bloqueada: id => BLOQUEADAS[id] || null, hayHist: () => hist.length > 0, foto, tramosDe, deltaTramos, deltaTipo
+    };
+  }
+
+  // ---------- Formato de números (estilo español: 1.234,5) ----------
+  function fmt(x, dec) {
+    dec = dec || 0;
+    const neg = x < 0 && Math.abs(x) >= 0.5 * Math.pow(10, -dec);
+    let [e, f] = Math.abs(x).toFixed(dec).split('.');
+    e = e.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return (neg ? '−' : '') + e + (f ? ',' + f : '');
+  }
+  function millones(m, conSigno) {
+    const a = Math.abs(m), s = conSigno ? (m > 0 ? '+' : m < 0 ? '−' : '') : (m < 0 ? '−' : '');
+    if (a >= 100) return s + fmt(a, 0) + ' M€';
+    if (a >= 1) return s + fmt(a, 1) + ' M€';
+    if (a >= 0.001) return s + fmt(a * 1000, 0) + ' mil €';
+    return s + '0 €';
+  }
+
+  window.Motor = { cargar, nuevo, fmt, millones, parseCSV };
+})();

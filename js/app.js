@@ -1,0 +1,732 @@
+/* «Gobierno mi país» · Prototipo de la fase 1: cinco pantallas con datos reales.
+   Pantallas: #inicio · #avatar · #panel · #ficha/ID · #resultados
+   La lógica económica está en motor.js; aquí solo hay presentación. */
+(function () {
+  'use strict';
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const { fmt, millones } = Motor;
+  const I = (n, t, c) => Iconos.icono(n, t, c);
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const sinTildes = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+  // ---------- Guardado en el dispositivo (solo en este navegador) ----------
+  const LS = {
+    get(k, def) { try { const v = localStorage.getItem('gmp.' + k); return v ? JSON.parse(v) : def; } catch (e) { return def; } },
+    set(k, v) { try { localStorage.setItem('gmp.' + k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } }
+  };
+  const CFG_DEF = { estilo: 6, piel: 2, pelo: null, cabeza: 'nada', gafas: false };
+  let perfil = LS.get('perfil', null);
+  const ajustes = LS.get('ajustes', { anim: true });
+  const visitas = new Set(LS.get('visitas', []));
+  let D, J;
+  const app = $('#app');
+  const reducido = () => !ajustes.anim || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const yo = () => perfil || { cfg: CFG_DEF, nick: 'Ministerio' };
+
+  // ---------- Ilustraciones (Google Flow) ----------
+  // Cuando una ilustración esté en assets/ilustraciones/, se añade su nombre a ILUS_LISTAS.
+  const ILUS = { F10: 'cat-proteccion-social', 'F10.2': 'cat-pensiones', F07: 'cat-sanidad', F09: 'cat-educacion', F04: 'cat-economia', F01: 'cat-gobierno',
+    INT: 'cat-deuda', F03: 'cat-seguridad', F08: 'cat-cultura', F05: 'cat-medio-ambiente', F02: 'cat-defensa', F06: 'cat-vivienda', I01: 'cat-impuestos', I02: 'cat-impuestos' };
+  const ILUS_LISTAS = new Set([]);
+  function ilustracion(id) {
+    let x = id;
+    while (x && !ILUS[x]) x = D.P[x] && D.P[x].padre;
+    const n = x && ILUS[x];
+    return n && ILUS_LISTAS.has(n) ? `assets/ilustraciones/${n}.webp` : null;
+  }
+
+  // ---------- «Equivale a…» (costes medios de la pestaña Parámetros) ----------
+  const EQUIV = {
+    F07: { par: 'P_EQ_SANIDAD', txt: 'trabajadores de la sanidad pública', ico: 'F07' },
+    F09: { par: 'P_EQ_EDUCACION', txt: 'trabajadores de la educación pública', ico: 'F09' },
+    'F10.2': { par: 'P_EQ_PENSION', txt: 'pensiones medias de jubilación durante un año', ico: 'pension' },
+    'F10.2.JUB': { par: 'P_EQ_PENSION', txt: 'pensiones medias de jubilación durante un año', ico: 'pension' }
+  };
+
+  // ---------- Caras de los grupos de población ----------
+  const CARAS = {
+    pensionistas: { estilo: 0, piel: 1, pelo: 6, gafas: true },
+    trabajadores_privado: { estilo: 4, piel: 2, cabeza: 'gorra' },
+    empleados_publicos: { estilo: 1, piel: 0 },
+    autonomos: { estilo: 6, piel: 4 },
+    parados: { estilo: 5, piel: 3 },
+    estudiantes: { estilo: 10, piel: 2 },
+    otros: { estilo: 7, piel: 5, cabeza: 'hiyab' }
+  };
+  const cara = (cfg, expr) => Avatar.svg(cfg, expr, { anim: false }).replace('viewBox="0 0 200 222"', 'viewBox="40 22 120 124"');
+  const exprDe = sat => sat >= 52.5 ? 'contento' : sat <= 47.5 ? 'preocupado' : 'normal';
+
+  // ---------- Utilidades visuales ----------
+  function contar(el, a, b, f, ms) {
+    if (!el) return;
+    if (reducido() || a === b || a == null) { el.textContent = f(b); return; }
+    const t0 = performance.now(); ms = ms || 650;
+    const paso = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = f(a + (b - a) * e); if (k < 1) requestAnimationFrame(paso); };
+    requestAnimationFrame(paso);
+  }
+  function fijar(el, v, f) { if (!el) return; const a = el._v; el._v = v; contar(el, a, v, f); }
+  function barras(root) {
+    requestAnimationFrame(() => requestAnimationFrame(() => $$('[data-w]', root).forEach(i => { i.style.width = Math.max(0, Math.min(100, +i.dataset.w)) + '%'; })));
+  }
+  function aviso(txt, ico) {
+    $$('.toast').forEach(t => t.remove());
+    const t = document.createElement('div');
+    t.className = 'toast'; t.setAttribute('role', 'status');
+    t.innerHTML = I(ico || 'info', 20) + `<span>${esc(txt)}</span>`;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2700);
+  }
+  const pct1 = v => fmt(v, 1) + ' %';
+  const signo = (v, f) => (v > 0 ? '+' : v < 0 ? '−' : '±') + f(Math.abs(v));
+
+  // ---------- Estado del juego ----------
+  function estado() {
+    const c = J.cuentas(), d5 = J.deuda5(c), ap = J.apoyo();
+    return { c, d5, deuda: d5[d5.length - 1].pct, ap };
+  }
+  let BASE;
+  function hayCambios() { return Object.keys(J.st.pct).length + Object.keys(J.st.pts).length > 0; }
+  function guardar() { LS.set('juego', { pct: J.st.pct, pts: J.st.pts }); }
+  function animo(e) {
+    if (e.ap.total < 42 || e.c.def > 5) return 'preocupado';
+    if (e.ap.total >= 50 && e.c.def <= BASE.c.def + 0.001 && hayCambios()) return 'contento';
+    if (e.ap.total >= 53) return 'contento';
+    return 'normal';
+  }
+  function simular(cambios, fn) {
+    const bk = { pct: { ...J.st.pct }, pts: { ...J.st.pts } };
+    try { for (const k in cambios) { if (cambios[k]) J.st.pct[k] = cambios[k]; else delete J.st.pct[k]; } return fn(); }
+    finally { J.st.pct = bk.pct; J.st.pts = bk.pts; }
+  }
+
+  // =====================================================================
+  //  HUD (indicadores permanentes)
+  // =====================================================================
+  function hudHTML() {
+    const p = yo();
+    return `<header class="hud"><div class="contenedor">
+  <div class="hud-fila">
+    <button class="hud-yo" data-ir="#avatar" aria-label="Cambiar tu personaje">
+      <span class="hud-av" data-hud="av">${cara(p.cfg, 'normal')}</span>
+      <span><small>Ministerio de Hacienda</small><b>${esc(p.nick)}</b></span>
+    </button>
+    <div class="hud-botones">
+      <button class="btn-ico oscuro" data-acc="deshacer" title="Deshacer" aria-label="Deshacer el último cambio">${I('deshacer', 20)}</button>
+      <button class="btn-ico oscuro" data-acc="reiniciar" title="Volver al presupuesto real" aria-label="Volver al presupuesto real">${I('reiniciar', 20)}</button>
+      <button class="btn-ico oscuro" data-acc="buscar" title="¿Qué quieres cambiar?" aria-label="Buscar una partida">${I('lupa', 20)}</button>
+    </div>
+  </div>
+  <div class="metros">
+    <button class="metro" data-metro="def" aria-label="Déficit: ver detalle"><div class="m-et"><span data-hud="def-et">Déficit</span><small data-hud="def-d"></small></div><div class="m-val num"><span data-hud="def">–</span></div><div class="barra"><i data-hud="def-b"></i><b style="left:${3 / 8 * 100}%"></b></div></button>
+    <button class="metro" data-metro="deuda" aria-label="Deuda: ver detalle"><div class="m-et"><span>Deuda ${+D.anio + 5}</span><small data-hud="deu-d"></small></div><div class="m-val num"><span data-hud="deu">–</span></div><div class="barra"><i data-hud="deu-b"></i><b style="left:${60 / 150 * 100}%"></b></div></button>
+    <button class="metro" data-metro="apoyo" aria-label="Apoyo ciudadano: ver detalle"><div class="m-et"><span>Apoyo</span><small data-hud="apo-d"></small></div><div class="m-val num"><span data-hud="apo">–</span></div><div class="barra"><i data-hud="apo-b"></i><b style="left:50%"></b></div></button>
+  </div>
+</div></header>`;
+  }
+  let ultimoAnimo = null;
+  function refrescarHUD(root, e) {
+    const q = k => $(`[data-hud="${k}"]`, root);
+    if (!q('def')) return;
+    const dd = e.c.def - BASE.c.def, du = e.deuda - BASE.deuda, da = e.ap.total - BASE.ap.total;
+    fijar(q('def'), Math.abs(e.c.def), pct1);
+    q('def-et').textContent = e.c.def < 0 ? 'Superávit' : 'Déficit';
+    fijar(q('deu'), e.deuda, pct1);
+    fijar(q('apo'), e.ap.total, v => fmt(v, 0));
+    const d = (el, v, malSiSube, dec) => {
+      if (Math.abs(v) < Math.pow(10, -dec) / 2) { el.textContent = ''; el.className = ''; return; }
+      el.textContent = (v > 0 ? '▲' : '▼') + fmt(Math.abs(v), dec);
+      el.className = (v > 0) === malSiSube ? 'delta-sube' : 'delta-baja';
+    };
+    d(q('def-d'), dd, true, 1); d(q('deu-d'), du, true, 1); d(q('apo-d'), da, false, 0);
+    q('def-b').style.width = Math.min(100, Math.max(0, e.c.def / 8 * 100)) + '%';
+    q('def-b').style.setProperty('--c', e.c.def <= 3 ? 'var(--turquesa)' : 'var(--coral)');
+    q('deu-b').style.width = Math.min(100, e.deuda / 150 * 100) + '%';
+    q('deu-b').style.setProperty('--c', e.deuda <= 60 ? 'var(--turquesa)' : e.deuda <= BASE.deuda + .05 ? 'var(--naranja)' : 'var(--coral)');
+    q('apo-b').style.width = e.ap.total + '%';
+    q('apo-b').style.setProperty('--c', e.ap.total >= 50 ? 'var(--turquesa)' : e.ap.total >= 40 ? 'var(--dorado)' : 'var(--coral)');
+    $$('.metro', root).forEach(m => {
+      const k = m.dataset.metro, v = k === 'def' ? -dd : k === 'deuda' ? -du : da;
+      m.classList.toggle('bien', v > 0.05); m.classList.toggle('mal', v < -0.05);
+    });
+    const a = animo(e);
+    if (a !== ultimoAnimo || !q('av').dataset.expr) { q('av').innerHTML = cara(yo().cfg, a); q('av').dataset.expr = a; ultimoAnimo = a; }
+  }
+  function metroInfo(k) {
+    const e = estado();
+    let h = '';
+    if (k === 'def') {
+      h = `<h2>Déficit</h2><p class="explica">Es lo que falta para pagar todo lo que se gasta en un año: <b>gastos menos ingresos</b>, medido en % del PIB (todo lo que produce el país). Las reglas europeas piden no pasar del <b>3 %</b>. El hueco se cubre pidiendo prestado, y eso hace crecer la deuda.</p>
+      <div class="grid2"><div class="dato"><b>${pct1(BASE.c.def)}</b><small>Al empezar (real de ${D.anio})</small></div><div class="dato"><b>${pct1(e.c.def)}</b><small>Con tus decisiones</small></div>
+      <div class="dato"><b>${millones(-e.c.saldo)}</b><small>${e.c.saldo < 0 ? 'Lo que falta este año' : 'Lo que sobra este año'}</small></div><div class="dato"><b>3 %</b><small>Límite de la UE</small></div></div>`;
+    } else if (k === 'deuda') {
+      h = `<h2>Deuda pública</h2><p class="explica">Es todo lo que deben las administraciones por haber pedido prestado año tras año, en % del PIB. Si cada año hay déficit, la deuda sigue alta; con superávit, baja. La UE pide no pasar del <b>60 %</b>.</p>
+      <div class="grid2"><div class="dato"><b>${pct1(BASE.d5[0].pct)}</b><small>Deuda real en ${D.anio}</small></div><div class="dato"><b>${pct1(e.deuda)}</b><small>En ${+D.anio + 5} con tus decisiones</small></div>
+      <div class="dato"><b>${pct1(BASE.deuda)}</b><small>En ${+D.anio + 5} sin cambiar nada</small></div><div class="dato"><b>60 %</b><small>Límite de la UE</small></div></div>
+      <p class="nota">${I('info', 16)}<span>Cálculo simplificado: tu déficit se repite 5 años, con el crecimiento del PIB previsto y el interés medio de la deuda.</span></p>`;
+    } else {
+      h = `<h2>Apoyo ciudadano</h2><p class="explica">Indica, más o menos, qué parte de la población está contenta con tus decisiones. Se calcula con 7 grupos de población según cuánto ganan o pierden con cada cambio. Si el déficit se dispara, también baja.</p>
+      <div class="grid2"><div class="dato"><b>${fmt(BASE.ap.total, 0)}</b><small>Al empezar</small></div><div class="dato"><b>${fmt(e.ap.total, 0)}</b><small>Ahora</small></div></div>
+      <button class="btn btn-azul btn-ancho" data-ir="#resultados">${I('personas', 20)} ¿Quién gana y quién pierde?</button>
+      <p class="nota">${I('info', 16)}<span>Es una simulación simplificada, no una encuesta real.</span></p>`;
+    }
+    abrirHoja(h);
+  }
+
+  // ---------- Hoja emergente ----------
+  function abrirHoja(html, alAbrir) {
+    cerrarHoja();
+    const v = document.createElement('div'); v.className = 'velo';
+    const h = document.createElement('section'); h.className = 'hoja'; h.setAttribute('role', 'dialog'); h.setAttribute('aria-modal', 'true');
+    h.innerHTML = `<div class="asa"></div>${html}`;
+    v.addEventListener('click', cerrarHoja);
+    document.body.append(v, h);
+    if (alAbrir) alAbrir(h);
+  }
+  function cerrarHoja() { $$('.velo,.hoja').forEach(x => x.remove()); }
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') cerrarHoja(); });
+
+  // ---------- Buscador ----------
+  function buscador() {
+    abrirHoja(`<h2>¿Qué quieres cambiar?</h2><div class="buscar-campo">${I('lupa', 24)}<input type="search" placeholder="Colegios, hospitales, jubilados…" aria-label="Buscar una partida" autocomplete="off"></div><div class="res-b"></div>`, h => {
+      const inp = $('input', h), out = $('.res-b', h);
+      const pinta = () => {
+        const q = sinTildes(inp.value.trim());
+        if (q.length < 2) { out.innerHTML = `<p class="nota">${I('info', 16)}<span>Escribe con tus palabras: «colegios», «jubilados», «gasolina»…</span></p>`; return; }
+        const r = Object.values(D.P).filter(p => p.id !== 'GASTO' && p.id !== 'INGRESO').map(p => {
+          const n = sinTildes(p.nombre), s = sinTildes(p.sin);
+          const pts = n.startsWith(q) ? 3 : n.includes(q) ? 2 : s.split(';').some(x => x.trim().startsWith(q)) ? 1.5 : s.includes(q) ? 1 : 0;
+          return { p, pts };
+        }).filter(x => x.pts).sort((a, b) => b.pts - a.pts || b.p.imp - a.p.imp).slice(0, 8);
+        out.innerHTML = r.length ? r.map(({ p }) => `<button class="resultado-b" data-ir="#ficha/${p.id}">${Iconos.ficha(p.id, 40)}<span><b>${esc(p.nombre)}</b><small>${millones(p.imp)} · ${J.esIngreso(p.id) ? 'ingreso' : 'gasto'}</small></span></button>`).join('')
+          : `<p class="nota">${I('alerta', 16)}<span>Esta partida no aparece con ese nombre en los presupuestos. Prueba con otra palabra.</span></p>`;
+      };
+      inp.addEventListener('input', pinta); pinta(); setTimeout(() => inp.focus(), 50);
+    });
+  }
+
+  // =====================================================================
+  //  1. INICIO
+  // =====================================================================
+  const Inicio = {
+    html() {
+      const p = yo();
+      let est = '';
+      for (let i = 0; i < 46; i++) est += `<i style="left:${(i * 37.7) % 100}%;top:${(i * 23.3) % 100}%;--d:${(i % 7) * .45}s;opacity:${.25 + (i % 5) * .12}"></i>`;
+      return `<div class="inicio" style="min-height:calc(100dvh - var(--barra-proto))">
+  <div class="estrellas" aria-hidden="true">${est}</div>
+  <div class="nube" style="top:14%;width:140px;animation-duration:70s"></div><div class="nube" style="top:26%;width:90px;animation-duration:52s;animation-delay:-30s"></div><div class="nube" style="top:8%;width:110px;animation-duration:85s;animation-delay:-60s"></div>
+  <div class="inicio-ciudad">${Ciudad.svg({ semilla: 11, ajuste: innerWidth > innerHeight * 1.1 ? 'xMidYMax meet' : 'xMidYMax slice' })}</div>
+  <header class="inicio-cab">
+    <div class="sello">${I('cupula', 30, '#F2C45B')}<span>Datos oficiales de ${D.anio}</span></div>
+    <button class="btn-ico oscuro" data-acc="anim" aria-pressed="${!ajustes.anim}" title="Animaciones" aria-label="Activar o desactivar las animaciones">${I(ajustes.anim ? 'rayo' : 'ojo', 20)}</button>
+  </header>
+  <div class="inicio-titulo">
+    <span class="sup">Simulador de presupuestos públicos</span>
+    <h1 class="logo">Gobierno<span>mi país</span></h1>
+    <p class="inicio-frase">Tienes <b>${fmt(BASE.c.G, 0)} millones de euros</b>. Tú decides en qué se gastan y de dónde salen.</p>
+  </div>
+  <div class="inicio-escena"><div class="inicio-heroe">${Avatar.svg(p.cfg, 'contento', { label: 'Tu personaje' })}<div class="bocadillo">¿Gobernamos?</div></div></div>
+  <div class="inicio-panel">
+    <button class="btn btn-oro btn-grande btn-ancho" data-ir="#avatar">${I('cupula', 24)} Comenzar a gobernar</button>
+    ${perfil ? `<button class="btn btn-cristal btn-ancho" data-ir="#panel">${I('flecha', 20)} Continuar partida de ${esc(perfil.nick)}</button>` : ''}
+    <p class="privacidad">${I('candado', 16)} Esta app no guarda ni envía ningún dato personal.</p>
+  </div>
+</div>`;
+    }
+  };
+
+  // =====================================================================
+  //  2. CREACIÓN DEL AVATAR
+  // =====================================================================
+  const NICK_A = ['Lince', 'Halcón', 'Búho', 'Delfín', 'Zorro', 'Cometa', 'Faro', 'Rayo', 'Lobo', 'Cóndor', 'Tigre', 'Ancla'];
+  const NICK_B = ['Fiscal', 'Contable', 'Prudente', 'Audaz', 'Veloz', 'Brillante', 'del Superávit', 'de las Cuentas', 'del Presupuesto', 'Estratega'];
+  const PASOS = ['Estilo', 'Piel', 'Cabeza', 'Gafas', 'Nick'];
+  const CABEZAS = [['nada', 'Al descubierto'], ['gorra', 'Gorra'], ['sombrero', 'Sombrero'], ['hiyab', 'Hiyab']];
+  const Crear = {
+    b: null, paso: 0, expr: 'contento',
+    html() {
+      this.b = { cfg: { ...CFG_DEF, ...(perfil ? perfil.cfg : {}) }, nick: perfil ? perfil.nick : '' };
+      this.paso = 0; this.expr = 'contento';
+      return `<div class="crear" style="min-height:calc(100dvh - var(--barra-proto))">
+  <header class="crear-cab"><button class="btn-ico oscuro" data-ir="#inicio" aria-label="Volver al inicio">${I('atras', 22)}</button><h1>Crea tu personaje</h1><span class="chip oscuro" data-c="contador">1 de 5</span></header>
+  <nav class="pasos" aria-label="Pasos">${PASOS.map((p, i) => `<button data-paso="${i}"><i></i>${p}</button>`).join('')}</nav>
+  <div class="crear-cuerpo">
+    <div class="escenario"><div class="rayos"></div><div class="peana"></div><div class="figura" data-c="figura"></div>
+      <div class="caras" role="group" aria-label="Prueba sus caras">${[['contento', 'Contento'], ['normal', 'Normal'], ['preocupado', 'Preocupado']].map(([k, t]) => `<button data-expr="${k}">${t}</button>`).join('')}</div>
+    </div>
+    <div class="hoja-crear" data-c="hoja"></div>
+  </div>
+</div>`;
+    },
+    montar(el) {
+      this.el = el;
+      el.addEventListener('click', ev => {
+        const t = ev.target.closest('button'); if (!t) return;
+        if (t.dataset.paso != null) { this.ir(+t.dataset.paso); }
+        else if (t.dataset.expr) { this.expr = t.dataset.expr; this.figura(); }
+        else if (t.dataset.set) {
+          const [k, v] = t.dataset.set.split('=');
+          this.b.cfg[k] = v === 'null' ? null : v === 'true' ? true : v === 'false' ? false : isNaN(+v) ? v : +v;
+          this.figura(true); this.hoja();
+        } else if (t.dataset.c === 'sig') {
+          if (this.paso < 4) this.ir(this.paso + 1); else this.terminar();
+        } else if (t.dataset.c === 'ant') this.ir(this.paso - 1);
+        else if (t.dataset.c === 'dado') {
+          this.b.nick = NICK_A[Math.floor(Math.random() * NICK_A.length)] + ' ' + NICK_B[Math.floor(Math.random() * NICK_B.length)];
+          this.hoja();
+        }
+      });
+      this.figura(); this.ir(0);
+    },
+    ir(p) { this.paso = Math.max(0, Math.min(4, p)); this.hoja(); },
+    figura(salto) {
+      const f = $('[data-c="figura"]', this.el);
+      f.innerHTML = Avatar.svg(this.b.cfg, this.expr, { label: 'Vista previa de tu personaje' });
+      if (salto && !reducido()) { f.classList.remove('cambia'); void f.offsetWidth; f.classList.add('cambia'); }
+      $$('[data-expr]', this.el).forEach(b => b.setAttribute('aria-pressed', b.dataset.expr === this.expr));
+    },
+    hoja() {
+      const c = this.b.cfg, p = this.paso;
+      $$('[data-paso]', this.el).forEach((b, i) => { b.classList.toggle('hecho', i < p); if (i === p) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+      $('[data-c="contador"]', this.el).textContent = `${p + 1} de 5`;
+      const mini = extra => `<span class="mini">${cara({ ...c, ...extra }, 'contento')}</span>`;
+      const pres = (k, v) => `data-set="${k}=${v}" aria-pressed="${String(c[k]) === String(v)}"`;
+      let h = '';
+      if (p === 0) h = `<div><h2>Elige tu estilo</h2><p class="ayuda">Sin etiquetas: combina como quieras en los pasos siguientes.</p></div>
+        <div class="rejilla">${Avatar.ESTILOS.map((e, i) => `<button class="opcion" ${pres('estilo', i)}>${mini({ estilo: i, pelo: null })}${esc(e.nombre)}</button>`).join('')}</div>`;
+      else if (p === 1) h = `<div><h2>Tono de piel</h2><p class="ayuda">Seis tonos para que tu personaje se parezca a ti… o no.</p></div>
+        <div class="muestras">${Avatar.PIEL.map((t, i) => `<button class="muestra" style="background:radial-gradient(circle at 35% 30%,${t[0]},${t[1]})" ${pres('piel', i)} aria-label="Tono ${i + 1}"></button>`).join('')}</div>`;
+      else if (p === 2) h = `<div><h2>Pelo y complementos</h2><p class="ayuda">Elige qué llevas en la cabeza y el color del pelo.</p></div>
+        <div class="rejilla">${CABEZAS.map(([k, t]) => `<button class="opcion" ${pres('cabeza', k)}>${mini({ cabeza: k })}${t}</button>`).join('')}</div>
+        <div><h3 style="font-size:var(--t-m);margin-bottom:10px">Color del pelo</h3><div class="muestras">
+          <button class="muestra estilo" ${pres('pelo', 'null')}>Estilo</button>
+          ${Avatar.PELO.map((col, i) => `<button class="muestra" style="background:${col}" ${pres('pelo', i)} aria-label="Color de pelo ${i + 1}"></button>`).join('')}</div></div>`;
+      else if (p === 3) h = `<div><h2>¿Gafas?</h2><p class="ayuda">Para leer bien la letra pequeña de los presupuestos.</p></div>
+        <div class="rejilla" style="grid-template-columns:repeat(2,minmax(0,150px))">${[[false, 'Sin gafas'], [true, 'Con gafas']].map(([v, t]) => `<button class="opcion" ${pres('gafas', v)}>${mini({ gafas: v })}${t}</button>`).join('')}</div>`;
+      else h = `<div><h2>Tu nick</h2><p class="ayuda">Así te llamarán en el juego y saldrá en tu informe.</p></div>
+        <div class="campo"><input maxlength="20" value="${esc(this.b.nick)}" placeholder="Por ejemplo: Lince Fiscal" aria-label="Tu nick" data-c="nick"><button class="btn-ico claro" style="width:56px;height:56px" data-c="dado" aria-label="Nick al azar">${I('dado', 24)}</button></div>
+        <p class="aviso">${I('candado', 18)}<span>Usa un apodo, no tu nombre real. Tu nombre solo se escribe al final, si descargas el informe en PDF.</span></p>`;
+      const ultimo = p === 4;
+      h += `<div class="pie-crear">${p ? `<button class="btn btn-claro" data-c="ant">${I('atras', 20)} Atrás</button>` : ''}<button class="btn ${ultimo ? 'btn-oro' : 'btn-azul'}" data-c="sig">${ultimo ? I('cupula', 22) + ' ¡A gobernar!' : 'Siguiente ' + I('flecha', 20)}</button></div>`;
+      const hj = $('[data-c="hoja"]', this.el);
+      hj.innerHTML = h;
+      const inp = $('[data-c="nick"]', hj);
+      if (inp) {
+        const val = () => { this.b.nick = inp.value.replace(/\s+/g, ' ').slice(0, 20); $('[data-c="sig"]', hj).disabled = this.b.nick.trim().length < 2; };
+        inp.addEventListener('input', val); val();
+        inp.addEventListener('keydown', ev => { if (ev.key === 'Enter' && this.b.nick.trim().length >= 2) this.terminar(); });
+      }
+    },
+    terminar() {
+      if (this.b.nick.trim().length < 2) { this.ir(4); return; }
+      perfil = { cfg: this.b.cfg, nick: this.b.nick.trim() };
+      LS.set('perfil', perfil);
+      location.hash = '#panel';
+    }
+  };
+
+  // =====================================================================
+  //  3. PANEL PRINCIPAL
+  // =====================================================================
+  const Panel = {
+    html() {
+      const p = yo(), F = D.hijos.GASTO, max = D.P[F[0]].imp;
+      const fun = (id, i) => `<button class="tarjeta fun aparece" style="--i:${i + 3}" data-ir="#ficha/${id}" data-fun="${id}">
+        ${Iconos.ficha(id, 52)}
+        <span><h3>${esc(D.P[id].nombre)}</h3><span class="linea2"><b class="num" data-k="imp">${millones(D.P[id].imp)}</b><span data-k="mil">${J.de1000(D.P[id].imp).txt} de cada 1.000 €</span></span>
+        <span class="barra"><i data-k="bar" data-w="${D.P[id].imp / max * 100}" style="--c:linear-gradient(90deg,${Iconos.colores(id).join(',')})"></i></span></span>
+        <span class="flecha">${I('flecha', 20)}</span></button>`;
+      const nPens = D.D.filter(x => x.tipo === 'num_pensiones').reduce((a, x) => a + x.imp, 0);
+      const f10 = D.P.F10, sh = J.de1000(f10.imp).v / 1000;
+      return `${hudHTML()}
+<div class="contenedor con-nav">
+  <div class="saludo aparece"><div><p class="etiqueta">Presupuesto de ${D.anio}</p><h1>Hola, ${esc(p.nick)}</h1><p>Cada decisión cambia las cuentas al momento.</p></div></div>
+  <section class="tarjeta balanza aparece" style="--i:1">
+    <div class="cab"><div><h3>La balanza del dinero</h3><p class="etiqueta" style="margin-top:4px">Todas las administraciones públicas · ${D.anio}</p></div><span class="chip" data-k="cambios">Sin cambios</span></div>
+    <div class="fila"><span><b>Lo que entra</b><small>Impuestos, cotizaciones y otros ingresos</small></span><span class="cifra num" data-k="vi">–</span><span class="barra"><i data-k="bi" style="--c:linear-gradient(90deg,#5BD4BA,var(--turquesa))"></i></span></div>
+    <div class="fila"><span><b>Lo que sale</b><small>Todo el gasto público</small></span><span class="cifra num" data-k="vg">–</span><span class="barra"><i data-k="bg" style="--c:linear-gradient(90deg,#FFC27D,var(--naranja))"></i></span></div>
+    <div class="hueco" data-k="hueco">${I('alerta', 22)}<span data-k="hueco-t">–</span><span class="grande num" data-k="vs">–</span></div>
+  </section>
+  <div class="titulo-sec aparece" style="--i:2"><div><h2>¿En qué se gasta?</h2><p>Toca una partida para verla y cambiarla</p></div><span class="chip oro">${I('moneda', 14)} de cada 1.000 €</span></div>
+  <section class="tarjeta destacada aparece" style="--i:2" data-ir="#ficha/F10" data-fun="F10" role="button" tabindex="0">
+    <div><span class="insignia">${I('estrella', 12)} La partida más grande</span>
+      <h3>${esc(f10.nombre)}</h3>
+      <div class="gran num" data-k="imp">${millones(f10.imp)}</div>
+      <p class="sub">${fmt(nPens / 1e6, 1)} millones de pensiones al mes, más el paro, las bajas y las ayudas a familias</p>
+      <div class="de1000">${I('flecha', 18)} Ver pensiones, paro y ayudas</div></div>
+    <div class="moneda-1000"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(20,38,61,.2)" stroke-width="14"/><circle cx="60" cy="60" r="50" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-dasharray="${(2 * Math.PI * 50 * sh).toFixed(1)} 400" data-k="anillo"/></svg>
+      <div class="centro"><span><b class="num" data-k="mil1">${fmt(sh * 1000, 0)} €</b><small>DE CADA 1.000 €</small></span></div></div>
+  </section>
+  <div class="rejilla-fun" style="margin-top:12px">${F.filter(id => id !== 'F10').map(fun).join('')}</div>
+  <div class="tarjeta mas-pronto aparece" style="--i:14;margin-top:12px">${Iconos.ficha('I01', 44)}<span>Ingresos e impuestos, retos, eventos y el buscador de bulos llegan en las próximas fases.</span></div>
+</div>`;
+    },
+    montar(el) { barras(el); },
+    refrescar(el, e) {
+      const m = Math.max(e.c.G, e.c.I, BASE.c.G);
+      const q = k => $(`[data-k="${k}"]`, el);
+      q('bi').style.width = e.c.I / m * 100 + '%'; q('bg').style.width = e.c.G / m * 100 + '%';
+      fijar(q('vi'), e.c.I, v => millones(v)); fijar(q('vg'), e.c.G, v => millones(v));
+      const mal = e.c.saldo < 0;
+      q('hueco').className = 'hueco ' + (mal ? 'mal' : 'bien');
+      q('hueco-t').textContent = mal ? 'Falta dinero: hay que pedirlo prestado' : 'Sobra dinero: se puede devolver deuda';
+      fijar(q('vs'), e.c.saldo, v => millones(v, true));
+      const n = Object.keys(J.st.pct).length + Object.keys(J.st.pts).length;
+      q('cambios').textContent = n ? `${n} ${n === 1 ? 'cambio' : 'cambios'}` : 'Sin cambios';
+      q('cambios').className = 'chip ' + (n ? 'oro' : '');
+      $$('[data-fun]', el).forEach(c => {
+        const id = c.dataset.fun, v = J.efReal(id), pc = J.st.pct[id] || 0;
+        $('[data-k="imp"]', c).textContent = millones(v);
+        const mil = $('[data-k="mil"]', c); if (mil) mil.textContent = J.de1000(v, e.c.G).txt + ' de cada 1.000 €';
+        c.classList.toggle('cambiada', Math.abs(v - D.P[id].imp) > 0.01);
+        let ch = $('.chip.cambio', c);
+        if (pc) { if (!ch) { ch = document.createElement('span'); $('h3', c).after(ch); } ch.className = 'chip cambio ' + (pc > 0 ? 'sube' : 'baja'); ch.style.marginTop = '4px'; ch.textContent = (pc > 0 ? '+' : '−') + Math.abs(pc) + ' %'; }
+        else if (ch) ch.remove();
+      });
+      const an = q('anillo'), f10v = J.efReal('F10') / e.c.G;
+      if (an) { an.setAttribute('stroke-dasharray', `${(2 * Math.PI * 50 * f10v).toFixed(1)} 400`); q('mil1').textContent = fmt(f10v * 1000, 0) + ' €'; }
+    }
+  };
+
+  // =====================================================================
+  //  4. FICHA DE UNA PARTIDA
+  // =====================================================================
+  const COL_QUIEN = ['#3986F6', '#20B99A', '#F49B48', '#8B6CF2', '#EF716B'];
+  const Ficha = {
+    id: null,
+    html(p) {
+      const id = D.P[p] ? p : 'F07';
+      this.id = id;
+      visitas.add(id); LS.set('visitas', [...visitas]);
+      const P = D.P[id], [a, b] = Iconos.colores(id), img = ilustracion(id);
+      const migas = []; let x = P.padre;
+      while (x) { migas.unshift(x); x = D.P[x].padre; }
+      const des = t => D.D.filter(r => r.pid === id && r.tipo === t);
+      const quien = des('quien'), enque = des('en_que'), dato = des('dato')[0];
+      const nP = D.D.find(r => r.pid === id && r.tipo === 'num_pensiones'), mP = D.D.find(r => r.pid === id && r.tipo === 'pension_media');
+      const hijos = D.hijos[id] || [];
+      const bloq = J.bloqueada(id), eq = EQUIV[id];
+      const totQ = quien.reduce((s, r) => s + r.imp, 0), maxE = Math.max(1, ...enque.map(r => r.imp));
+      const maxH = hijos.length ? D.P[hijos[0]].imp : 1;
+      const grupos = (P.grupos || '').split(';').map(s => s.trim().split(':')).filter(g => g[0]);
+      const nombreG = g => g === 'todos' ? 'Toda la población' : (D.grupos.find(x => x.id === g) || { nombre: g }).nombre;
+      return `${hudHTML()}
+<div class="heroe" style="--a:${a};--b:${b}">
+  ${img ? `<img src="${img}" alt="">` : `<div class="patron"></div><div class="escena">${Ciudad.svg({ semilla: id.length * 7 + id.charCodeAt(0), ajuste: 'xMidYMax meet' })}</div><span class="marca-ilus">Ilustración provisional</span>`}
+  <span class="tile-grande">${Iconos.ficha(id, 72)}</span>
+</div>
+<div class="contenedor con-nav">
+  <div class="ficha-cab"><div class="tarjeta aparece">
+    <nav class="miga" aria-label="Dónde estás">${migas.map(m => `<a href="#${m === 'GASTO' || m === 'INGRESO' ? 'panel' : 'ficha/' + m}">${esc(m === 'GASTO' ? 'Gasto público' : m === 'INGRESO' ? 'Ingresos' : D.P[m].nombre)}</a>${I('flecha', 12)}`).join('')}<span>${esc(P.nombre)}</span></nav>
+    <h1>${esc(P.nombre)}</h1>
+    ${P.oficial ? `<p class="oficial">Nombre oficial: ${esc(P.oficial)}</p>` : ''}
+    <div class="importe"><b class="num" data-k="imp">${fmt(P.imp, 0)}</b><span>millones de € en ${P.anio}</span>${P.prov ? '<span class="chip">Dato provisional</span>' : ''}</div>
+    <div class="datos3">
+      <div class="dato"><b class="num" data-k="pct">–</b><small>del gasto público</small></div>
+      <div class="dato"><b class="num" data-k="hab">–</b><small>por habitante al año</small></div>
+      <div class="dato"><b class="num" data-k="mil">–</b><small>de cada 1.000 € que se gastan</small></div>
+    </div>
+  </div></div>
+
+  <section class="control aparece" style="--i:1;margin-top:12px">
+    <div class="cab"><h2>${bloq ? 'Partida bloqueada' : 'Cambia el gasto'}</h2><span class="chip oscuro">${I('moneda', 14)} ${millones(P.imp)}</span></div>
+    ${bloq ? `<div class="bloqueo">${I('candado', 22)}<span>${esc(bloq)}</span></div>` : `
+    <div class="pct-grande num" data-k="pctg">0 %</div>
+    <p class="pct-sub" data-k="pcts">Usa los botones o desliza</p>
+    <div class="deslizador">
+      <button class="paso" data-paso="-1" aria-label="Bajar un 1 %">−1 %</button>
+      <input type="range" min="-100" max="100" step="1" value="${J.st.pct[id] || 0}" aria-label="Porcentaje de cambio" data-k="rango">
+      <button class="paso" data-paso="1" aria-label="Subir un 1 %">+1 %</button>
+    </div>
+    <div class="marcas"><span>−100 %</span><span>0</span><span>+100 %</span></div>
+    <div class="efectos">
+      <div class="efecto"><small>Déficit</small><div class="de-a"><s>${pct1(BASE.c.def)}</s>${I('flecha', 14)}<span class="num" data-k="efd">–</span></div></div>
+      <div class="efecto"><small>Apoyo ciudadano</small><div class="de-a"><s>${fmt(BASE.ap.total, 0)}</s>${I('flecha', 14)}<span class="num" data-k="efa">–</span></div></div>
+    </div>
+    <div class="frase-1000 oculto" data-k="frase">${I('moneda', 20)}<span data-k="frase-t"></span></div>
+    ${nP && mP ? `<div class="frase-1000" style="background:rgba(57,134,246,.14);color:#CFE2FF">${I('pension', 20)}<span data-k="pens">–</span></div>` : ''}
+    <div class="control-pie"><button class="btn btn-cristal" data-paso="0">${I('reiniciar', 18)} Dejar como estaba</button></div>`}
+  </section>
+
+  <div class="secciones" style="margin-top:12px">
+    <section class="tarjeta bloque aparece" style="--i:2"><h3>${I('info', 22)} ¿Qué es?</h3><p>${esc(P.que)}</p>
+      ${P.benef ? `<h3 style="margin-top:16px">${I('personas', 22)} ¿A quién llega?</h3><p>${esc(P.benef)}</p>` : ''}
+      ${grupos.length ? `<div class="quienes">${grupos.map(([g, n]) => `<span class="chip ${n === 'alta' ? 'oro' : ''}">${esc(nombreG(g))}</span>`).join('')}</div>` : ''}
+    </section>
+    ${!bloq ? `<section class="tarjeta bloque eliminar aparece" style="--i:3"><h3>${I('alerta', 22)} Si la eliminaras, ¿qué pasaría?</h3><p data-k="elim-t">–</p>
+      <div class="vs"><div><small>Déficit</small><b class="num" data-k="elim-d">–</b></div><div><small>Apoyo</small><b class="num" data-k="elim-a">–</b></div></div></section>` : ''}
+    ${eq ? `<section class="tarjeta equivale aparece" style="--i:4">${Iconos.ficha(eq.ico, 56).replace('class="tile"', 'class="tile" ')}<div><p class="etiqueta">Equivale a…</p><b class="num" data-k="eq">–</b><p data-k="eq-t">${esc(eq.txt)}</p></div></section>` : ''}
+    ${nP && mP ? `<section class="tarjeta bloque aparece" style="--i:4"><h3>${I('pension', 22)} Pensiones</h3><div class="datos3" style="grid-template-columns:1fr 1fr"><div class="dato"><b class="num">${fmt(nP.imp / 1e6, 2)} M</b><small>pensiones</small></div><div class="dato"><b class="num">${fmt(mP.imp, 2)} €</b><small>pensión media al mes (${D.par.P_PAGAS || 14} pagas)</small></div></div></section>` : ''}
+    ${quien.length ? `<section class="tarjeta bloque aparece" style="--i:5"><h3>${I('cupula', 22)} ¿Quién lo gasta?</h3>
+      <div class="apilada">${quien.map((r, i) => `<i data-w="${r.imp / totQ * 100}" style="background:${COL_QUIEN[i % 5]}" title="${esc(r.nombre)}"></i>`).join('')}</div>
+      <div class="leyenda">${quien.map((r, i) => `<div><i style="background:${COL_QUIEN[i % 5]}"></i><span>${esc(r.nombre)}</span><b class="num">${fmt(r.imp / totQ * 100, 1)} %</b></div>`).join('')}</div>
+      ${quien[0].que ? `<p class="nota">${I('info', 16)}<span>${esc(quien[0].que)}</span></p>` : ''}</section>` : ''}
+    ${enque.length ? `<section class="tarjeta bloque aparece" style="--i:6"><h3>${I('resultados', 22)} ¿En qué se gasta?</h3><div class="lista-barras">
+      ${enque.map(r => `<div class="it"><div class="it-cab"><span>${esc(r.nombre)}</span><b class="num">${millones(r.imp)}</b></div><div class="barra"><i data-w="${r.imp / maxE * 100}" style="--c:linear-gradient(90deg,${a},${b})"></i></div></div>`).join('')}</div></section>` : ''}
+    ${hijos.length ? `<section class="tarjeta bloque ancha aparece" style="--i:7"><h3>${I('gastos', 22)} Partidas de dentro</h3>
+      ${hijos.map(h => `<button class="subp" data-ir="#ficha/${h}"><span><h4>${esc(D.P[h].nombre)}</h4><span class="barra" style="height:7px"><i data-w="${D.P[h].imp / maxH * 100}" style="--c:linear-gradient(90deg,${a},${b})"></i></span></span><span class="der"><span class="num" data-sub="${h}">${millones(D.P[h].imp)}</span>${I('flecha', 18)}</span></button>`).join('')}</section>` : ''}
+    ${dato ? `<section class="tarjeta curioso aparece" style="--i:8"><span class="tile" style="width:52px;height:52px">${I('ojo', 26, '#fff')}</span><div><p class="etiqueta">Dato curioso</p><p style="font-weight:700">${esc(dato.nombre)}: <b class="num">${millones(dato.imp)}</b></p>${dato.que ? `<p class="nota" style="margin-top:4px">${esc(dato.que)}</p>` : ''}</div></section>` : ''}
+    <section class="ancha aparece" style="--i:9"><p class="fuente">${I('info', 16)}<span>Fuente: ${esc(P.fuente)}${P.enlace ? ` · <a href="${esc(P.enlace)}" target="_blank" rel="noopener">ver el documento oficial</a>` : ''}</span></p></section>
+  </div>
+</div>`;
+    },
+    montar(el) {
+      barras(el);
+      const id = this.id, r = $('[data-k="rango"]', el);
+      if (!r) return;
+      let arrastra = false;
+      r.addEventListener('input', () => { J.setPct(id, +r.value, arrastra); arrastra = true; cambio(); });
+      r.addEventListener('change', () => { arrastra = false; });
+      el.addEventListener('click', ev => {
+        const t = ev.target.closest('[data-paso]'); if (!t) return;
+        const d = +t.dataset.paso;
+        J.setPct(id, d === 0 ? 0 : (J.st.pct[id] || 0) + d);
+        cambio();
+      });
+    },
+    refrescar(el, e) {
+      const id = this.id, P = D.P[id], v = J.efReal(id), dif = v - P.imp, pc = J.st.pct[id] || 0;
+      const q = k => $(`[data-k="${k}"]`, el);
+      fijar(q('imp'), v, x => fmt(x, 0));
+      q('pct').textContent = fmt(v / e.c.G * 100, v / e.c.G * 100 < 1 ? 2 : 1) + ' %';
+      const hab = v * 1e6 / D.pob;
+      q('hab').textContent = hab >= 1 ? fmt(hab, hab < 10 ? 2 : 0) + ' €' : fmt(hab * 100, 0) + ' cént.';
+      q('mil').textContent = J.de1000(v, e.c.G).txt;
+      $$('[data-sub]', el).forEach(s => { s.textContent = millones(J.efReal(s.dataset.sub)); });
+      const r = q('rango');
+      if (r) {
+        if (+r.value !== pc) r.value = pc;
+        const pos = (pc + 100) / 2;
+        r.style.background = 'none';
+        r.style.setProperty('--pista', pc > 0 ? `linear-gradient(90deg,rgba(255,255,255,.14) 50%,var(--naranja) 50%,var(--naranja) ${pos}%,rgba(255,255,255,.14) ${pos}%)`
+          : pc < 0 ? `linear-gradient(90deg,rgba(255,255,255,.14) ${pos}%,#7FE3CC ${pos}%,#7FE3CC 50%,rgba(255,255,255,.14) 50%)` : 'rgba(255,255,255,.14)');
+        const g = q('pctg');
+        g.textContent = (pc > 0 ? '+' : pc < 0 ? '−' : '') + Math.abs(pc) + ' %';
+        g.className = 'pct-grande num ' + (pc > 0 ? 'sube' : pc < 0 ? 'baja' : '');
+        q('pcts').textContent = Math.abs(dif) > 0.001 ? `Nuevo importe: ${millones(v)} (${millones(dif, true)})` : 'Usa los botones o desliza';
+        fijar(q('efd'), e.c.def, pct1);
+        q('efd').style.color = e.c.def > BASE.c.def + 0.0005 ? 'var(--coral)' : e.c.def < BASE.c.def - 0.0005 ? '#7FE3CC' : '';
+        fijar(q('efa'), e.ap.total, x => fmt(x, 1));
+        q('efa').style.color = e.ap.total > BASE.ap.total + 0.05 ? '#7FE3CC' : e.ap.total < BASE.ap.total - 0.05 ? 'var(--coral)' : '';
+        const fr = q('frase');
+        if (Math.abs(dif) > 0.001) {
+          fr.classList.remove('oculto');
+          q('frase-t').textContent = `Acabas de ${dif > 0 ? 'subir' : 'reducir'} ${J.de1000(Math.abs(dif), BASE.c.G).txt} de cada 1.000 € que gasta el Estado.`;
+        } else fr.classList.add('oculto');
+        const pe = q('pens');
+        if (pe) {
+          const mP = D.D.find(x => x.pid === id && x.tipo === 'pension_media').imp;
+          const cambioMes = mP * (v / P.imp - 1);
+          pe.textContent = Math.abs(cambioMes) >= 0.005 ? `Cada pensionista cobraría ${signo(cambioMes, x => fmt(x, 2))} € al mes (${signo(cambioMes * (D.par.P_PAGAS || 14), x => fmt(x, 0))} € al año).` : `Pensión media: ${fmt(mP, 2)} € al mes.`;
+        }
+      }
+      const ed = q('elim-d');
+      if (ed) {
+        const s = simular({ [id]: -100 }, () => ({ c: J.cuentas(), ap: J.apoyo() }));
+        ed.textContent = s.c.def < 0 ? 'Superávit ' + pct1(-s.c.def) : pct1(s.c.def); ed.style.color = 'var(--turquesa-osc)';
+        q('elim-a').textContent = fmt(s.ap.total, 1);
+        q('elim-a').style.color = s.ap.total < e.ap.total - 0.05 ? 'var(--coral-osc)' : '';
+        const ahorro = v;
+        q('elim-t').textContent = `Se ahorrarían ${millones(ahorro)} al año: ${s.c.def < 0 ? `pasarías de un déficit del ${pct1(e.c.def)} a un superávit (sobra dinero) del ${pct1(-s.c.def)}` : `el déficit pasaría del ${pct1(e.c.def)} al ${pct1(s.c.def)}`}. ` +
+          (s.ap.total < e.ap.total - 0.05 ? `Pero el apoyo ciudadano bajaría ${fmt(e.ap.total - s.ap.total, 1)} puntos: lo notarían quienes reciben este dinero.` : 'Casi nadie lo notaría en su bolsillo, pero el servicio dejaría de existir.');
+      }
+      const eqb = q('eq');
+      if (eqb) {
+        const eq = EQUIV[id], coste = D.par[eq.par];
+        if (Math.abs(dif) > 0.001) { eqb.textContent = signo(dif * 1e6 / coste, x => fmt(x, 0)); q('eq-t').textContent = `${eq.txt}: lo que cambia con tu decisión`; }
+        else { eqb.textContent = '≈ ' + fmt(P.imp * 0.01 * 1e6 / coste, 0); q('eq-t').textContent = `${eq.txt} más, si subes esta partida solo un 1 %`; }
+      }
+    }
+  };
+
+  // =====================================================================
+  //  5. RESULTADOS Y RECOMPENSAS
+  // =====================================================================
+  const MEDALLAS = [
+    { id: 'superavit', nombre: 'Primer superávit', txt: 'Entra más de lo que sale', icono: 'subida', a: '#20B99A', b: '#14957C', ok: e => e.c.saldo > 0 },
+    { id: 'equilibrio', nombre: 'Cuentas en regla', txt: 'Déficit del 3 % o menos', icono: 'balanza', a: '#3986F6', b: '#2466D0', ok: e => hayCambios() && e.c.def <= 3 },
+    { id: 'pensiones', nombre: 'Sin tocar pensiones', txt: 'Cuentas en regla sin bajar pensiones', icono: 'pension', a: '#F49B48', b: '#D9792A',
+      ok: e => hayCambios() && e.c.def <= 3 && !Object.keys(J.st.pct).some(k => (k === 'F10' || k === 'GASTO' || k.startsWith('F10.2') || k.startsWith('F10.3')) && J.st.pct[k] < 0) },
+    { id: 'explorador', nombre: 'Explorador', txt: 'Abre 5 fichas', icono: 'brujula', a: '#8B6CF2', b: '#6A4BD6', ok: () => visitas.size >= 5 },
+    { id: 'eficiente', nombre: 'Gobierno eficiente', txt: 'Recorta en administración con apoyo de 50', icono: 'rayo', a: '#2C9FB3', b: '#1D7F91',
+      ok: e => Object.keys(J.st.pct).some(k => k.startsWith('F01') && J.st.pct[k] < 0) && e.ap.total >= 50 },
+    { id: 'cazabulos', nombre: 'Cazabulos', txt: 'Llega con los retos', icono: 'lupa', a: '#EF716B', b: '#D4524C', ok: () => false }
+  ];
+  const EJEMPLO = { pct: { F07: 5, F09: 5, F01: -10 }, pts: { 'I02.T21': 1, 'I01.IS': 2 } };
+  const Resultados = {
+    html() {
+      const e = estado(), cambios = hayCambios();
+      const crit = [
+        ['El déficit no sube', e.c.def <= BASE.c.def + 1e-6],
+        ['Déficit del 3 % o menos (regla de la UE)', e.c.def <= 3],
+        ['Apoyo ciudadano de 50 o más', e.ap.total >= 50 - 1e-9]
+      ];
+      const n = cambios ? crit.filter(c => c[1]).length : 0;
+      const tit = !cambios ? 'Todavía no has gobernado' : ['Las cuentas no cuadran', 'Presupuesto aprobado', 'Buen presupuesto', '¡Presupuesto de matrícula!'][n];
+      const lema = !cambios ? 'Este es el presupuesto real. Cambia algo y vuelve a ver cómo te va.' : ['El déficit ha subido y la gente no está contenta. Prueba otra combinación.', 'Has evitado que suba el déficit. ¿Puedes bajarlo del 3 %?', 'Cumples la regla europea del déficit. Falta convencer a más gente.', 'Cuentas en regla y la mayoría te apoya. ¡Así se gobierna!'][n];
+      const expr = !cambios ? 'normal' : n >= 2 ? 'contento' : n === 1 ? 'normal' : 'preocupado';
+      let conf = '';
+      if (n === 3 && !reducido()) for (let i = 0; i < 40; i++) conf += `<i style="left:${(i * 47) % 100}%;background:${['#F2C45B', '#20B99A', '#3986F6', '#EF716B', '#F49B48'][i % 5]};--d:${(i % 10) * .12 + .6}s"></i>`;
+      const est = [0, 1, 2].map(i => Medallas.estrella(i < n).replace('<svg ', `<svg style="--i:${i}" `)).join('');
+      const filas = this.filas(e);
+      return `<div class="res-heroe">
+  <div class="confeti">${conf}</div>
+  <p class="etiqueta">${cambios ? 'Tu propuesta de presupuesto' : 'Resultados'}</p>
+  <h1>${tit}</h1><p class="lema">${lema}</p>
+  <div class="res-av ${n === 3 ? 'celebra' : ''}">${Avatar.svg(yo().cfg, expr, { label: 'Tu personaje' })}</div>
+  <div class="estrellas-res">${est}</div>
+  <div class="criterios">${crit.map(([t, ok]) => `<div class="${cambios && ok ? 'ok' : ''}">${I(cambios && ok ? 'estrella' : 'check', 18)}<span>${t}</span></div>`).join('')}</div>
+</div>
+<div class="contenedor con-nav res-cuerpo">
+  ${!cambios ? `<section class="tarjeta ejemplo aparece"><span class="tile" style="width:48px;height:48px">${I('dado', 24, '#fff')}</span><p>¿Quieres ver cómo quedaría? Prueba una propuesta de ejemplo: más sanidad y educación, menos gasto en administración, 1 punto más de IVA general y 2 de impuesto de sociedades.</p><button class="btn btn-oro" data-acc="ejemplo">Probar</button></section>` : ''}
+  <section class="tarjeta aparece" style="--i:1"><h3>Medallas</h3><div class="medallas" style="margin-top:10px">
+    ${MEDALLAS.map((m, i) => { const ok = m.ok(e); return `<div class="medalla ${ok ? 'si' : 'no'}" style="--i:${i}">${Medallas.medalla(m, ok)}${esc(m.nombre)}<small>${esc(m.txt)}</small></div>`; }).join('')}
+  </div></section>
+  <div class="dos" style="margin-top:12px">
+    <section class="tarjeta aparece" style="--i:2"><h3>Antes y después</h3><p class="etiqueta" style="margin:4px 0 14px">Presupuesto real · tu propuesta</p><div class="comparar">${filas}</div></section>
+    <section class="tarjeta aparece grafico-deuda" style="--i:3"><h3>La deuda en 5 años</h3><p class="etiqueta" style="margin:4px 0 10px">% del PIB</p>${this.grafico(e)}
+      <div class="leyenda-linea"><span><i style="background:#B9C5D3"></i>Sin cambios</span><span><i style="background:var(--electrico)"></i>Tu propuesta</span></div>
+      <p class="nota">${I('info', 16)}<span>La UE pide no pasar del 60 %. Cálculo simplificado con el crecimiento previsto del PIB.</span></p></section>
+  </div>
+  <section class="tarjeta aparece" style="--i:4;margin-top:12px"><h3>¿Quién gana y quién pierde?</h3><p class="etiqueta" style="margin:4px 0 6px">Cambio de dinero por persona y apoyo de cada grupo</p>
+    <div class="grupos">${e.ap.prin.slice().sort((x, y) => y.personas - x.personas).map(g => this.grupo(g)).join('')}</div>
+    <div class="quienes" style="margin-top:12px">${e.ap.capas.map(g => `<span class="chip ${g.sat >= 52.5 ? 'baja' : g.sat <= 47.5 ? 'alerta' : ''}">${esc(g.nombre.replace(/ \(.*\)/, ''))}: ${fmt(g.sat, 0)}</span>`).join('')}</div>
+    <p class="nota">${I('info', 16)}<span>Es una simulación simplificada, no una encuesta real. Los grupos de colores no se solapan y suman toda la población de 16 años o más.</span></p>
+  </section>
+  <div class="acciones">
+    <button class="btn btn-claro" data-ir="#panel">${I('atras', 20)} Seguir gobernando</button>
+    <button class="btn btn-azul" data-acc="pdf">${I('pdf', 20)} Informe PDF</button>
+  </div>
+</div>`;
+    },
+    filas(e) {
+      const par = (t, a, b, f, esc2, malSiSube) => {
+        const w = v => Math.min(100, Math.abs(v) / esc2 * 100);
+        const dd = b - a, col = Math.abs(dd) < 1e-6 ? 'var(--electrico)' : (dd > 0) === malSiSube ? 'var(--coral)' : 'var(--turquesa)';
+        return `<div class="comp"><b>${t}</b><div class="pares"><div class="par antes"><span class="barra"><i data-w="${w(a)}"></i></span><span class="num">${f(a)}</span></div>
+          <div class="par"><span class="barra"><i data-w="${w(b)}" style="--c:${col}"></i></span><span class="num" style="color:${col === 'var(--electrico)' ? '' : col}">${f(b)}</span></div></div></div>`;
+      };
+      const m = Math.max(e.c.G, e.c.I, BASE.c.G, BASE.c.I);
+      const ms = Math.max(Math.abs(e.c.saldo), Math.abs(BASE.c.saldo), 1);
+      return par('Ingresos', BASE.c.I, e.c.I, v => millones(v), m, false) + par('Gastos', BASE.c.G, e.c.G, v => millones(v), m, true) +
+        par(e.c.saldo < 0 ? 'Déficit' : 'Superávit', BASE.c.saldo, e.c.saldo, v => millones(v, true), ms, false) +
+        par('Déficit (% PIB)', BASE.c.def, e.c.def, pct1, 8, true) + par(`Deuda ${+D.anio + 5}`, BASE.deuda, e.deuda, pct1, 150, true) +
+        par('Apoyo', BASE.ap.total, e.ap.total, v => fmt(v, 1), 100, false);
+    },
+    grafico(e) {
+      const a = BASE.d5, b = e.d5, W = 420, H = 230, L = 50, R = 12, T = 18, B = 30;
+      const vals = [...a, ...b].map(x => x.pct);
+      let lo = Math.floor(Math.min(...vals) - 2), hi = Math.ceil(Math.max(...vals) + 2);
+      const X = i => L + i * (W - L - R) / (a.length - 1), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+      const path = s => s.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.pct).toFixed(1)).join(' ');
+      const len = s => s.reduce((acc, p, i) => i ? acc + Math.hypot(X(i) - X(i - 1), Y(p.pct) - Y(s[i - 1].pct)) : 0, 0) + 2;
+      let ejes = '';
+      const paso = Math.max(1, Math.round((hi - lo) / 4));
+      for (let v = Math.ceil(lo / paso) * paso; v <= hi; v += paso) ejes += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#E2E8F0"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="14" font-weight="700" fill="#8494A8">${v} %</text>`;
+      a.forEach((p, i) => { ejes += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" font-size="14" font-weight="700" fill="#8494A8">${p.anio}</text>`; });
+      const ult = b[b.length - 1];
+      return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución de la deuda en 5 años">${ejes}
+        <path class="linea" d="${path(a)}" stroke="#B9C5D3" style="--l:${len(a)}"/>
+        <path class="linea" d="${path(b)}" stroke="#3986F6" style="--l:${len(b)};animation-delay:.6s"/>
+        ${b.map((p, i) => `<circle class="punto" style="--i:${i + 2}" cx="${X(i)}" cy="${Y(p.pct)}" r="5" fill="#fff" stroke="#3986F6" stroke-width="3"/>`).join('')}
+        <g class="punto" style="--i:8"><rect x="${X(b.length - 1) - 92}" y="${Y(ult.pct) - 36}" width="84" height="26" rx="8" fill="#14263D"/><text x="${X(b.length - 1) - 50}" y="${Y(ult.pct) - 18}" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">${pct1(ult.pct)}</text></g>
+      </svg>`;
+    },
+    grupo(g) {
+      const eur = g.eur, col = eur > 0.5 ? 'var(--turquesa-osc)' : eur < -0.5 ? 'var(--coral-osc)' : 'var(--tinta-3)';
+      const pers = g.personas >= 1e6 ? fmt(g.personas / 1e6, 1) + ' millones' : fmt(g.personas, 0);
+      return `<div class="grupo"><span class="cara">${cara(CARAS[g.id] || CFG_DEF, exprDe(g.sat))}</span>
+        <div><h4>${esc(g.nombre)}</h4><p class="meta">${pers} de personas</p><div class="barra"><i data-w="${g.sat}" style="--c:${g.sat >= 52.5 ? 'var(--turquesa)' : g.sat <= 47.5 ? 'var(--coral)' : 'var(--dorado)'}"></i></div></div>
+        <div class="der" style="color:${col}">${Math.abs(eur) < 0.5 ? '±0 €' : signo(eur, x => fmt(x, 0)) + ' €'}<small>al año por persona</small><small>apoyo ${fmt(g.sat, 0)}</small></div></div>`;
+    },
+    montar(el) { barras(el); }
+  };
+
+  // =====================================================================
+  //  Navegación entre pantallas
+  // =====================================================================
+  const RUTAS = { inicio: Inicio, avatar: Crear, panel: Panel, ficha: Ficha, resultados: Resultados };
+  const CON_NAV = { panel: 'gastos', ficha: 'gastos', resultados: 'resultados' };
+  let actual = null;
+  function pintar() {
+    const [r0, p] = (location.hash.slice(1) || 'inicio').split('/');
+    const r = RUTAS[r0] ? r0 : 'inicio', S = RUTAS[r];
+    cerrarHoja();
+    const viejo = app.firstElementChild;
+    const nuevo = document.createElement('section');
+    nuevo.className = 'pantalla ' + r;
+    nuevo.innerHTML = S.html(p);
+    if (viejo) { viejo.classList.add('sale'); setTimeout(() => viejo.remove(), 170); }
+    app.appendChild(nuevo);
+    window.scrollTo(0, 0);
+    actual = { r, S, el: nuevo };
+    ultimoAnimo = null;
+    if (S.montar) S.montar(nuevo, p);
+    refrescar();
+    $$('#proto a').forEach(a => { if (a.getAttribute('href').slice(1) === r) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    const nav = $('#nav');
+    nav.classList.toggle('oculto', !CON_NAV[r]);
+    $$('button', nav).forEach(b => { if (b.dataset.nav === CON_NAV[r]) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    document.title = { inicio: 'Gobierno mi país', avatar: 'Crea tu personaje · Gobierno mi país', panel: 'Panel del Gobierno · Gobierno mi país', ficha: (D.P[Ficha.id] || {}).nombre + ' · Gobierno mi país', resultados: 'Resultados · Gobierno mi país' }[r];
+  }
+  function refrescar() {
+    if (!actual) return;
+    const e = estado();
+    refrescarHUD(actual.el, e);
+    if (actual.S.refrescar) actual.S.refrescar(actual.el, e);
+  }
+  function cambio() { guardar(); refrescar(); }
+
+  // Clics generales
+  document.addEventListener('click', ev => {
+    const t = ev.target.closest('[data-ir],[data-acc],[data-metro],[data-nav]');
+    if (!t) return;
+    if (t.dataset.ir) { cerrarHoja(); location.hash = t.dataset.ir; return; }
+    if (t.dataset.metro) { metroInfo(t.dataset.metro); return; }
+    if (t.dataset.nav) {
+      const n = t.dataset.nav;
+      if (n === 'inicio') location.hash = '#inicio';
+      else if (n === 'gastos') location.hash = '#panel';
+      else if (n === 'resultados') location.hash = '#resultados';
+      else aviso(n === 'ingresos' ? 'Ingresos e impuestos llegan en la fase 3.' : 'Los 15 retos llegan en la fase 3.', 'info');
+      return;
+    }
+    const a = t.dataset.acc;
+    if (a === 'deshacer') { if (J.deshacer()) { cambio(); aviso('Cambio deshecho', 'deshacer'); } else aviso('No hay nada que deshacer', 'info'); }
+    else if (a === 'reiniciar') { if (hayCambios()) { J.reiniciar(); cambio(); aviso('Has vuelto al presupuesto real', 'reiniciar'); if (actual.r === 'resultados') pintar(); } else aviso('Ya estás en el presupuesto real', 'info'); }
+    else if (a === 'buscar') buscador();
+    else if (a === 'anim') { ajustes.anim = !ajustes.anim; LS.set('ajustes', ajustes); document.documentElement.classList.toggle('sin-anim', !ajustes.anim); pintar(); aviso(ajustes.anim ? 'Animaciones activadas' : 'Animaciones desactivadas', 'rayo'); }
+    else if (a === 'pdf') aviso('El informe en PDF llega en la fase 3.', 'pdf');
+    else if (a === 'ejemplo') {
+      J.reiniciar();
+      for (const k in EJEMPLO.pct) J.setPct(k, EJEMPLO.pct[k], true);
+      for (const k in EJEMPLO.pts) J.setPts(k, EJEMPLO.pts[k], true);
+      guardar(); pintar();
+    }
+  });
+  document.addEventListener('keydown', ev => {
+    if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('[role=button][data-ir]')) { ev.preventDefault(); ev.target.click(); }
+  });
+  window.addEventListener('hashchange', pintar);
+
+  // =====================================================================
+  //  Arranque
+  // =====================================================================
+  async function arrancar() {
+    document.documentElement.classList.toggle('sin-anim', !ajustes.anim);
+    const bar = $('#carga .barra>i'), txt = $('#carga p');
+    try {
+      D = await Motor.cargar('datos/', (h, n) => { bar.style.width = (h / n * 100) + '%'; });
+    } catch (err) {
+      txt.textContent = 'No se han podido cargar los datos. Comprueba la conexión y vuelve a entrar.';
+      console.error(err);
+      return;
+    }
+    J = Motor.nuevo(D, LS.get('juego', null));
+    BASE = (() => { const g = { pct: J.st.pct, pts: J.st.pts }; J.st.pct = {}; J.st.pts = {}; const e = estado(); J.st.pct = g.pct; J.st.pts = g.pts; return e; })();
+    $('#carga').style.opacity = 0; setTimeout(() => $('#carga').remove(), 300);
+    pintar();
+  }
+  arrancar();
+})();
