@@ -674,3 +674,28 @@ html.sin-anim *,html.sin-anim *::before,html.sin-anim *::after{animation-duratio
 .mito-bloque.real .etiqueta{color:var(--turquesa-osc)}
 .mito-bloque.real p{color:var(--tinta);font-weight:500;margin-top:4px}
 .mito-bloque .clave{display:flex;gap:8px;align-items:flex-start;font-weight:700!important;margin-top:10px!important}
+
+/* ---------- Informe y copia ---------- */
+.campo-txt{display:block;margin-top:14px}
+.campo-txt span{display:block;font-size:var(--t-s);font-weight:800;margin-bottom:6px}
+.campo-txt textarea{width:100%;border:0;border-radius:var(--r-m);padding:12px 14px;font:inherit;font-size:var(--t-m);background:var(--fondo);box-shadow:inset 0 0 0 2px var(--linea);resize:vertical;color:var(--tinta)}
+.campo-txt textarea:focus{outline:none;box-shadow:inset 0 0 0 3px var(--electrico)}
+.contador{text-align:right;font-size:var(--t-xs);font-weight:800;color:var(--coral-osc);margin:6px 0 12px}
+.contador.ok{color:var(--turquesa-osc)}
+.saludo{justify-content:space-between}
+.btn-tuto{min-height:42px;padding:0 14px;font-size:var(--t-s);flex:none}
+
+/* ---------- Tutorial ---------- */
+.tuto{position:fixed;inset:0;z-index:85}
+.tuto-velo{position:absolute;inset:0;background:rgba(10,20,34,.62)}
+.tuto-hueco{position:fixed;border-radius:18px;box-shadow:0 0 0 9999px rgba(10,20,34,.62),0 0 0 3px var(--dorado);transition:all var(--medio) var(--curva);pointer-events:none}
+.tuto-burbuja{position:fixed;left:12px;right:12px;margin:0 auto;max-width:440px;display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:start;background:#fff;border-radius:var(--r-l);padding:14px;box-shadow:var(--sombra-3);animation:aparece .35s var(--curva) both}
+.tuto-burbuja.centro{top:0;bottom:0;height:fit-content;margin:auto}
+.tuto-burbuja.arriba{top:calc(var(--barra-proto) + 14px)}
+.tuto-burbuja.abajo{bottom:calc(16px + env(safe-area-inset-bottom))}
+.tuto-cara{width:64px;height:64px;border-radius:18px;overflow:hidden;background:linear-gradient(160deg,#E4ECF6,#CFDCEB)}
+.tuto-cara svg{width:100%;height:100%;display:block}
+.tuto-burbuja p{font-weight:600;color:var(--tinta);font-size:var(--t-m)}
+.tuto-pie{display:flex;align-items:center;gap:8px;margin-top:12px}
+.tuto-pie span{font-size:var(--t-xs);font-weight:800;color:var(--tinta-3);margin-right:auto}
+.tuto-pie .btn{min-height:40px;padding:0 14px;font-size:var(--t-s)}

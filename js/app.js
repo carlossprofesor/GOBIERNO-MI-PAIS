@@ -355,7 +355,7 @@
       const f10 = D.P.F10, sh = J.de1000(f10.imp).v / 1000;
       return `${hudHTML()}
 <div class="contenedor con-nav">
-  <div class="saludo aparece"><div><p class="etiqueta">Presupuesto de ${D.anio}</p><h1>Hola, ${esc(p.nick)}</h1><p>Cada decisión cambia las cuentas al momento.</p></div></div>
+  <div class="saludo aparece"><div><p class="etiqueta">Presupuesto de ${D.anio}</p><h1>Hola, ${esc(p.nick)}</h1><p>Cada decisión cambia las cuentas al momento.</p></div><button class="btn btn-claro btn-tuto" data-acc="tutorial">${I('info', 18)} Tutorial</button></div>
   <section class="tarjeta balanza aparece" style="--i:1">
     <div class="cab"><div><h3>La balanza del dinero</h3><p class="etiqueta" style="margin-top:4px">Todas las administraciones públicas · ${D.anio}</p></div><span class="chip" data-k="cambios">Sin cambios</span></div>
     <div class="fila"><span><b>Lo que entra</b><small>Impuestos, cotizaciones y otros ingresos</small></span><span class="cifra num" data-k="vi">–</span><span class="barra"><i data-k="bi" style="--c:linear-gradient(90deg,#5BD4BA,var(--turquesa))"></i></span></div>
@@ -377,7 +377,7 @@
   <button class="tarjeta mas-pronto aparece" style="--i:14;margin-top:12px;width:100%;text-align:left" data-ir="#ingresos">${Iconos.ficha('I01', 44)}<span><b style="color:var(--tinta)">¿Y de dónde sale el dinero?</b><br>Mira y cambia los impuestos: IRPF, IVA, sociedades y cotizaciones.</span>${I('flecha', 20)}</button>
 </div>`;
     },
-    montar(el) { barras(el); },
+    montar(el) { barras(el); if (!LS.get('tutorial', false) && !RETO) setTimeout(() => { if (actual && actual.r === 'panel') tutorial(0); }, 900); },
     refrescar(el, e) {
       const m = Math.max(e.c.G, e.c.I, BASE.c.G);
       const q = k => $(`[data-k="${k}"]`, el);
@@ -620,6 +620,10 @@
   <div class="acciones">
     <button class="btn btn-claro" data-ir="#panel">${I('atras', 20)} Seguir gobernando</button>
     <button class="btn btn-azul" data-acc="pdf">${I('pdf', 20)} Informe PDF</button>
+  </div>
+  <div class="acciones" style="margin-top:10px">
+    <button class="btn btn-claro" data-acc="exportar">${I('flecha', 18)} Guardar copia de la partida</button>
+    <button class="btn btn-claro" data-acc="importar">${I('reiniciar', 18)} Cargar una copia</button>
   </div>
 </div>`;
     },
@@ -1066,6 +1070,147 @@
     }
   };
 
+
+  // =====================================================================
+  //  Descargas, informe PDF y copia de la partida
+  // =====================================================================
+  async function descargar(nombre, datos, tipo) {
+    const blob = datos instanceof Blob ? datos : new Blob([datos], { type: tipo });
+    if (window.claude && typeof window.claude.use === 'function') {
+      try {
+        const dl = await Promise.race([window.claude.use('downloads'), new Promise(r => setTimeout(() => r(null), 4000))]);
+        if (dl) { await dl.save({ filename: nombre, data: blob }); return true; }
+      } catch (err) { console.warn(err); return false; }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = nombre;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    return true;
+  }
+  const palabras = t => (t.trim().match(/\S+/g) || []).length;
+  function hojaInforme() {
+    const just = LS.get('justif', '');
+    abrirHoja(`<p class="etiqueta">Informe para entregar</p><h2>Descarga tu propuesta en PDF</h2>
+      <p class="explica">Saldrá con tu personaje, tu nick <b>${esc(yo().nick)}</b>, tus cambios y los resultados.</p>
+      <label class="campo-txt"><span>Nombre real (si es un trabajo en grupo, uno por línea)</span><textarea rows="2" data-c="nombres" placeholder="Nombre y apellidos"></textarea></label>
+      <p class="nota" style="margin-top:4px">${I('candado', 16)}<span>Los nombres solo van al PDF: la app no los guarda ni los envía.</span></p>
+      <label class="campo-txt"><span>Justifica tu propuesta (mínimo 50 palabras)</span><textarea rows="6" data-c="just" placeholder="¿Por qué has hecho estos cambios? ¿A quién beneficias y a quién perjudicas?">${esc(just)}</textarea></label>
+      <p class="contador" data-c="cont">0 / 50 palabras</p>
+      <button class="btn btn-oro btn-ancho" data-c="pdf" disabled>${I('pdf', 20)} Descargar el PDF</button>`, h => {
+      const j = $('[data-c="just"]', h), cont = $('[data-c="cont"]', h), b = $('[data-c="pdf"]', h);
+      const val = () => { const n = palabras(j.value); cont.textContent = `${n} / 50 palabras`; cont.classList.toggle('ok', n >= 50); b.disabled = n < 50; LS.set('justif', j.value); };
+      j.addEventListener('input', val); val();
+      b.addEventListener('click', async () => {
+        b.disabled = true; b.innerHTML = 'Preparando el PDF…';
+        try {
+          const x = await datosInforme($('[data-c="nombres"]', h).value.split('\n').map(t => t.trim()).filter(Boolean), j.value.trim());
+          const pdf = await Informe.generar(x);
+          const ok = await descargar(`Gobierno mi pais - ${Informe.limpio(yo().nick).replace(/[^A-Za-z0-9 _-]/g, '')}.pdf`, pdf, 'application/pdf');
+          if (ok) { cerrarHoja(); aviso('Informe descargado', 'pdf'); }
+        } catch (err) { console.error(err); aviso('No se pudo crear el PDF. Inténtalo otra vez.', 'alerta'); }
+        b.disabled = false; b.innerHTML = I('pdf', 20) + ' Descargar el PDF';
+      });
+    });
+  }
+  async function datosInforme(nombres, justificacion) {
+    const e = estado();
+    const signoTxt = (v, f) => (v > 0 ? '+' : v < 0 ? '-' : '') + f(Math.abs(v));
+    const fila = (nombre, a, b, f, malSiSube) => ({ nombre, antes: f(a), ahora: f(b), dif: Math.abs(b - a) < 1e-6 ? '=' : signoTxt(b - a, f), bien: Math.abs(b - a) < 1e-6 ? null : (b > a) !== malSiSube });
+    const resumen = [
+      fila('Ingresos', BASE.c.I, e.c.I, v => millones(v), false), fila('Gastos', BASE.c.G, e.c.G, v => millones(v), true),
+      fila('Saldo (ingresos - gastos)', BASE.c.saldo, e.c.saldo, v => millones(v), false), fila('Déficit (% del PIB)', BASE.c.def, e.c.def, pct1, true),
+      fila(`Deuda en ${+D.anio + 5} (% del PIB)`, BASE.deuda, e.deuda, pct1, true), fila('Apoyo ciudadano', BASE.ap.total, e.ap.total, v => fmt(v, 1), false)
+    ];
+    const cambios = Object.keys(J.st.pct).map(id => ({ nombre: D.P[id] ? D.P[id].nombre : id, antes: millones(D.P[id].imp), cambio: pctTxt(J.st.pct[id]), ahora: millones(J.efReal(id)), dif: millones(J.efReal(id) - D.P[id].imp, true) }));
+    const impuestos = Object.keys(J.st.pts).map(tid => {
+      const t = D.tramos.find(x => x.id === tid), base = J.tipoActual(tid), pts = J.st.pts[tid];
+      return { nombre: t ? `${D.P[t.pid].nombre.split(':')[0]}: ${t.nombre}` : D.P[tid].nombre, antes: fmt(base, base % 1 ? 2 : 0) + ' %', ahora: fmt(base + pts, (base + pts) % 1 ? 2 : 0) + ' %', dif: millones(deltaDe(tid), true) };
+    });
+    const dat = (id, t) => D.D.find(x => x.pid === id && x.tipo === t);
+    const pensiones = PENSIONES.filter(p => Math.abs(J.efReal(p.id) - D.P[p.id].imp) > 0.01).map(p => {
+      const n = dat(p.id, 'num_pensiones'), m = dat(p.id, 'pension_media'), f = J.efReal(p.id) / D.P[p.id].imp;
+      return { nombre: p.nombre, num: n ? fmt(n.imp, 0) : '-', media: m ? fmt(m.imp, 2) + ' €' : '-', cambio: m ? signo(m.imp * (f - 1), x => fmt(x, 2)) + ' €' : '-', gasto: millones(J.efReal(p.id)) };
+    });
+    const grupos = e.ap.prin.slice().sort((a, b) => b.personas - a.personas).map(g => ({ nombre: g.nombre, personas: fmt(g.personas, 0), eur: Math.abs(g.eur) < 0.5 ? '0 €' : signo(g.eur, x => fmt(x, 0)) + ' €', apoyo: fmt(g.sat, 0), v: g.eur }));
+    const fuentes = [...new Set(Object.keys(J.st.pct).concat(Object.keys(J.st.pts).map(t => (D.tramos.find(x => x.id === t) || { pid: t }).pid)).map(id => D.P[id] && D.P[id].fuente).filter(Boolean))];
+    let reto = null;
+    if (RETO) reto = { nombre: `${RETO.r.orden}. ${RETO.r.nombre}`, estrellas: estrellasReto().filter(Boolean).length };
+    const avatar = await Informe.svgAPng(Avatar.svg(yo().cfg, 'contento', { anim: false }), 340, 378);
+    const hoy = new Date();
+    return {
+      nick: yo().nick, nombres, fecha: hoy.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }), anio: D.anio,
+      modo: RETO ? `Reto ${reto.nombre}` : 'Modo libre', dificultad: 'Dificultad básica: déficit, deuda y apoyo ciudadano', reto,
+      resumen, cambios, impuestos, pensiones, grupos, medallas: MEDALLAS.filter(m => m.ok(e)).map(m => m.nombre), justificacion, fuentes, avatar
+    };
+  }
+  function exportarPartida() {
+    const datos = { app: 'gobierno-mi-pais', version: 1, guardado: new Date().toISOString(), perfil: yo(), juego: { pct: J.st.pct, pts: J.st.pts }, progreso, visitas: [...visitas], ajustes, justif: LS.get('justif', ''), reto: LS.get('reto', null) };
+    descargar(`Partida - ${Informe.limpio(yo().nick).replace(/[^A-Za-z0-9 _-]/g, '')}.json`, JSON.stringify(datos, null, 1), 'application/json').then(ok => ok && aviso('Copia de la partida descargada', 'pdf'));
+  }
+  function importarPartida() {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+    inp.addEventListener('change', async () => {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      try {
+        const x = JSON.parse(await f.text());
+        if (x.app !== 'gobierno-mi-pais') throw new Error('no es una partida');
+        if (x.perfil && x.perfil.nick) { perfil = { cfg: limpiaCfg(x.perfil.cfg || CFG_DEF), nick: String(x.perfil.nick).slice(0, 20) }; LS.set('perfil', perfil); }
+        J.st.pct = {}; J.st.pts = {};
+        for (const k in (x.juego && x.juego.pct) || {}) if (D.P[k]) J.st.pct[k] = +x.juego.pct[k] || 0;
+        for (const k in (x.juego && x.juego.pts) || {}) if (D.tramos.some(t => t.id === k) || J.tiposPartida[k] != null) J.st.pts[k] = +x.juego.pts[k] || 0;
+        Object.keys(progreso).forEach(k => delete progreso[k]);
+        for (const k in x.progreso || {}) if (RETOS.some(r => r.id === k)) progreso[k] = Math.max(0, Math.min(3, +x.progreso[k] || 0));
+        LS.set('progreso', progreso);
+        (x.visitas || []).forEach(v => visitas.add(v)); LS.set('visitas', [...visitas]);
+        if (typeof x.justif === 'string') LS.set('justif', x.justif);
+        RETO = null; LS.set('reto', null);
+        J.limpiarHist(); guardar(); pintar();
+        aviso('Partida cargada', 'check');
+      } catch (err) { console.warn(err); aviso('Ese archivo no es una partida de Gobierno mi país.', 'alerta'); }
+    });
+    inp.click();
+  }
+
+  // =====================================================================
+  //  Tutorial (el personaje hace de guía)
+  // =====================================================================
+  const PASOS_TUTO = [
+    { sel: null, t: n => `¡Hola, ${n}! Desde hoy llevas el Ministerio de Hacienda. Tienes el presupuesto real de España de ${D.anio}. Te enseño lo básico en un minuto.` },
+    { sel: '.balanza', t: () => 'Lo que entra son los ingresos: impuestos y cotizaciones. Lo que sale son los gastos. Si sale más de lo que entra, hay un hueco: el déficit.' },
+    { sel: '[data-metro="def"]', t: () => 'El déficit es lo que falta cada año, comparado con todo lo que produce el país (el PIB). La UE pide no pasar del 3 %.' },
+    { sel: '[data-metro="deuda"]', t: () => 'La deuda es todo lo que se debe. Si cada año hay déficit, la deuda sigue alta y hay que pagar más intereses.' },
+    { sel: '[data-metro="apoyo"]', t: () => 'El apoyo ciudadano dice, más o menos, cuánta gente está contenta con tus decisiones. ¡Cuidado con enfadar a todo el mundo!' },
+    { sel: '.destacada', t: () => 'Toca cualquier partida para verla y cambiarla con los botones o la barra. Abajo tienes los ingresos, los retos y tus resultados. ¡A gobernar!' }
+  ];
+  function tutorial(i) {
+    i = i || 0;
+    $$('.tuto').forEach(x => x.remove());
+    const paso = PASOS_TUTO[i];
+    if (!paso) { LS.set('tutorial', true); return; }
+    const objetivo = paso.sel ? $(paso.sel, actual && actual.el) : null;
+    if (paso.sel && !objetivo) { tutorial(i + 1); return; }
+    if (objetivo) objetivo.scrollIntoView({ block: 'center', behavior: reducido() ? 'auto' : 'smooth' });
+    setTimeout(() => {
+      const t = document.createElement('div'); t.className = 'tuto';
+      let hueco = '';
+      let arriba = true;
+      if (objetivo) {
+        const r = objetivo.getBoundingClientRect();
+        hueco = `<div class="tuto-hueco" style="left:${r.left - 6}px;top:${r.top - 6}px;width:${r.width + 12}px;height:${r.height + 12}px"></div>`;
+        arriba = r.top > innerHeight / 2;
+      }
+      t.innerHTML = `${hueco || '<div class="tuto-velo"></div>'}<div class="tuto-burbuja ${objetivo ? (arriba ? 'arriba' : 'abajo') : 'centro'}" role="dialog" aria-live="polite">
+        <span class="tuto-cara">${cara(yo().cfg, i === PASOS_TUTO.length - 1 ? 'contento' : 'normal')}</span>
+        <div><p>${esc(paso.t(yo().nick))}</p><div class="tuto-pie"><span>${i + 1} de ${PASOS_TUTO.length}</span><button class="btn btn-claro" data-tuto="fin">Saltar</button><button class="btn btn-oro" data-tuto="sig">${i === PASOS_TUTO.length - 1 ? '¡Vamos!' : 'Siguiente'}</button></div></div></div>`;
+      document.body.appendChild(t);
+      t.addEventListener('click', ev => {
+        const b = ev.target.closest('[data-tuto]'); if (!b) return;
+        if (b.dataset.tuto === 'sig') tutorial(i + 1); else { t.remove(); LS.set('tutorial', true); }
+      });
+    }, objetivo ? 450 : 0);
+  }
+
   // =====================================================================
   //  Navegación entre pantallas
   // =====================================================================
@@ -1125,7 +1270,10 @@
     else if (a === 'reiniciar') { if (hayCambios()) { J.reiniciar(); cambio(); aviso('Has vuelto al presupuesto real', 'reiniciar'); if (actual.r === 'resultados') pintar(); } else aviso('Ya estás en el presupuesto real', 'info'); }
     else if (a === 'buscar') buscador();
     else if (a === 'anim') { ajustes.anim = !ajustes.anim; LS.set('ajustes', ajustes); document.documentElement.classList.toggle('sin-anim', !ajustes.anim); pintar(); aviso(ajustes.anim ? 'Animaciones activadas' : 'Animaciones desactivadas', 'rayo'); }
-    else if (a === 'pdf') aviso('El informe en PDF llega en la fase 3.', 'pdf');
+    else if (a === 'pdf') hojaInforme();
+    else if (a === 'exportar') exportarPartida();
+    else if (a === 'importar') importarPartida();
+    else if (a === 'tutorial') tutorial(0);
     else if (a === 'ejemplo') {
       J.reiniciar();
       for (const k in EJEMPLO.pct) J.setPct(k, EJEMPLO.pct[k], true);
