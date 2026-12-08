@@ -548,3 +548,47 @@ html.sin-anim *,html.sin-anim *::before,html.sin-anim *::after{animation-duratio
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:1ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}
 }
+
+/* =====================================================================
+   INGRESOS: filas de tipos impositivos
+   ===================================================================== */
+.imp{margin-top:12px}
+.imp-cab{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;margin-bottom:6px}
+.imp-cab h3{font-size:var(--t-l)}
+.imp-rec{font-size:var(--t-s);font-weight:700;color:var(--tinta-2);margin-top:2px}
+.imp-rec b{color:var(--tinta);font-weight:800}
+.tipos{display:grid}
+.tipo{display:grid;grid-template-columns:1fr auto;grid-template-areas:"info info" "dif ctrl";gap:8px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--linea-2)}
+@media (min-width:700px){.tipo{grid-template-columns:1fr auto auto;grid-template-areas:"info dif ctrl"}}
+.tipo:first-child{border-top:0}
+.tipo-info{grid-area:info}
+.tipo-info b{display:block;font-size:var(--t-s);font-weight:800}
+.tipo-info small{display:block;font-size:var(--t-xs);font-weight:600;color:var(--tinta-3);line-height:1.35;margin-top:2px}
+.tipo-ctrl{grid-area:ctrl;display:flex;align-items:center;gap:6px}
+.tipo-val{min-width:84px;text-align:center;line-height:1.1}
+.tipo-val b{display:block;font-size:var(--t-xl);font-weight:800;letter-spacing:-.02em;transition:color var(--medio)}
+.tipo-val small{display:block;font-size:11px;font-weight:700;color:var(--tinta-3);min-height:13px}
+.tipo.sube .tipo-val b{color:var(--turquesa-osc)} .tipo.baja .tipo-val b{color:var(--coral-osc)}
+.tipo-dif{grid-area:dif;font-size:var(--t-s);font-weight:800;min-height:16px}
+.tipo-dif.mas{color:var(--turquesa-osc)} .tipo-dif.menos{color:var(--coral-osc)}
+.paso-t{width:44px;height:44px;border-radius:14px;font-size:24px;font-weight:800;line-height:1;color:var(--tinta);background:var(--fondo);box-shadow:inset 0 0 0 1.5px var(--linea),0 3px 0 var(--linea);transition:transform var(--rapido)}
+.paso-t:active{transform:translateY(2px);box-shadow:inset 0 0 0 1.5px var(--linea)}
+.tipos-oscuro{margin-top:8px;background:#fff;color:var(--tinta);border-radius:var(--r-m);padding:4px 14px}
+
+/* =====================================================================
+   PENSIONES
+   ===================================================================== */
+.pens-heroe{color:#fff;padding:26px 0 52px;border-radius:0 0 var(--r-xl) var(--r-xl);
+  background:radial-gradient(120% 120% at 100% 0%,#FFC27D 0%,var(--naranja) 30%,#D9792A 60%,#B9561E 100%)}
+.pens-heroe .etiqueta{color:#FFF1D6}
+.pens-heroe h1{font-size:var(--t-3xl);margin:6px 0 16px}
+.pens-cifras{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pens-cifras div{background:rgba(20,38,61,.18);border-radius:var(--r-m);padding:10px 12px}
+.pens-cifras b{display:block;font-size:var(--t-l);font-weight:800}
+.pens-cifras small{display:block;font-size:11px;font-weight:700;opacity:.9;line-height:1.25}
+.pens-cab{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;margin-bottom:12px}
+.pens-cab h3{font-size:var(--t-m)}
+.pens .datos3{margin-top:0}
+.pens-ctrl{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;margin-top:12px;text-align:center;font-weight:800;font-size:var(--t-s);color:var(--tinta-2)}
+.pens.cambiada{box-shadow:var(--sombra-2),inset 0 0 0 2px color-mix(in srgb,var(--naranja) 55%,transparent)}
+@media (max-width:380px){.pens-cifras{grid-template-columns:1fr 1fr}}

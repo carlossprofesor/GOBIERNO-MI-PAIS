@@ -80,6 +80,7 @@
     setTimeout(() => t.remove(), 2700);
   }
   const pct1 = v => fmt(v, 1) + ' %';
+  const pctTxt = p => (p > 0 ? '+' : p < 0 ? '−' : '') + fmt(Math.abs(p), p % 1 ? 1 : 0) + ' %';
   const signo = (v, f) => (v > 0 ? '+' : v < 0 ? '−' : '±') + f(Math.abs(v));
 
   // ---------- Estado del juego ----------
@@ -351,17 +352,17 @@
     <div class="hueco" data-k="hueco">${I('alerta', 22)}<span data-k="hueco-t">–</span><span class="grande num" data-k="vs">–</span></div>
   </section>
   <div class="titulo-sec aparece" style="--i:2"><div><h2>¿En qué se gasta?</h2><p>Toca una partida para verla y cambiarla</p></div><span class="chip oro">${I('moneda', 14)} de cada 1.000 €</span></div>
-  <section class="tarjeta destacada aparece" style="--i:2" data-ir="#ficha/F10" data-fun="F10" role="button" tabindex="0">
+  <section class="tarjeta destacada aparece" style="--i:2" data-ir="#pensiones" data-fun="F10" role="button" tabindex="0">
     <div><span class="insignia">${I('estrella', 12)} La partida más grande</span>
       <h3>${esc(f10.nombre)}</h3>
       <div class="gran num" data-k="imp">${millones(f10.imp)}</div>
       <p class="sub">${fmt(nPens / 1e6, 1)} millones de pensiones al mes, más el paro, las bajas y las ayudas a familias</p>
-      <div class="de1000">${I('flecha', 18)} Ver pensiones, paro y ayudas</div></div>
+      <div class="de1000">${I('flecha', 18)} Ver y cambiar las pensiones</div></div>
     <div class="moneda-1000"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(20,38,61,.2)" stroke-width="14"/><circle cx="60" cy="60" r="50" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-dasharray="${(2 * Math.PI * 50 * sh).toFixed(1)} 400" data-k="anillo"/></svg>
       <div class="centro"><span><b class="num" data-k="mil1">${fmt(sh * 1000, 0)} €</b><small>DE CADA 1.000 €</small></span></div></div>
   </section>
   <div class="rejilla-fun" style="margin-top:12px">${F.filter(id => id !== 'F10').map(fun).join('')}</div>
-  <div class="tarjeta mas-pronto aparece" style="--i:14;margin-top:12px">${Iconos.ficha('I01', 44)}<span>Ingresos e impuestos, retos, eventos y el buscador de bulos llegan en las próximas fases.</span></div>
+  <button class="tarjeta mas-pronto aparece" style="--i:14;margin-top:12px;width:100%;text-align:left" data-ir="#ingresos">${Iconos.ficha('I01', 44)}<span><b style="color:var(--tinta)">¿Y de dónde sale el dinero?</b><br>Mira y cambia los impuestos: IRPF, IVA, sociedades y cotizaciones.</span>${I('flecha', 20)}</button>
 </div>`;
     },
     montar(el) { barras(el); },
@@ -383,7 +384,7 @@
         const mil = $('[data-k="mil"]', c); if (mil) mil.textContent = J.de1000(v, e.c.G).txt + ' de cada 1.000 €';
         c.classList.toggle('cambiada', Math.abs(v - D.P[id].imp) > 0.01);
         let ch = $('.chip.cambio', c);
-        if (pc) { if (!ch) { ch = document.createElement('span'); $('h3', c).after(ch); } ch.className = 'chip cambio ' + (pc > 0 ? 'sube' : 'baja'); ch.style.marginTop = '4px'; ch.textContent = (pc > 0 ? '+' : '−') + Math.abs(pc) + ' %'; }
+        if (pc) { if (!ch) { ch = document.createElement('span'); $('h3', c).after(ch); } ch.className = 'chip cambio ' + (pc > 0 ? 'sube' : 'baja'); ch.style.marginTop = '4px'; ch.textContent = pctTxt(pc); }
         else if (ch) ch.remove();
       });
       const an = q('anillo'), f10v = J.efReal('F10') / e.c.G;
@@ -402,6 +403,8 @@
       this.id = id;
       visitas.add(id); LS.set('visitas', [...visitas]);
       const P = D.P[id], [a, b] = Iconos.colores(id), img = ilustracion(id);
+      const ing = J.esIngreso(id), conTipos = ing && (J.tramosDe(id).length > 0 || J.tiposPartida[id] != null);
+      this.ing = ing;
       const migas = []; let x = P.padre;
       while (x) { migas.unshift(x); x = D.P[x].padre; }
       const des = t => D.D.filter(r => r.pid === id && r.tipo === t);
@@ -425,15 +428,16 @@
     ${P.oficial ? `<p class="oficial">Nombre oficial: ${esc(P.oficial)}</p>` : ''}
     <div class="importe"><b class="num" data-k="imp">${fmt(P.imp, 0)}</b><span>millones de € en ${P.anio}</span>${P.prov ? '<span class="chip">Dato provisional</span>' : ''}</div>
     <div class="datos3">
-      <div class="dato"><b class="num" data-k="pct">–</b><small>del gasto público</small></div>
+      <div class="dato"><b class="num" data-k="pct">–</b><small>${ing ? 'de los ingresos' : 'del gasto público'}</small></div>
       <div class="dato"><b class="num" data-k="hab">–</b><small>por habitante al año</small></div>
-      <div class="dato"><b class="num" data-k="mil">–</b><small>de cada 1.000 € que se gastan</small></div>
+      <div class="dato"><b class="num" data-k="mil">–</b><small>de cada 1.000 € que ${ing ? 'entran' : 'se gastan'}</small></div>
     </div>
   </div></div>
 
   <section class="control aparece" style="--i:1;margin-top:12px">
-    <div class="cab"><h2>${bloq ? 'Partida bloqueada' : 'Cambia el gasto'}</h2><span class="chip oscuro">${I('moneda', 14)} ${millones(P.imp)}</span></div>
-    ${bloq ? `<div class="bloqueo">${I('candado', 22)}<span>${esc(bloq)}</span></div>` : `
+    <div class="cab"><h2>${bloq ? 'Partida bloqueada' : conTipos ? 'Cambia los tipos' : ing ? 'Cambia lo que se recauda' : 'Cambia el gasto'}</h2><span class="chip oscuro">${I('moneda', 14)} ${millones(P.imp)}</span></div>
+    ${bloq ? `<div class="bloqueo">${I('candado', 22)}<span>${esc(bloq)}</span></div>` : conTipos ? `<p class="pct-sub" style="text-align:left;margin-top:12px">Este impuesto se cambia subiendo o bajando sus tipos (el % que se paga).</p>
+    <div class="tipos-oscuro">${filasTipos(id)}</div>` : `
     <div class="pct-grande num" data-k="pctg">0 %</div>
     <p class="pct-sub" data-k="pcts">Usa los botones o desliza</p>
     <div class="deslizador">
@@ -456,7 +460,7 @@
       ${P.benef ? `<h3 style="margin-top:16px">${I('personas', 22)} ¿A quién llega?</h3><p>${esc(P.benef)}</p>` : ''}
       ${grupos.length ? `<div class="quienes">${grupos.map(([g, n]) => `<span class="chip ${n === 'alta' ? 'oro' : ''}">${esc(nombreG(g))}</span>`).join('')}</div>` : ''}
     </section>
-    ${!bloq ? `<section class="tarjeta bloque eliminar aparece" style="--i:3"><h3>${I('alerta', 22)} Si la eliminaras, ¿qué pasaría?</h3><p data-k="elim-t">–</p>
+    ${!bloq && !conTipos ? `<section class="tarjeta bloque eliminar aparece" style="--i:3"><h3>${I('alerta', 22)} ${ing ? 'Si lo quitaras' : 'Si la eliminaras'}, ¿qué pasaría?</h3><p data-k="elim-t">–</p>
       <div class="vs"><div><small>Déficit</small><b class="num" data-k="elim-d">–</b></div><div><small>Apoyo</small><b class="num" data-k="elim-a">–</b></div></div></section>` : ''}
     ${eq ? `<section class="tarjeta equivale aparece" style="--i:4">${Iconos.ficha(eq.ico, 56).replace('class="tile"', 'class="tile" ')}<div><p class="etiqueta">Equivale a…</p><b class="num" data-k="eq">–</b><p data-k="eq-t">${esc(eq.txt)}</p></div></section>` : ''}
     ${nP && mP ? `<section class="tarjeta bloque aparece" style="--i:4"><h3>${I('pension', 22)} Pensiones</h3><div class="datos3" style="grid-template-columns:1fr 1fr"><div class="dato"><b class="num">${fmt(nP.imp / 1e6, 2)} M</b><small>pensiones</small></div><div class="dato"><b class="num">${fmt(mP.imp, 2)} €</b><small>pensión media al mes (${D.par.P_PAGAS || 14} pagas)</small></div></div></section>` : ''}
@@ -483,7 +487,7 @@
       el.addEventListener('click', ev => {
         const t = ev.target.closest('[data-paso]'); if (!t) return;
         const d = +t.dataset.paso;
-        J.setPct(id, d === 0 ? 0 : (J.st.pct[id] || 0) + d);
+        J.setPct(id, d === 0 ? 0 : Math.round(J.st.pct[id] || 0) + d);
         cambio();
       });
     },
@@ -491,10 +495,12 @@
       const id = this.id, P = D.P[id], v = J.efReal(id), dif = v - P.imp, pc = J.st.pct[id] || 0;
       const q = k => $(`[data-k="${k}"]`, el);
       fijar(q('imp'), v, x => fmt(x, 0));
-      q('pct').textContent = fmt(v / e.c.G * 100, v / e.c.G * 100 < 1 ? 2 : 1) + ' %';
+      const tot = this.ing ? e.c.I : e.c.G;
+      q('pct').textContent = fmt(v / tot * 100, v / tot * 100 < 1 ? 2 : 1) + ' %';
       const hab = v * 1e6 / D.pob;
       q('hab').textContent = hab >= 1 ? fmt(hab, hab < 10 ? 2 : 0) + ' €' : fmt(hab * 100, 0) + ' cént.';
-      q('mil').textContent = J.de1000(v, e.c.G).txt;
+      q('mil').textContent = J.de1000(v, tot).txt;
+      refrescarTipos(el);
       $$('[data-sub]', el).forEach(s => { s.textContent = millones(J.efReal(s.dataset.sub)); });
       const r = q('rango');
       if (r) {
@@ -504,7 +510,7 @@
         r.style.setProperty('--pista', pc > 0 ? `linear-gradient(90deg,rgba(255,255,255,.14) 50%,var(--naranja) 50%,var(--naranja) ${pos}%,rgba(255,255,255,.14) ${pos}%)`
           : pc < 0 ? `linear-gradient(90deg,rgba(255,255,255,.14) ${pos}%,#7FE3CC ${pos}%,#7FE3CC 50%,rgba(255,255,255,.14) 50%)` : 'rgba(255,255,255,.14)');
         const g = q('pctg');
-        g.textContent = (pc > 0 ? '+' : pc < 0 ? '−' : '') + Math.abs(pc) + ' %';
+        g.textContent = pctTxt(pc);
         g.className = 'pct-grande num ' + (pc > 0 ? 'sube' : pc < 0 ? 'baja' : '');
         q('pcts').textContent = Math.abs(dif) > 0.001 ? `Nuevo importe: ${millones(v)} (${millones(dif, true)})` : 'Usa los botones o desliza';
         fijar(q('efd'), e.c.def, pct1);
@@ -514,7 +520,7 @@
         const fr = q('frase');
         if (Math.abs(dif) > 0.001) {
           fr.classList.remove('oculto');
-          q('frase-t').textContent = `Acabas de ${dif > 0 ? 'subir' : 'reducir'} ${J.de1000(Math.abs(dif), BASE.c.G).txt} de cada 1.000 € que gasta el Estado.`;
+          q('frase-t').textContent = this.ing ? `Acabas de ${dif > 0 ? 'subir' : 'bajar'} ${J.de1000(Math.abs(dif), BASE.c.I).txt} de cada 1.000 € que entran.` : `Acabas de ${dif > 0 ? 'subir' : 'reducir'} ${J.de1000(Math.abs(dif), BASE.c.G).txt} de cada 1.000 € que gasta el Estado.`;
         } else fr.classList.add('oculto');
         const pe = q('pens');
         if (pe) {
@@ -526,11 +532,12 @@
       const ed = q('elim-d');
       if (ed) {
         const s = simular({ [id]: -100 }, () => ({ c: J.cuentas(), ap: J.apoyo() }));
-        ed.textContent = s.c.def < 0 ? 'Superávit ' + pct1(-s.c.def) : pct1(s.c.def); ed.style.color = 'var(--turquesa-osc)';
+        ed.textContent = s.c.def < 0 ? 'Superávit ' + pct1(-s.c.def) : pct1(s.c.def); ed.style.color = s.c.def > e.c.def ? 'var(--coral-osc)' : 'var(--turquesa-osc)';
         q('elim-a').textContent = fmt(s.ap.total, 1);
-        q('elim-a').style.color = s.ap.total < e.ap.total - 0.05 ? 'var(--coral-osc)' : '';
+        q('elim-a').style.color = s.ap.total < e.ap.total - 0.05 ? 'var(--coral-osc)' : s.ap.total > e.ap.total + 0.05 ? 'var(--turquesa-osc)' : '';
         const ahorro = v;
-        q('elim-t').textContent = `Se ahorrarían ${millones(ahorro)} al año: ${s.c.def < 0 ? `pasarías de un déficit del ${pct1(e.c.def)} a un superávit (sobra dinero) del ${pct1(-s.c.def)}` : `el déficit pasaría del ${pct1(e.c.def)} al ${pct1(s.c.def)}`}. ` +
+        if (this.ing) q('elim-t').textContent = `Dejarían de entrar ${millones(ahorro)} al año: el déficit pasaría del ${pct1(e.c.def)} al ${pct1(s.c.def)}. ` + (s.ap.total > e.ap.total + 0.05 ? `A quien lo paga le gustaría: el apoyo subiría ${fmt(s.ap.total - e.ap.total, 1)} puntos.` : 'Y habría que recortar gastos o subir otros impuestos.');
+        else q('elim-t').textContent = `Se ahorrarían ${millones(ahorro)} al año: ${s.c.def < 0 ? `pasarías de un déficit del ${pct1(e.c.def)} a un superávit (sobra dinero) del ${pct1(-s.c.def)}` : `el déficit pasaría del ${pct1(e.c.def)} al ${pct1(s.c.def)}`}. ` +
           (s.ap.total < e.ap.total - 0.05 ? `Pero el apoyo ciudadano bajaría ${fmt(e.ap.total - s.ap.total, 1)} puntos: lo notarían quienes reciben este dinero.` : 'Casi nadie lo notaría en su bolsillo, pero el servicio dejaría de existir.');
       }
       const eqb = q('eq');
@@ -645,11 +652,201 @@
     montar(el) { barras(el); }
   };
 
+
+  // =====================================================================
+  //  Tipos impositivos (tramos del IRPF e IVA, sociedades, cotizaciones)
+  // =====================================================================
+  const QUIEN_TRAMO = {
+    'I02.T21': 'Casi todo: ropa, móviles, coches, gasolina…', 'I02.T10': 'Comida en general, restaurantes, transporte, obras en casa…',
+    'I02.T4': 'Pan, leche, fruta, verdura, libros, medicinas…', 'I01.TAH': 'Intereses del banco, dividendos y lo que se gana al vender acciones o casas',
+    'I01.IS': 'Lo pagan las empresas sobre sus beneficios', 'I04.EMP': 'Lo paga la empresa por cada trabajador (% del sueldo)',
+    'I04.TRAB': 'Sale de la nómina del trabajador (% del sueldo)', 'I04.AUT': 'Lo paga cada autónomo (% de su base de cotización)'
+  };
+  function filaTipo(tid, nombre, paso) {
+    const t = D.tramos.find(x => x.id === tid);
+    const sub = QUIEN_TRAMO[tid] || (t ? `Renta que se paga en este tramo: ${millones(t.imp)}` : '');
+    return `<div class="tipo" data-tipo="${tid}">
+      <div class="tipo-info"><b>${esc(nombre)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>
+      <div class="tipo-ctrl"><button class="paso-t" data-tp="${tid}" data-d="${-paso}" aria-label="Bajar ${fmt(paso, 1)} puntos">−</button>
+        <div class="tipo-val"><b class="num" data-t="v">–</b><small class="num" data-t="a"></small></div>
+        <button class="paso-t" data-tp="${tid}" data-d="${paso}" aria-label="Subir ${fmt(paso, 1)} puntos">+</button></div>
+      <span class="tipo-dif num" data-t="dif"></span></div>`;
+  }
+  function filasTipos(pid) {
+    const tr = J.tramosDe(pid);
+    if (tr.length) return tr.map(t => filaTipo(t.id, t.nombre.replace(/ \(\d+(,\d+)? %\)$/, ''), 1)).join('');
+    if (J.tiposPartida[pid] != null) return filaTipo(pid, 'Tipo', pid.startsWith('I04') ? 0.5 : 1);
+    return '';
+  }
+  function deltaDe(tid) {
+    const t = D.tramos.find(x => x.id === tid), pts = J.st.pts[tid] || 0;
+    if (t) return t.imp * pts / 100;
+    return J.tiposPartida[tid] ? D.P[tid].imp * pts / J.tiposPartida[tid] : 0;
+  }
+  function refrescarTipos(root) {
+    $$('[data-tipo]', root).forEach(f => {
+      const tid = f.dataset.tipo, base = J.tipoActual(tid), pts = J.st.pts[tid] || 0, dec = (base % 1 || pts % 1) ? 2 : 0;
+      $('[data-t="v"]', f).textContent = fmt(base + pts, dec) + ' %';
+      $('[data-t="a"]', f).textContent = pts ? `real: ${fmt(base, dec)} %` : '';
+      f.classList.toggle('sube', pts > 0); f.classList.toggle('baja', pts < 0);
+      const dd = deltaDe(tid), el = $('[data-t="dif"]', f);
+      el.textContent = Math.abs(dd) >= 0.05 ? millones(dd, true) : '';
+      el.className = 'tipo-dif num ' + (dd > 0 ? 'mas' : dd < 0 ? 'menos' : '');
+    });
+  }
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-tp]'); if (!b) return;
+    const tid = b.dataset.tp;
+    J.setPts(tid, (J.st.pts[tid] || 0) + parseFloat(b.dataset.d));
+    cambio();
+  });
+
+  // =====================================================================
+  //  INGRESOS E IMPUESTOS
+  // =====================================================================
+  const COL_ING = { I01: '#20B99A', I02: '#3986F6', I03: '#8B6CF2', I04: '#F49B48', I05: '#C5D0DD' };
+  const Ingresos = {
+    html() {
+      const R = D.hijos.INGRESO;
+      const dc = id => D.D.find(x => x.pid === id && x.tipo === 'deja_de_cobrar');
+      const dato = id => D.D.find(x => x.id === id);
+      const tarjetaImp = (pid, titulo, extra, i) => `<section class="tarjeta imp aparece" style="--i:${i}" id="imp-${pid.replace('.', '-')}">
+        <div class="imp-cab">${Iconos.ficha(pid, 48)}<div><h3>${esc(titulo)}</h3><p class="imp-rec"><span>Recauda</span> <b class="num" data-rec="${pid}">–</b> <span class="num" data-recd="${pid}"></span></p></div>
+        <button class="btn-ico claro" data-ir="#ficha/${pid}" aria-label="Ver la ficha">${I('info', 20)}</button></div>
+        <div class="tipos">${filasTipos(pid)}</div>${extra || ''}</section>`;
+      const nota = (txt) => `<p class="nota">${I('info', 16)}<span>${txt}</span></p>`;
+      const irpfDc = dc('I01.IRPF'), ivaDc = dc('I02.IVA'), nopaga = dato('I01.D.NOPAGA');
+      const otros = Object.values(D.P).filter(p => J.esIngreso(p.id) && !D.hijos[p.id] && !J.tramosDe(p.id).length && J.tiposPartida[p.id] == null && !J.tramosDe(p.padre).length && !J.bloqueada(p.id))
+        .sort((a, b) => b.imp - a.imp);
+      return `${hudHTML()}
+<div class="contenedor con-nav">
+  <div class="saludo aparece"><div><p class="etiqueta">Ingresos de ${D.anio}</p><h1>¿De dónde sale el dinero?</h1><p>Sube o baja los impuestos y mira cuánto se recauda.</p></div></div>
+  <section class="tarjeta aparece" style="--i:1">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><h3>Lo que entra</h3><p class="etiqueta" style="margin-top:4px">Todas las administraciones</p></div><b class="num" style="font-size:var(--t-xl)" data-k="ti">–</b></div>
+    <div class="apilada" style="height:30px">${R.map(id => `<i data-w="${D.P[id].imp / D.P.INGRESO.imp * 100}" style="background:${COL_ING[id]}"></i>`).join('')}</div>
+    <div class="leyenda">${R.map(id => `<div><i style="background:${COL_ING[id]}"></i><span>${esc(D.P[id].nombre)}</span><b class="num">${J.de1000(D.P[id].imp, D.P.INGRESO.imp).txt}</b></div>`).join('')}</div>
+    <p class="nota">${I('moneda', 16)}<span>Las cifras de la derecha son de cada 1.000 € que entran.</span></p>
+  </section>
+  ${tarjetaImp('I01.IRPF', 'IRPF: impuesto sobre la renta', nota(`Cada tramo paga su % solo por la parte de la renta que cae en él.${nopaga ? ` El ${fmt(nopaga.imp, 1)} % de las declaraciones no paga nada.` : ''}${irpfDc ? ` Con deducciones y rebajas, Hacienda deja de cobrar ${millones(irpfDc.imp)}.` : ''}`), 2)}
+  ${tarjetaImp('I02.IVA', 'IVA', ivaDc ? nota(`Con los tipos reducidos y lo que no paga IVA, Hacienda deja de cobrar ${millones(ivaDc.imp)} al año.`) : '', 3)}
+  ${tarjetaImp('I01.IS', 'Impuesto de sociedades', nota('El tipo general es el 25 %. Muchas empresas pagan menos por deducciones y tipos reducidos.'), 4)}
+  <section class="tarjeta imp aparece" style="--i:5"><div class="imp-cab">${Iconos.ficha('I04', 48)}<div><h3>Cotizaciones sociales</h3><p class="imp-rec"><span>Recaudan</span> <b class="num" data-rec="I04">–</b> <span class="num" data-recd="I04"></span></p></div>
+    <button class="btn-ico claro" data-ir="#ficha/I04" aria-label="Ver la ficha">${I('info', 20)}</button></div>
+    <div class="tipos">${filaTipo('I04.EMP', 'Lo que paga la empresa', 0.5)}${filaTipo('I04.TRAB', 'Lo que paga el trabajador', 0.5)}${filaTipo('I04.AUT', 'Cuota de los autónomos', 0.5)}</div>
+    ${nota('Con las cotizaciones se pagan sobre todo las pensiones, el paro y las bajas.')}</section>
+  <section class="tarjeta aparece" style="--i:6"><h3>Otros impuestos e ingresos</h3><p class="etiqueta" style="margin:4px 0 6px">Toca uno para cambiar lo que se recauda</p>
+    ${otros.map(p => `<button class="subp" data-ir="#ficha/${p.id}"><span><h4>${esc(p.nombre)}</h4><span class="barra" style="height:7px"><i data-w="${p.imp / otros[0].imp * 100}" style="--c:${COL_ING[p.id.slice(0, 3)] || '#C5D0DD'}"></i></span></span><span class="der"><span class="num" data-sub="${p.id}">${millones(p.imp)}</span>${I('flecha', 18)}</span></button>`).join('')}
+  </section>
+</div>`;
+    },
+    montar(el) { barras(el); },
+    refrescar(el, e) {
+      fijar($('[data-k="ti"]', el), e.c.I, v => millones(v));
+      $$('[data-rec]', el).forEach(x => { const id = x.dataset.rec; x.textContent = millones(J.efReal(id)); });
+      $$('[data-recd]', el).forEach(x => { const id = x.dataset.recd, d = J.efReal(id) - D.P[id].imp; x.textContent = Math.abs(d) >= 0.05 ? `(${millones(d, true)})` : ''; x.style.color = d > 0 ? 'var(--turquesa-osc)' : 'var(--coral-osc)'; });
+      $$('[data-sub]', el).forEach(x => { x.textContent = millones(J.efReal(x.dataset.sub)); });
+      refrescarTipos(el);
+    }
+  };
+
+  // =====================================================================
+  //  PENSIONES
+  // =====================================================================
+  const PENSIONES = [
+    { id: 'F10.2.JUB', nombre: 'Jubilación', ico: 'pension' },
+    { id: 'F10.3.VIUD', nombre: 'Viudedad', ico: 'personas' },
+    { id: 'F10.1', d: 'F10.1.IP', nombre: 'Incapacidad permanente', ico: 'F07', nota: 'Se cambia con toda la partida de bajas e incapacidad, que también incluye las bajas por enfermedad.' },
+    { id: 'F10.3.ORF', nombre: 'Orfandad', ico: 'F10' },
+    { id: 'F10.3.FAM', nombre: 'A favor de familiares', ico: 'personas' },
+    { id: 'F10.2.NOCONT', nombre: 'No contributivas', ico: 'moneda', nota: 'Para quien no cotizó lo suficiente. Hay más no contributivas por invalidez dentro de las bajas.' },
+    { id: 'F10.2.CLPAS', nombre: 'Clases pasivas (funcionarios)', ico: 'cupula' }
+  ];
+  const IDS_PENS = PENSIONES.filter(p => !p.d).map(p => p.id).concat('F10.2.MIN');
+  const Pensiones = {
+    html() {
+      const dat = (id, t) => D.D.find(x => x.pid === id && x.tipo === t);
+      const num = PENSIONES.reduce((a, p) => a + ((dat(p.d || p.id, 'num_pensiones') || {}).imp || 0), 0);
+      const ipc = D.par.P_IPC_PENSIONES;
+      return `${hudHTML()}
+<div class="pens-heroe"><div class="contenedor">
+  <p class="etiqueta" style="color:var(--dorado)">La partida más grande del presupuesto</p>
+  <h1>Pensiones</h1>
+  <div class="pens-cifras"><div><b class="num">${fmt(num / 1e6, 2)} M</b><small>pensiones cada mes</small></div><div><b class="num" data-k="pg">–</b><small>gasto al año en estas pensiones</small></div><div><b class="num">${D.par.P_PAGAS} pagas</b><small>al año</small></div></div>
+</div></div>
+<div class="contenedor con-nav" style="margin-top:-28px;position:relative">
+  <section class="control aparece">
+    <div class="cab"><h2>Subir o bajar todas a la vez</h2></div>
+    <div class="pct-grande num" data-k="pctg">0 %</div><p class="pct-sub" data-k="pcts">El mismo % para todas las pensiones</p>
+    <div class="deslizador"><button class="paso" data-todas="-1" aria-label="Bajar todas un 1 %">−1 %</button>
+      <input type="range" min="-30" max="30" step="1" value="0" aria-label="Cambio de todas las pensiones" data-k="rango">
+      <button class="paso" data-todas="1" aria-label="Subir todas un 1 %">+1 %</button></div>
+    <div class="marcas" style="padding:0 68px"><span>−30 %</span><span>0</span><span>+30 %</span></div>
+    ${ipc ? `<div class="control-pie"><button class="btn btn-oro" data-todas="ipc">${I('subida', 18)} Subir con el IPC (+${fmt(ipc, 1)} %)</button><button class="btn btn-cristal" data-todas="0">${I('reiniciar', 18)} Como estaban</button></div>` : ''}
+    <div class="frase-1000" data-k="pfr">${I('pension', 20)}<span data-k="pfr-t">–</span></div>
+  </section>
+  <div class="titulo-sec"><div><h2>Cada tipo de pensión</h2><p>Número, pensión media al mes y gasto al año</p></div></div>
+  <div class="rejilla-fun">${PENSIONES.map((p, i) => {
+        const n = dat(p.d || p.id, 'num_pensiones'), m = dat(p.d || p.id, 'pension_media');
+        return `<section class="tarjeta pens aparece" style="--i:${i + 1}" data-pens="${p.id}" data-pm="${m ? m.imp : ''}">
+          <div class="pens-cab">${Iconos.ficha(p.ico === 'pension' || p.ico === 'personas' || p.ico === 'moneda' || p.ico === 'cupula' ? 'F10' : p.ico, 44)}<h3>${esc(p.nombre)}</h3><span class="chip" data-p="chip">0 %</span></div>
+          <div class="datos3">
+            <div class="dato"><b class="num">${n ? (n.imp >= 1e6 ? fmt(n.imp / 1e6, 2) + ' M' : fmt(n.imp, 0)) : '–'}</b><small>pensiones</small></div>
+            <div class="dato"><b class="num" data-p="m">${m ? fmt(m.imp, 0) + ' €' : '–'}</b><small>media al mes</small></div>
+            <div class="dato"><b class="num" data-p="g">–</b><small>${p.d ? 'gasto de toda la partida' : 'gasto al año'}</small></div>
+          </div>
+          <div class="pens-ctrl"><button class="paso-t" data-pp="${p.id}" data-d="-1" aria-label="Bajar un 1 %">−</button><span class="num" data-p="txt">Sin cambios</span><button class="paso-t" data-pp="${p.id}" data-d="1" aria-label="Subir un 1 %">+</button></div>
+          ${p.nota ? `<p class="nota">${I('info', 16)}<span>${esc(p.nota)}</span></p>` : ''}
+        </section>`;
+      }).join('')}</div>
+  <button class="tarjeta mas-pronto aparece" style="--i:9;margin-top:12px;width:100%;text-align:left" data-ir="#ficha/F10">${Iconos.ficha('F10', 44)}<span><b style="color:var(--tinta)">Resto de ayudas sociales</b><br>Paro, bajas por enfermedad, ayudas a familias y contra la pobreza.</span>${I('flecha', 20)}</button>
+</div>`;
+    },
+    montar(el) {
+      const r = $('[data-k="rango"]', el);
+      let arrastra = false;
+      const todas = (v, sinHist) => { IDS_PENS.forEach((id, i) => J.setPct(id, v, sinHist || i > 0)); cambio(); };
+      r.addEventListener('input', () => { todas(+r.value, arrastra); arrastra = true; });
+      r.addEventListener('change', () => { arrastra = false; });
+      el.addEventListener('click', ev => {
+        const t = ev.target.closest('[data-todas],[data-pp]'); if (!t) return;
+        if (t.dataset.pp) { const id = t.dataset.pp; J.setPct(id, Math.round(J.st.pct[id] || 0) + +t.dataset.d); cambio(); return; }
+        const v = t.dataset.todas;
+        const actual = J.st.pct['F10.2.JUB'] || 0;
+        todas(v === 'ipc' ? D.par.P_IPC_PENSIONES : v === '0' ? 0 : Math.round(actual) + +v);
+        if (v === 'ipc') aviso(`Todas las pensiones suben un ${fmt(D.par.P_IPC_PENSIONES, 1)} %, como el IPC`, 'subida');
+      });
+    },
+    refrescar(el, e) {
+      const q = k => $(`[data-k="${k}"]`, el);
+      const total = IDS_PENS.reduce((a, id) => a + J.efReal(id), 0), base = IDS_PENS.reduce((a, id) => a + D.P[id].imp, 0);
+      q('pg').textContent = millones(total);
+      const pcs = IDS_PENS.map(id => J.st.pct[id] || 0), igual = pcs.every(v => v === pcs[0]), pc = igual ? pcs[0] : null;
+      const r = q('rango'); r.value = pc ?? 0;
+      const pos = ((pc ?? 0) + 30) / 60 * 100;
+      r.style.setProperty('--pista', (pc ?? 0) > 0 ? `linear-gradient(90deg,rgba(255,255,255,.14) 50%,var(--naranja) 50%,var(--naranja) ${pos}%,rgba(255,255,255,.14) ${pos}%)` : (pc ?? 0) < 0 ? `linear-gradient(90deg,rgba(255,255,255,.14) ${pos}%,#7FE3CC ${pos}%,#7FE3CC 50%,rgba(255,255,255,.14) 50%)` : 'rgba(255,255,255,.14)');
+      const g = q('pctg');
+      g.textContent = pc == null ? 'Distintas' : pctTxt(pc);
+      g.className = 'pct-grande num ' + (pc > 0 ? 'sube' : pc < 0 ? 'baja' : '');
+      const dif = total - base;
+      q('pcts').textContent = Math.abs(dif) > 0.5 ? `Gasto en pensiones: ${millones(total)} (${millones(dif, true)} al año)` : 'El mismo % para todas las pensiones';
+      const mJ = D.D.find(x => x.pid === 'F10.2.JUB' && x.tipo === 'pension_media').imp, pj = J.st.pct['F10.2.JUB'] || 0;
+      q('pfr-t').textContent = pj ? `Una pensión media de jubilación (${fmt(mJ, 0)} €) cambiaría ${signo(mJ * pj / 100, x => fmt(x, 2))} € al mes, ${signo(mJ * pj / 100 * D.par.P_PAGAS, x => fmt(x, 0))} € al año.` : `La pensión media de jubilación es de ${fmt(mJ, 2)} € al mes, en ${D.par.P_PAGAS} pagas.`;
+      $$('[data-pens]', el).forEach(c => {
+        const id = c.dataset.pens, v = J.efReal(id), p = J.st.pct[id] || 0, m = +c.dataset.pm;
+        $('[data-p="g"]', c).textContent = millones(v);
+        const ch = $('[data-p="chip"]', c); ch.textContent = pctTxt(p); ch.className = 'chip ' + (p > 0 ? 'sube' : p < 0 ? 'baja' : '');
+        $('[data-p="m"]', c).textContent = m ? fmt(m * (1 + p / 100), 0) + ' €' : '–';
+        $('[data-p="txt"]', c).textContent = !p ? 'Sin cambios' : m ? `${signo(m * p / 100, x => fmt(x, 2))} € al mes por pensión` : `${millones(v - D.P[id].imp, true)} al año`;
+        c.classList.toggle('cambiada', !!p);
+      });
+    }
+  };
+
   // =====================================================================
   //  Navegación entre pantallas
   // =====================================================================
-  const RUTAS = { inicio: Inicio, avatar: Crear, panel: Panel, ficha: Ficha, resultados: Resultados };
-  const CON_NAV = { panel: 'gastos', ficha: 'gastos', resultados: 'resultados' };
+  const RUTAS = { inicio: Inicio, avatar: Crear, panel: Panel, ficha: Ficha, resultados: Resultados, ingresos: Ingresos, pensiones: Pensiones };
+  const CON_NAV = { panel: 'gastos', ficha: 'gastos', resultados: 'resultados', ingresos: 'ingresos', pensiones: 'gastos' };
   let actual = null;
   function pintar() {
     const [r0, p] = (location.hash.slice(1) || 'inicio').split('/');
@@ -670,7 +867,8 @@
     const nav = $('#nav');
     nav.classList.toggle('oculto', !CON_NAV[r]);
     $$('button', nav).forEach(b => { if (b.dataset.nav === CON_NAV[r]) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-    document.title = { inicio: 'Gobierno mi país', avatar: 'Crea tu personaje · Gobierno mi país', panel: 'Panel del Gobierno · Gobierno mi país', ficha: (D.P[Ficha.id] || {}).nombre + ' · Gobierno mi país', resultados: 'Resultados · Gobierno mi país' }[r];
+    document.title = { inicio: 'Gobierno mi país', avatar: 'Crea tu personaje · Gobierno mi país', panel: 'Panel del Gobierno · Gobierno mi país', ficha: (D.P[Ficha.id] || {}).nombre + ' · Gobierno mi país', resultados: 'Resultados · Gobierno mi país', ingresos: 'Ingresos · Gobierno mi país', pensiones: 'Pensiones · Gobierno mi país' }[r];
+    if (r === 'ficha' && J.esIngreso(Ficha.id)) $$('button', nav).forEach(b => { if (b.dataset.nav === 'ingresos') b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   }
   function refrescar() {
     if (!actual) return;
@@ -691,7 +889,8 @@
       if (n === 'inicio') location.hash = '#inicio';
       else if (n === 'gastos') location.hash = '#panel';
       else if (n === 'resultados') location.hash = '#resultados';
-      else aviso(n === 'ingresos' ? 'Ingresos e impuestos llegan en la fase 3.' : 'Los 15 retos llegan en la fase 3.', 'info');
+      else if (n === 'ingresos') location.hash = '#ingresos';
+      else aviso('Los 15 retos llegan muy pronto.', 'info');
       return;
     }
     const a = t.dataset.acc;

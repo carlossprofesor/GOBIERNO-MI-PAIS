@@ -212,7 +212,7 @@
     function marcar() { hist.push(foto()); if (hist.length > 200) hist.shift(); }
     function setPct(id, v, sinHist) {
       if (BLOQUEADAS[id]) return;
-      v = Math.max(-100, Math.min(100, Math.round(v)));
+      v = Math.max(-100, Math.min(100, Math.round(v * 10) / 10));
       if (!sinHist) marcar();
       if (v) st.pct[id] = v; else delete st.pct[id];
     }
