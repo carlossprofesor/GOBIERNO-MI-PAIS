@@ -224,8 +224,8 @@
     cerrarHoja();
     const v = document.createElement('div'); v.className = 'velo';
     const h = document.createElement('section'); h.className = 'hoja'; h.setAttribute('role', 'dialog'); h.setAttribute('aria-modal', 'true');
-    h.innerHTML = `<div class="asa"></div>${html}`;
-    if (!fija) v.addEventListener('click', cerrarHoja); else h.dataset.fija = '1';
+    h.innerHTML = `<div class="asa"></div>${fija ? '' : `<button class="btn-ico claro cerrar-hoja" data-acc="cerrar-hoja" aria-label="Cerrar">${I('cerrar', 20)}</button>`}${html}`;
+    if (!fija) { v.addEventListener('click', cerrarHoja); h.querySelector('.cerrar-hoja').addEventListener('click', cerrarHoja); } else h.dataset.fija = '1';
     document.body.append(v, h);
     if (alAbrir) alAbrir(h);
   }
@@ -396,6 +396,7 @@
       return `${hudHTML()}
 <div class="contenedor con-nav">
   <div class="saludo aparece"><div><p class="etiqueta">Presupuesto de ${D.anio}</p><h1>Hola, ${esc(p.nick)}</h1><p>Cada decisión cambia las cuentas al momento.</p></div><button class="btn btn-claro btn-tuto" data-acc="tutorial">${I('info', 18)} Tutorial</button></div>
+  ${guiaReto(null)}
   <section class="tarjeta balanza aparece" style="--i:1">
     <div class="cab"><div><h3>La balanza del dinero</h3><p class="etiqueta" style="margin-top:4px">Todas las administraciones públicas · ${D.anio}</p></div><span class="chip" data-k="cambios">Sin cambios</span></div>
     <div class="fila"><span><b>Lo que entra</b><small>Impuestos, cotizaciones y otros ingresos</small></span><span class="cifra num" data-k="vi">–</span><span class="barra"><i data-k="bi" style="--c:linear-gradient(90deg,#5BD4BA,var(--turquesa))"></i></span></div>
@@ -471,6 +472,7 @@
       const nombreG = g => g === 'todos' ? 'Toda la población' : (D.grupos.find(x => x.id === g) || { nombre: g }).nombre;
       return `${hudHTML()}
 <div class="heroe" style="--a:${a};--b:${b}">
+  <button class="btn-ico oscuro volver" data-ir="${P.padre && P.padre !== 'GASTO' && P.padre !== 'INGRESO' ? '#ficha/' + P.padre : ing ? '#ingresos' : '#panel'}" aria-label="Volver">${I('atras', 22)}</button>
   ${img ? `<img src="${img}" alt="">` : `<div class="patron"></div><div class="escena">${Ciudad.svg({ semilla: id.length * 7 + id.charCodeAt(0), ajuste: 'xMidYMax meet' })}</div><span class="marca-ilus">Ilustración provisional</span>`}
   <span class="tile-grande">${Iconos.ficha(id, 72)}</span>
 </div>
@@ -507,6 +509,7 @@
     ${nP && mP ? `<div class="frase-1000" style="background:rgba(57,134,246,.14);color:#CFE2FF">${I('pension', 20)}<span data-k="pens">–</span></div>` : ''}
     <div class="control-pie"><button class="btn btn-cristal" data-paso="0">${I('reiniciar', 18)} Dejar como estaba</button></div>`}
   </section>
+  ${guiaReto(id)}
 
   <div class="secciones" style="margin-top:12px">
     <section class="tarjeta bloque aparece" style="--i:2"><h3>${I('info', 22)} ¿Qué es?</h3><p>${esc(P.que)}</p>
@@ -842,6 +845,7 @@
       const ipc = D.par.P_IPC_PENSIONES;
       return `${hudHTML()}
 <div class="pens-heroe"><div class="contenedor">
+  <button class="btn-ico oscuro volver-pens" data-ir="#panel" aria-label="Volver al panel">${I('atras', 22)}</button>
   <p class="etiqueta" style="color:var(--dorado)">La partida más grande del presupuesto</p>
   <h1>Pensiones</h1>
   <div class="pens-cifras"><div><b class="num">${fmt(num / 1e6, 2)} M</b><small>pensiones cada mes</small></div><div><b class="num" data-k="pg">–</b><small>gasto al año en estas pensiones</small></div><div><b class="num">${D.par.P_PAGAS} pagas</b><small>al año</small></div></div>
@@ -919,6 +923,26 @@
   // =====================================================================
   //  RETOS
   // =====================================================================
+  // ---------- Guía del reto: qué partidas puedes cambiar y cuál toca ahora ----------
+  function partidasReto() {
+    if (!RETO) return [];
+    return RETO.rg.libres().filter(x => D.P[x]).map(x => ({ id: x, hecha: !!(J.st.pct[x] || J.st.pts[x] || J.tramosDe(x).some(t => J.st.pts[t.id])) }));
+  }
+  function guiaReto(actual, enHoja) {
+    const ps = partidasReto();
+    // Retos sin lista de partidas: en el panel se recuerda el objetivo y cómo terminar
+    if (!ps.length) return RETO && actual === null && !enHoja ? `<section class="tarjeta guia-reto aparece">
+      <div class="cab"><span class="chip oro">${I('retos', 14)} Reto ${RETO.r.orden} · ${esc(RETO.r.nombre)}</span></div>
+      <p class="explica" style="margin-bottom:12px">${esc(RETO.r.texto)}</p>
+      <div class="acciones"><button class="btn btn-claro" data-acc="reto-info">${I('info', 18)} Ver las estrellas</button><button class="btn btn-oro" data-acc="reto-fin">Terminar</button></div>
+    </section>` : '';
+    const n = ps.filter(p => p.hecha).length, sig = ps.find(p => !p.hecha && p.id !== actual);
+    return `<section class="tarjeta guia-reto aparece">
+      <div class="cab"><span class="chip oro">${I('retos', 14)} Reto ${RETO.r.orden}</span><b>Partidas del reto · ${n} de ${ps.length} cambiadas</b></div>
+      <div class="guia-lista">${ps.map(p => `<button class="guia-p ${p.hecha ? 'hecha' : ''} ${p.id === actual ? 'actual' : ''}" data-ir="#ficha/${p.id}">${p.hecha ? I('check', 14) : '<i></i>'}<span>${esc(D.P[p.id].nombre)}</span></button>`).join('')}</div>
+      ${sig ? `<button class="btn btn-azul btn-ancho" data-ir="#ficha/${sig.id}">Siguiente: ${esc(D.P[sig.id].nombre)} ${I('flecha', 18)}</button>` : `<button class="btn btn-oro btn-ancho" data-acc="reto-fin">${I('retos', 18)} Terminar y ver estrellas</button>`}
+    </section>`;
+  }
   function guardarReto() {
     if (!RETO) { LS.set('reto', null); return; }
     LS.set('reto', { id: RETO.r.id, vistas: [...RETO.vistas], acierto: RETO.acierto, libre: RETO.libre, receta: RETO.receta || null });
@@ -967,7 +991,7 @@
     return `<p class="etiqueta">Reto ${r.orden}${progreso[r.id] ? ' · mejor: ' + '★'.repeat(progreso[r.id]) : ''}</p><h2>${esc(r.nombre)}</h2>
       <p class="explica">${esc(r.texto)}</p>${cifra}
       <h3 class="sub-h">Estrellas</h3><div class="crits">${estrellasTxt(r, null)}</div>
-      ${lib.length ? `<h3 class="sub-h">Partidas que puedes tocar</h3><div class="quienes">${lib.map(x => `<span class="chip">${esc((D.P[x] || D.tramos.find(t => t.id === x) || { nombre: x }).nombre)}</span>`).join('')}</div>` : ''}
+      ${lib.length && !(RETO && RETO.r === r) ? `<h3 class="sub-h">Partidas que puedes tocar</h3><div class="quienes">${lib.map(x => `<span class="chip">${esc((D.P[x] || D.tramos.find(t => t.id === x) || { nombre: x }).nombre)}</span>`).join('')}</div>` : ''}
       ${r.cambios.length ? `<p class="nota">${I('info', 16)}<span>Al empezar, el reto ya aplica el cambio que pide; tú tienes que conseguir el resto.</span></p>` : ''}`;
   }
   function abrirReto(id) {
@@ -1014,7 +1038,7 @@
   function infoReto() {
     if (!RETO) return;
     const s = estrellasReto();
-    abrirHoja(fichaReto(RETO.r).replace(estrellasTxt(RETO.r, null), estrellasTxt(RETO.r, s)) + `<div class="acciones" style="margin-top:16px"><button class="btn btn-claro" data-r="salir">Abandonar el reto</button><button class="btn btn-oro" data-r="fin">Terminar y ver estrellas</button></div>`, h => {
+    abrirHoja(fichaReto(RETO.r).replace(estrellasTxt(RETO.r, null), estrellasTxt(RETO.r, s)) + guiaReto(null, true) + `<div class="acciones" style="margin-top:16px"><button class="btn btn-claro" data-r="salir">Abandonar el reto</button><button class="btn btn-oro" data-r="fin">Terminar y ver estrellas</button></div>`, h => {
       h.addEventListener('click', ev => {
         const b = ev.target.closest('[data-r]'); if (!b) return;
         if (b.dataset.r === 'fin') terminarReto();
@@ -1128,7 +1152,7 @@
         ${x.ids.length ? `<h3 class="sub-h">Partidas relacionadas</h3>${x.ids.map(id => `<button class="subp" data-ir="#ficha/${id}"><span><h4>${esc(D.P[id].nombre)}</h4></span><span class="der"><span class="num">${millones(D.P[id].imp)}</span>${I('flecha', 18)}</span></button>`).join('')}` : ''}
         <p class="fuente" style="margin-top:12px">${I('info', 16)}<span>Fuente: ${esc(m.fuente)}${m.enlace ? ` · <a href="${esc(m.enlace)}" target="_blank" rel="noopener">ver el documento oficial</a>` : ''}</span></p>
       </section>
-      <button class="btn btn-claro btn-ancho" style="margin-top:12px" data-ir="#mitos">${I('atras', 18)} Más mitos</button></div>`;
+      <div class="acciones" style="margin-top:12px"><button class="btn btn-claro" data-ir="#mitos">${I('atras', 18)} Todos los mitos</button>${(() => { const i = D.mitos.indexOf(m), sg = D.mitos[i + 1]; return sg ? `<button class="btn btn-azul" data-ir="#mito/${sg.id}">Siguiente mito ${I('flecha', 18)}</button>` : ''; })()}</div></div>`;
     }
   };
 
@@ -1470,6 +1494,9 @@
     const e = estado();
     refrescarHUD(actual.el, e);
     if (actual.S.refrescar) actual.S.refrescar(actual.el, e);
+    // La guía del reto marca al momento las partidas que ya has cambiado
+    const g = $('.guia-reto', actual.el);
+    if (g) { const t = document.createElement('div'); t.innerHTML = guiaReto(actual.r === 'ficha' ? Ficha.id : null); const n = t.firstElementChild; if (n) { n.classList.remove('aparece'); g.replaceWith(n); } else g.remove(); }
   }
   function cambio() { guardar(); refrescar(); quizasEvento(); }
 
