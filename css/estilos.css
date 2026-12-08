@@ -308,9 +308,10 @@ body{padding-top:var(--barra-proto)}
    4. FICHA DE UNA PARTIDA
    ===================================================================== */
 .ficha{background:var(--fondo)}
-.heroe{position:relative;height:clamp(200px,34vw,300px);overflow:hidden;border-radius:0 0 var(--r-xl) var(--r-xl);
+.heroe{position:relative;height:clamp(220px,56.25vw,460px);overflow:hidden;border-radius:0 0 var(--r-xl) var(--r-xl);
   background:radial-gradient(120% 100% at 80% 0%,color-mix(in srgb,var(--a) 70%,#fff),var(--a) 40%,var(--b) 100%)}
-.heroe img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.heroe img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 55%;animation:ciudad-entra .9s var(--curva) both}
+.heroe:has(img)::after{content:"";position:absolute;inset:auto 0 0 0;height:30%;background:linear-gradient(180deg,transparent,rgba(14,27,44,.35))}
 .heroe .patron{position:absolute;inset:0;opacity:.18;background-image:radial-gradient(rgba(255,255,255,.9) 1.4px,transparent 1.6px);background-size:22px 22px;mask:linear-gradient(200deg,#000,transparent 70%);-webkit-mask:linear-gradient(200deg,#000,transparent 70%)}
 .heroe .escena{position:absolute;right:-10px;bottom:-14px;width:min(70%,420px);opacity:.95}
 .heroe .escena svg{width:100%;height:auto;display:block}

@@ -28,7 +28,7 @@
   // Cuando una ilustración esté en assets/ilustraciones/, se añade su nombre a ILUS_LISTAS.
   const ILUS = { F10: 'cat-proteccion-social', 'F10.2': 'cat-pensiones', F07: 'cat-sanidad', F09: 'cat-educacion', F04: 'cat-economia', F01: 'cat-gobierno',
     INT: 'cat-deuda', F03: 'cat-seguridad', F08: 'cat-cultura', F05: 'cat-medio-ambiente', F02: 'cat-defensa', F06: 'cat-vivienda', I01: 'cat-impuestos', I02: 'cat-impuestos' };
-  const ILUS_LISTAS = new Set([]);
+  const ILUS_LISTAS = new Set(['cat-educacion']);
   function ilustracion(id) {
     let x = id;
     while (x && !ILUS[x]) x = D.P[x] && D.P[x].padre;
