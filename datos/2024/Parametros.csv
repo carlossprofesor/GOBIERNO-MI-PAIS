@@ -9,10 +9,10 @@ P_CREC_2027,Crecimiento del PIB nominal previsto para 2027,3.4,%,Cuentas,todos,P
 P_CREC_2028,Crecimiento del PIB nominal previsto para 2028,3.2,%,Cuentas,todos,Previsión oficial de cuánto crecerá el PIB en euros.
 P_CREC_2029,Crecimiento del PIB nominal previsto para 2029,3.2,%,Cuentas,todos,Se supone que crece como en 2028.
 P_C,Propensión marginal a consumir (c),0.864,de cada 1 €,Multiplicador,avanzado,"De cada euro más de renta disponible, cuánto se gasta. El resto se ahorra (s = 1 − c)."
-P_T,Tipo impositivo medio (t),0.421456,de cada 1 €,Multiplicador,avanzado,"De cada euro más de PIB, cuánto se llevan los impuestos y las cotizaciones."
+P_T,Tipo impositivo medio (t),0.421743,de cada 1 €,Multiplicador,avanzado,"De cada euro más de PIB, cuánto se llevan los impuestos y las cotizaciones."
 P_M,Propensión a importar (m),0.329,de cada 1 €,Multiplicador,avanzado,"De cada euro que se gasta, cuánto va a productos de otros países."
-P_K,Multiplicador del gasto público (k),1.206072,veces,Multiplicador,avanzado,Cuánto sube el PIB por cada euro más de gasto público.
-P_K_TR,Multiplicador de las transferencias y de los impuestos,1.042046,veces,Multiplicador,avanzado,"Cuánto sube el PIB por cada euro más de pensiones, paro o ayudas, o por cada euro menos de impuestos."
+P_K,Multiplicador del gasto público (k),1.205711,veces,Multiplicador,avanzado,Cuánto sube el PIB por cada euro más de gasto público.
+P_K_TR,Multiplicador de las transferencias y de los impuestos,1.041734,veces,Multiplicador,avanzado,"Cuánto sube el PIB por cada euro más de pensiones, paro o ayudas, o por cada euro menos de impuestos."
 P_EFECTO_A1,Efecto que queda el año 1,1,parte del efecto,Multiplicador,avanzado,El primer año el multiplicador actúa entero.
 P_EFECTO_A2,Efecto que queda el año 2,0.6,parte del efecto,Multiplicador,avanzado,El segundo año queda el 60 % del efecto.
 P_EFECTO_A3,Efecto que queda el año 3,0.3,parte del efecto,Multiplicador,avanzado,El tercer año queda el 30 %.
