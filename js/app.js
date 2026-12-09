@@ -804,6 +804,7 @@
       return `${hudHTML()}
 <div class="contenedor con-nav">
   <div class="saludo aparece"><div><p class="etiqueta">Ingresos de ${D.anio}</p><h1>¿De dónde sale el dinero?</h1><p>Sube o baja los impuestos y mira cuánto se recauda.</p></div></div>
+  ${guiaReto('ingresos')}
   <section class="tarjeta aparece" style="--i:1">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><h3>Lo que entra</h3><p class="etiqueta" style="margin-top:4px">Todas las administraciones</p></div><b class="num" style="font-size:var(--t-xl)" data-k="ti">–</b></div>
     <div class="apilada" style="height:30px">${R.map(id => `<i data-w="${D.P[id].imp / D.P.INGRESO.imp * 100}" style="background:${COL_ING[id]}"></i>`).join('')}</div>
@@ -945,21 +946,27 @@
   // ---------- Guía del reto: qué partidas puedes cambiar y cuál toca ahora ----------
   function partidasReto() {
     if (!RETO) return [];
-    return RETO.rg.libres().filter(x => D.P[x]).map(x => ({ id: x, hecha: !!(J.st.pct[x] || J.st.pts[x] || J.tramosDe(x).some(t => J.st.pts[t.id])) }));
+    // Partidas (llevan a su ficha) y tramos o tipos de impuestos (llevan a Ingresos)
+    return RETO.rg.libres().map(x => {
+      if (D.P[x]) return { id: x, nombre: D.P[x].nombre, ir: '#ficha/' + x, hecha: !!(J.st.pct[x] || J.st.pts[x] || J.tramosDe(x).some(t => J.st.pts[t.id])) };
+      const t = D.tramos.find(t => t.id === x);
+      return t ? { id: x, nombre: t.nombre, ir: '#ingresos', hecha: !!J.st.pts[x] } : null;
+    }).filter(Boolean);
   }
   function guiaReto(actual, enHoja) {
     const ps = partidasReto();
     // Retos sin lista de partidas: en el panel se recuerda el objetivo y cómo terminar
-    if (!ps.length) return RETO && actual === null && !enHoja ? `<section class="tarjeta guia-reto aparece">
+    if (!ps.length) return RETO && (actual === null || actual === 'ingresos') && !enHoja ? `<section class="tarjeta guia-reto aparece">
       <div class="cab"><span class="chip oro">${I('retos', 14)} Reto ${RETO.r.orden} · ${esc(RETO.r.nombre)}</span></div>
       <p class="explica" style="margin-bottom:12px">${esc(RETO.r.texto)}</p>
+      ${RETO.r.cambios.length ? `<p class="nota" style="margin:-4px 0 12px">${I('check', 16)}<span>El reto ya ha hecho este cambio por ti. Ahora te toca conseguir las estrellas.</span></p>` : ''}
       <div class="acciones"><button class="btn btn-claro" data-acc="reto-info">${I('info', 18)} Ver las estrellas</button><button class="btn btn-oro" data-acc="reto-fin">Terminar</button></div>
     </section>` : '';
     const n = ps.filter(p => p.hecha).length, sig = ps.find(p => !p.hecha && p.id !== actual);
     return `<section class="tarjeta guia-reto aparece">
-      <div class="cab"><span class="chip oro">${I('retos', 14)} Reto ${RETO.r.orden}</span><b>Partidas del reto · ${n} de ${ps.length} cambiadas</b></div>
-      <div class="guia-lista">${ps.map(p => `<button class="guia-p ${p.hecha ? 'hecha' : ''} ${p.id === actual ? 'actual' : ''}" data-ir="#ficha/${p.id}">${p.hecha ? I('check', 14) : '<i></i>'}<span>${esc(D.P[p.id].nombre)}</span></button>`).join('')}</div>
-      ${sig ? `<button class="btn btn-azul btn-ancho" data-ir="#ficha/${sig.id}">Siguiente: ${esc(D.P[sig.id].nombre)} ${I('flecha', 18)}</button>` : `<button class="btn btn-oro btn-ancho" data-acc="reto-fin">${I('retos', 18)} Terminar y ver estrellas</button>`}
+      <div class="cab"><span class="chip oro">${I('retos', 14)} Reto ${RETO.r.orden}</span><b>Lo que tienes que cambiar · ${n} de ${ps.length} ${n === 1 ? "hecho" : "hechos"}</b></div>
+      <div class="guia-lista">${ps.map(p => `<button class="guia-p ${p.hecha ? 'hecha' : ''} ${p.id === actual ? 'actual' : ''}" data-ir="${p.ir}"${p.ir === '#ingresos' ? ` data-ancla="${p.id}"` : ''}>${p.hecha ? I('check', 14) : '<i></i>'}<span>${esc(p.nombre)}</span></button>`).join('')}</div>
+      ${sig && !(sig.ir === '#ingresos' && actual === 'ingresos') ? `<button class="btn btn-azul btn-ancho" data-ir="${sig.ir}">Siguiente: ${esc(sig.nombre)} ${I('flecha', 18)}</button>` : sig ? `<p class="nota">${I('info', 16)}<span>Cambia estos tipos aquí abajo, con los botones + y −.</span></p>` : `<button class="btn btn-oro btn-ancho" data-acc="reto-fin">${I('retos', 18)} Terminar y ver estrellas</button>`}
     </section>`;
   }
   function guardarReto() {
@@ -1515,7 +1522,7 @@
     if (actual.S.refrescar) actual.S.refrescar(actual.el, e);
     // La guía del reto marca al momento las partidas que ya has cambiado
     const g = $('.guia-reto', actual.el);
-    if (g) { const t = document.createElement('div'); t.innerHTML = guiaReto(actual.r === 'ficha' ? Ficha.id : null); const n = t.firstElementChild; if (n) { n.classList.remove('aparece'); g.replaceWith(n); } else g.remove(); }
+    if (g) { const t = document.createElement('div'); t.innerHTML = guiaReto(actual.r === 'ficha' ? Ficha.id : actual.r === 'ingresos' ? 'ingresos' : null); const n = t.firstElementChild; if (n) { n.classList.remove('aparece'); g.replaceWith(n); } else g.remove(); }
   }
   function cambio() { guardar(); refrescar(); quizasEvento(); }
 
@@ -1523,7 +1530,13 @@
   document.addEventListener('click', ev => {
     const t = ev.target.closest('[data-ir],[data-acc],[data-metro],[data-nav]');
     if (!t) return;
-    if (t.dataset.ir) { cerrarHoja(); location.hash = t.dataset.ir; return; }
+    if (t.dataset.ir) {
+      cerrarHoja();
+      // «Ancla»: tras llegar, baja hasta esa fila (por ejemplo, un tramo del IRPF en Ingresos)
+      const ancla = t.dataset.ancla, bajar = () => { const f = ancla && $(`[data-tipo="${ancla}"]`); if (f) { f.scrollIntoView({ behavior: reducido() ? 'auto' : 'smooth', block: 'center' }); f.classList.add('resaltar'); setTimeout(() => f.classList.remove('resaltar'), 1600); } };
+      if (location.hash === t.dataset.ir) bajar(); else { location.hash = t.dataset.ir; if (ancla) setTimeout(bajar, 450); }
+      return;
+    }
     if (t.dataset.metro) { metroInfo(t.dataset.metro); return; }
     if (t.dataset.nav) {
       const n = t.dataset.nav;

@@ -779,3 +779,4 @@ h1,h2,h3{overflow-wrap:break-word;hyphens:auto}
 .quien-lista{display:flex;flex-direction:column;gap:6px;margin-top:14px}
 .quien-fila{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r-m);background:var(--fondo,#F4F6FA);font-weight:700}
 .destacada-otras{margin-top:10px;min-height:40px;font-size:var(--t-s);white-space:normal;text-align:left}
+.tipo.resaltar{box-shadow:0 0 0 3px var(--dorado);border-radius:var(--r-m);transition:box-shadow .3s}
