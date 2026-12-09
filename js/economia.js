@@ -34,7 +34,7 @@
     // Años: el efecto se va apagando (P_EFECTO_A1 … A5)
     const crec = ['P_CREC_2025', 'P_CREC_2026', 'P_CREC_2027', 'P_CREC_2028', 'P_CREC_2029'].map(k2 => p[k2] || 0);
     const queda = [1, 2, 3, 4, 5].map(a => p['P_EFECTO_A' + a] ?? 0);
-    const i = J.B.int / d.deuda0;
+    const i = c.int / d.deuda0;   // sube si un evento encarece la deuda
     const prim = (c.saldo + c.int) / d.pib;               // saldo primario de tu presupuesto, en % del PIB
     // Año del presupuesto: segunda vuelta en la recaudación (t · ΔPIB)
     const saldo1 = c.saldo + t * dPIB1;

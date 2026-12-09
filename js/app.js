@@ -152,7 +152,7 @@
   </div>
   <div class="metros">
     <button class="metro" data-metro="def" aria-label="Déficit: ver detalle"><div class="m-et"><span data-hud="def-et">Déficit</span><small data-hud="def-d"></small></div><div class="m-val num"><span data-hud="def">–</span></div><div class="barra"><i data-hud="def-b"></i><b style="left:${3 / 8 * 100}%"></b></div></button>
-    <button class="metro" data-metro="deuda" aria-label="Deuda: ver detalle"><div class="m-et"><span>Deuda ${+D.anio + 5}</span><small data-hud="deu-d"></small></div><div class="m-val num"><span data-hud="deu">–</span></div><div class="barra"><i data-hud="deu-b"></i><b style="left:${60 / 150 * 100}%"></b></div></button>
+    <button class="metro" data-metro="deuda" aria-label="Deuda: ver detalle"><div class="m-et"><span>Deuda en 5 años</span><small data-hud="deu-d"></small></div><div class="m-val num"><span data-hud="deu">–</span></div><div class="barra"><i data-hud="deu-b"></i><b style="left:${60 / 150 * 100}%"></b></div></button>
     <button class="metro" data-metro="apoyo" aria-label="Apoyo ciudadano: ver detalle"><div class="m-et"><span>Apoyo</span><small data-hud="apo-d"></small></div><div class="m-val num"><span data-hud="apo">–</span></div><div class="barra"><i data-hud="apo-b"></i><b style="left:50%"></b></div></button>
   </div>
   ${DIF !== 'basico' ? `<button class="eco-fila" data-acc="eco" aria-label="Efectos en la economía"><span>${I('subida', 15)} PIB <b class="num" data-hud="pib">–</b></span><span>${I('personas', 15)} Empleo <b class="num" data-hud="emp">–</b></span><span>${I('moneda', 15)} Precios <b class="num" data-hud="ipc">–</b></span></button>` : ''}
@@ -203,12 +203,12 @@
     let h = '';
     if (k === 'def') {
       h = `<h2>Déficit</h2><p class="explica">Es lo que falta para pagar todo lo que se gasta en un año: <b>gastos menos ingresos</b>, medido en % del PIB (todo lo que produce el país). Las reglas europeas piden no pasar del <b>3 %</b>. El hueco se cubre pidiendo prestado, y eso hace crecer la deuda.</p>
-      <div class="grid2"><div class="dato"><b>${pct1(BASE.c.def)}</b><small>Al empezar (real de ${D.anio})</small></div><div class="dato"><b>${pct1(e.c.def)}</b><small>Con tus decisiones</small></div>
+      <div class="grid2"><div class="dato"><b>${pct1(BASE.c.def)}</b><small>Al empezar (el real)</small></div><div class="dato"><b>${pct1(e.c.def)}</b><small>Con tus decisiones</small></div>
       <div class="dato"><b>${millones(-e.c.saldo)}</b><small>${e.c.saldo < 0 ? 'Lo que falta este año' : 'Lo que sobra este año'}</small></div><div class="dato"><b>3 %</b><small>Límite de la UE</small></div></div>`;
     } else if (k === 'deuda') {
       h = `<h2>Deuda pública</h2><p class="explica">Es todo lo que deben las administraciones por haber pedido prestado año tras año, en % del PIB. Si cada año hay déficit, la deuda sigue alta; con superávit, baja. La UE pide no pasar del <b>60 %</b>.</p>
-      <div class="grid2"><div class="dato"><b>${pct1(BASE.d5[0].pct)}</b><small>Deuda real en ${D.anio}</small></div><div class="dato"><b>${pct1(e.deuda)}</b><small>En ${+D.anio + 5} con tus decisiones</small></div>
-      <div class="dato"><b>${pct1(BASE.deuda)}</b><small>En ${+D.anio + 5} sin cambiar nada</small></div><div class="dato"><b>60 %</b><small>Límite de la UE</small></div></div>
+      <div class="grid2"><div class="dato"><b>${pct1(BASE.d5[0].pct)}</b><small>Deuda real al empezar</small></div><div class="dato"><b>${pct1(e.deuda)}</b><small>Dentro de 5 años con tus decisiones</small></div>
+      <div class="dato"><b>${pct1(BASE.deuda)}</b><small>Dentro de 5 años sin cambiar nada</small></div><div class="dato"><b>60 %</b><small>Límite de la UE</small></div></div>
       <p class="nota">${I('info', 16)}<span>Cálculo simplificado: tu déficit se repite 5 años, con el crecimiento del PIB previsto y el interés medio de la deuda.</span></p>`;
     } else {
       h = `<h2>Apoyo ciudadano</h2><p class="explica">Indica, más o menos, qué parte de la población está contenta con tus decisiones. Se calcula con 7 grupos de población según cuánto ganan o pierden con cada cambio. Si el déficit se dispara, también baja.</p>
@@ -246,7 +246,9 @@
         const mitos = D.mitos.filter(m => sinTildes(m.busquedas).split(';').some(x => x.trim() && (x.trim().includes(q) || q.includes(x.trim()))) || sinTildes(m.tema).includes(q)).slice(0, 3);
         const r = Object.values(D.P).filter(p => p.id !== 'GASTO' && p.id !== 'INGRESO').map(p => {
           const n = sinTildes(p.nombre), syn = sinTildes(p.sin);
-          const pts = n.startsWith(q) ? 3 : n.includes(q) ? 2 : syn.split(';').some(x => x.trim().startsWith(q)) ? 1.5 : syn.includes(q) ? 1 : 0;
+          // Se busca por el principio de las palabras («iva» no debe encontrar «pasivas»); por dentro solo con 5 letras o más
+          const pal = t => t.split(/[^a-z0-9ñ]+/).filter(Boolean), empieza = t => pal(t).some(w => w.startsWith(q));
+          const pts = n.startsWith(q) ? 3 : empieza(n) ? 2.5 : empieza(syn) ? 1.5 : q.length >= 5 && (n.includes(q) || syn.includes(q)) ? 0.5 : 0;
           return { p, pts };
         }).filter(x => x.pts).sort((a, b) => b.pts - a.pts || b.p.imp - a.p.imp).slice(0, 8);
         const htmlM = mitos.map(m => `<button class="resultado-b" data-ir="#mito/${m.id}"><span class="tile" style="width:40px;height:40px;--a:#FF8F87;--b:#D4524C">${I('lupa', 20, '#fff')}</span><span><b>Mito y realidad: ${esc(m.tema)}</b><small>${esc(m.lo_que_se_oye)}</small></span></button>`).join('');
@@ -271,7 +273,7 @@
   <div class="nube" style="top:14%;width:140px;animation-duration:70s"></div><div class="nube" style="top:26%;width:90px;animation-duration:52s;animation-delay:-30s"></div><div class="nube" style="top:8%;width:110px;animation-duration:85s;animation-delay:-60s"></div>
   <div class="inicio-ciudad"><picture><source media="(orientation: portrait)" srcset="assets/ilustraciones/ciudad-vertical-1080.webp"><img src="assets/ilustraciones/ciudad-horizontal-1280.webp" srcset="assets/ilustraciones/ciudad-horizontal-1280.webp 1280w, assets/ilustraciones/ciudad-horizontal-2048.webp 2048w" sizes="(min-width: 860px) 100vw, 180vh" alt="Una ciudad con el palacio del Gobierno en el centro, junto al mar" decoding="async"></picture></div>
   <header class="inicio-cab">
-    <div class="sello">${I('cupula', 30, '#F2C45B')}<span>Datos oficiales de ${D.anio}</span></div>
+    <div class="sello">${I('cupula', 30, '#F2C45B')}<span>Datos oficiales</span></div>
     <button class="btn-ico oscuro" data-acc="anim" aria-pressed="${!ajustes.anim}" title="Animaciones" aria-label="Activar o desactivar las animaciones">${I(ajustes.anim ? 'rayo' : 'ojo', 20)}</button>
   </header>
   <div class="inicio-titulo">
@@ -395,10 +397,10 @@
       const f10 = D.P.F10, sh = J.de1000(f10.imp).v / 1000;
       return `${hudHTML()}
 <div class="contenedor con-nav">
-  <div class="saludo aparece"><div><p class="etiqueta">Presupuesto de ${D.anio}</p><h1>Hola, ${esc(p.nick)}</h1><p>Cada decisión cambia las cuentas al momento.</p></div><button class="btn btn-claro btn-tuto" data-acc="tutorial">${I('info', 18)} Tutorial</button></div>
+  <div class="saludo aparece"><div><p class="etiqueta">Presupuesto real de España</p><h1>Hola, ${esc(p.nick)}</h1><p>Cada decisión cambia las cuentas al momento.</p></div><button class="btn btn-claro btn-tuto" data-acc="tutorial">${I('info', 18)} Tutorial</button></div>
   ${guiaReto(null)}
   <section class="tarjeta balanza aparece" style="--i:1">
-    <div class="cab"><div><h3>La balanza del dinero</h3><p class="etiqueta" style="margin-top:4px">Todas las administraciones públicas · ${D.anio}</p></div><span class="chip" data-k="cambios">Sin cambios</span></div>
+    <div class="cab"><div><h3>La balanza del dinero</h3><p class="etiqueta" style="margin-top:4px">Todas las administraciones públicas</p></div><span class="chip" data-k="cambios">Sin cambios</span></div>
     <div class="fila"><span><b>Lo que entra</b><small>Impuestos, cotizaciones y otros ingresos</small></span><span class="cifra num" data-k="vi">–</span><span class="barra"><i data-k="bi" style="--c:linear-gradient(90deg,#5BD4BA,var(--turquesa))"></i></span></div>
     <div class="fila"><span><b>Lo que sale</b><small>Todo el gasto público</small></span><span class="cifra num" data-k="vg">–</span><span class="barra"><i data-k="bg" style="--c:linear-gradient(90deg,#FFC27D,var(--naranja))"></i></span></div>
     <div class="hueco" data-k="hueco">${I('alerta', 22)}<span data-k="hueco-t">–</span><span class="grande num" data-k="vs">–</span></div>
@@ -410,10 +412,10 @@
       <h3>${esc(f10.nombre)}</h3>
       <div class="gran num" data-k="imp">${millones(f10.imp)}</div>
       <p class="sub">${fmt(nPens / 1e6, 1)} millones de pensiones al mes, más el paro, las bajas y las ayudas a familias</p>
-      <div class="de1000">${I('flecha', 18)} Ver y cambiar las pensiones</div>
-      <button class="btn btn-cristal destacada-otras" data-ir="#ficha/F10">Paro, bajas, familias y otras ayudas ${I('flecha', 16)}</button></div>
+      <div class="de1000">${I('flecha', 18)} Ver y cambiar las pensiones</div></div>
     <div class="moneda-1000"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(20,38,61,.2)" stroke-width="14"/><circle cx="60" cy="60" r="50" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-dasharray="${(2 * Math.PI * 50 * sh).toFixed(1)} 400" data-k="anillo"/></svg>
       <div class="centro"><span><b class="num" data-k="mil1">${fmt(sh * 1000, 0)} €</b><small>DE CADA 1.000 €</small></span></div></div>
+    <button class="btn btn-cristal destacada-otras" data-ir="#ficha/F10">Paro, bajas, familias y otras ayudas ${I('flecha', 16)}</button>
   </section>
   <div class="rejilla-fun" style="margin-top:12px">${F.filter(id => id !== 'F10').map(fun).join('')}</div>
   <button class="tarjeta mas-pronto aparece" style="--i:14;margin-top:12px;width:100%;text-align:left" data-ir="#ingresos">${Iconos.ficha('I01', 44)}<span><b style="color:var(--tinta)">¿Y de dónde sale el dinero?</b><br>Mira y cambia los impuestos: IRPF, IVA, sociedades y cotizaciones.</span>${I('flecha', 20)}</button>
@@ -642,8 +644,18 @@
         ['Apoyo ciudadano de 50 o más', e.ap.total >= 50 - 1e-9]
       ];
       const n = cambios ? crit.filter(c => c[1]).length : 0;
-      const tit = !cambios ? 'Todavía no has gobernado' : ['Las cuentas no cuadran', 'Presupuesto aprobado', 'Buen presupuesto', '¡Presupuesto de matrícula!'][n];
-      const lema = !cambios ? 'Este es el presupuesto real. Cambia algo y vuelve a ver cómo te va.' : ['El déficit ha subido y la gente no está contenta. Prueba otra combinación.', 'Has evitado que suba el déficit. ¿Puedes bajarlo del 3 %?', 'Cumples la regla europea del déficit. Falta convencer a más gente.', 'Cuentas en regla y la mayoría te apoya. ¡Así se gobierna!'][n];
+      // El título y la frase dependen de QUÉ objetivos se cumplen, no solo de cuántos
+      const [okD, okR, okA] = crit.map(c => c[1]);
+      const tit = !cambios ? 'Todavía no has gobernado' : ['Las cuentas no cuadran', 'Presupuesto mejorable', 'Buen presupuesto', '¡Presupuesto de matrícula!'][n];
+      const lema = !cambios ? 'Este es el presupuesto real. Cambia algo y vuelve a ver cómo te va.'
+        : n === 3 ? 'Cuentas en regla y la gente contenta. ¡Así se gobierna!'
+        : n === 0 ? 'El déficit ha subido y la gente no está contenta. Prueba otra combinación.'
+        : okD && okR ? 'Cumples la regla europea del déficit. Falta convencer a más gente.'
+        : okD && okA ? 'Has evitado que suba el déficit y la gente está contenta. ¿Puedes bajarlo del 3 %?'
+        : okR && okA ? 'Cumples la regla europea y la gente está contenta, aunque el déficit ha subido un poco.'
+        : okD ? 'Has evitado que suba el déficit, pero la gente no está contenta. ¿Puedes conseguir más apoyo?'
+        : okA ? 'La gente está contenta, pero el déficit ha subido. ¿Puedes pagarlo sin perder apoyo?'
+        : 'Cumples la regla europea, pero el déficit ha subido y la gente no está contenta.';
       const expr = !cambios ? 'normal' : n >= 2 ? 'contento' : n === 1 ? 'normal' : 'preocupado';
       let conf = '';
       if (n === 3 && !reducido()) for (let i = 0; i < 40; i++) conf += `<i style="left:${(i * 47) % 100}%;background:${['#F2C45B', '#20B99A', '#3986F6', '#EF716B', '#F49B48'][i % 5]};--d:${(i % 10) * .12 + .6}s"></i>`;
@@ -673,7 +685,7 @@
       <div class="dato"><b class="num">${(e.eco.empleos >= 0 ? '+' : '−') + fmt(Math.abs(e.eco.empleos), 0)}</b><small>empleos</small></div>
       <div class="dato"><b class="num">${(e.eco.ipc >= 0 ? '+' : '−') + fmt(Math.abs(e.eco.ipc), 1)}</b><small>puntos de IPC</small></div></div>
     <button class="btn btn-claro btn-ancho" style="margin-top:12px" data-acc="eco">${I('info', 18)} ¿Cómo se calcula?</button></section>` : ''}
-  ${EVENTO && EVENTO.opcion ? (() => { const ev = evDato(EVENTO.id); return `<section class="tarjeta aparece" style="--i:4;margin-top:12px"><h3>Evento del año</h3><p class="etiqueta" style="margin:4px 0 10px">Gravedad ${EVENTO.grav} · ${millones(EVENTO.impacto)}</p>
+  ${EVENTO && EVENTO.opcion ? (() => { const ev = evDato(EVENTO.id); return `<section class="tarjeta aparece" style="--i:4;margin-top:12px"><h3>Evento del año</h3><p class="etiqueta" style="margin:4px 0 10px">Gravedad ${(GRAV_TXT[EVENTO.grav] || EVENTO.grav)} · ${millones(EVENTO.impacto)}</p>
     <p style="font-weight:800">${esc(ev.titular_en_el_juego)}</p><p class="nota">${I('check', 16)}<span>Tu respuesta: ${esc(ev['opcion_' + EVENTO.opcion])}</span></p>
     <button class="btn btn-claro btn-ancho" style="margin-top:10px" data-acc="evento-ver">Esto pasó de verdad</button></section>`; })() : ''}
   <section class="tarjeta aparece" style="--i:4;margin-top:12px"><h3>¿Quién gana y quién pierde?</h3><p class="etiqueta" style="margin:4px 0 6px">Cambio de dinero por persona y apoyo de cada grupo</p>
@@ -703,7 +715,7 @@
       const ms = Math.max(Math.abs(e.c.saldo), Math.abs(BASE.c.saldo), 1);
       return par('Ingresos', BASE.c.I, e.c.I, v => millones(v), m, false) + par('Gastos', BASE.c.G, e.c.G, v => millones(v), m, true) +
         par(e.c.saldo < 0 ? 'Déficit' : 'Superávit', BASE.c.saldo, e.c.saldo, v => millones(v, true), ms, false) +
-        par(e.c.def < 0 ? 'Déficit o superávit (% PIB)' : 'Déficit (% PIB)', BASE.c.def, e.c.def, v => v < 0 ? 'superávit ' + pct1(-v) : pct1(v), 8, true) + par(`Deuda ${+D.anio + 5}`, BASE.deuda, e.deuda, pct1, 150, true) +
+        par(e.c.def < 0 ? 'Déficit o superávit (% PIB)' : 'Déficit (% PIB)', BASE.c.def, e.c.def, v => v < 0 ? 'superávit ' + pct1(-v) : pct1(v), 8, true) + par('Deuda en 5 años', BASE.deuda, e.deuda, pct1, 150, true) +
         par('Apoyo', BASE.ap.total, e.ap.total, v => fmt(v, 1), 100, false);
     },
     grafico(e) {
@@ -716,7 +728,7 @@
       let ejes = '';
       const paso = Math.max(1, Math.round((hi - lo) / 4));
       for (let v = Math.ceil(lo / paso) * paso; v <= hi; v += paso) ejes += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#E2E8F0"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="14" font-weight="700" fill="#8494A8">${v} %</text>`;
-      a.forEach((p, i) => { ejes += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" font-size="14" font-weight="700" fill="#8494A8">${p.anio}</text>`; });
+      a.forEach((p, i) => { ejes += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" font-size="14" font-weight="700" fill="#8494A8">${i === 0 ? 'Hoy' : '+' + i}</text>`; });
       const ult = b[b.length - 1];
       return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución de la deuda en 5 años">${ejes}
         <path class="linea" d="${path(a)}" stroke="#B9C5D3" style="--l:${len(a)}"/>
@@ -803,7 +815,7 @@
         .sort((a, b) => b.imp - a.imp);
       return `${hudHTML()}
 <div class="contenedor con-nav">
-  <div class="saludo aparece"><div><p class="etiqueta">Ingresos de ${D.anio}</p><h1>¿De dónde sale el dinero?</h1><p>Sube o baja los impuestos y mira cuánto se recauda.</p></div></div>
+  <div class="saludo aparece"><div><p class="etiqueta">Ingresos</p><h1>¿De dónde sale el dinero?</h1><p>Sube o baja los impuestos y mira cuánto se recauda.</p></div></div>
   ${guiaReto('ingresos')}
   <section class="tarjeta aparece" style="--i:1">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><h3>Lo que entra</h3><p class="etiqueta" style="margin-top:4px">Todas las administraciones</p></div><b class="num" style="font-size:var(--t-xl)" data-k="ti">–</b></div>
@@ -1228,11 +1240,13 @@
   async function datosInforme(nombres, justificacion) {
     const e = estado();
     const signoTxt = (v, f) => (v > 0 ? '+' : v < 0 ? '-' : '') + f(Math.abs(v));
-    const fila = (nombre, a, b, f, malSiSube) => ({ nombre, antes: f(a), ahora: f(b), dif: Math.abs(b - a) < 1e-6 ? '=' : signoTxt(b - a, f), bien: Math.abs(b - a) < 1e-6 ? null : (b > a) !== malSiSube });
+    // fd: cómo se escribe la diferencia (en los % del PIB, la diferencia va en «puntos»)
+    const fila = (nombre, a, b, f, malSiSube, fd) => ({ nombre, antes: f(a), ahora: f(b), dif: Math.abs(b - a) < 1e-6 ? '=' : signoTxt(b - a, fd || f), bien: Math.abs(b - a) < 1e-6 ? null : (b > a) !== malSiSube });
+    const puntos = v => fmt(v, 1) + (Math.abs(v) >= 0.95 && Math.abs(v) < 1.05 ? ' punto' : ' puntos');
     const resumen = [
       fila('Ingresos', BASE.c.I, e.c.I, v => millones(v), false), fila('Gastos', BASE.c.G, e.c.G, v => millones(v), true),
-      fila('Saldo (ingresos - gastos)', BASE.c.saldo, e.c.saldo, v => millones(v), false), fila('Déficit (% del PIB)', BASE.c.def, e.c.def, pct1, true),
-      fila(`Deuda en ${+D.anio + 5} (% del PIB)`, BASE.deuda, e.deuda, pct1, true), fila('Apoyo ciudadano', BASE.ap.total, e.ap.total, v => fmt(v, 1), false)
+      fila('Saldo (ingresos - gastos)', BASE.c.saldo, e.c.saldo, v => millones(v), false), fila('Déficit (% del PIB)', BASE.c.def, e.c.def, v => v < 0 ? 'superávit ' + pct1(-v) : pct1(v), true, puntos),
+      fila('Deuda dentro de 5 años (% del PIB)', BASE.deuda, e.deuda, pct1, true, puntos), fila('Apoyo ciudadano', BASE.ap.total, e.ap.total, v => fmt(v, 1), false)
     ];
     const cambios = Object.keys(J.st.pct).map(id => ({ nombre: D.P[id] ? D.P[id].nombre : id, antes: millones(D.P[id].imp), cambio: pctTxt(J.st.pct[id]), ahora: millones(J.efReal(id)), dif: millones(J.efReal(id) - D.P[id].imp, true) }));
     const impuestos = Object.keys(J.st.pts).map(tid => {
@@ -1254,7 +1268,7 @@
       nick: yo().nick, nombres, fecha: hoy.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }), anio: D.anio,
       modo: RETO ? `Reto ${reto.nombre}` : 'Modo libre', dificultad: 'Dificultad: ' + NOMBRE_DIF[DIF] + (DIF === 'basico' ? ' (déficit, deuda y apoyo ciudadano)' : ' (con efectos estimados en PIB, empleo y precios)'), reto,
       eco: e.eco ? { pib: (e.eco.dPIBpct >= 0 ? '+' : '-') + fmt(Math.abs(e.eco.dPIBpct), 2) + ' %', rango: e.eco.rangoPct.map(v => fmt(v, 2) + ' %').join(' a '), empleos: (e.eco.empleos >= 0 ? '+' : '-') + fmt(Math.abs(e.eco.empleos), 0), ipc: (e.eco.ipc >= 0 ? '+' : '-') + fmt(Math.abs(e.eco.ipc), 1) + ' puntos' } : null,
-      evento: EVENTO && EVENTO.opcion ? (() => { const ev = evDato(EVENTO.id); return { titular: ev.titular_en_el_juego, gravedad: EVENTO.grav, impacto: millones(EVENTO.impacto), respuesta: ev['opcion_' + EVENTO.opcion], real: `Esto pasó de verdad (${ev.cuando}): ${ev.que_paso} ${ev.que_hizo_el_gobierno}`, fuente: ev.fuente }; })() : null,
+      evento: EVENTO && EVENTO.opcion ? (() => { const ev = evDato(EVENTO.id); return { titular: ev.titular_en_el_juego, gravedad: GRAV_TXT[EVENTO.grav] || EVENTO.grav, impacto: millones(EVENTO.impacto), respuesta: ev['opcion_' + EVENTO.opcion], real: `Esto pasó de verdad (${ev.cuando}): ${ev.que_paso} ${ev.que_hizo_el_gobierno}`, fuente: ev.fuente }; })() : null,
       resumen, cambios, impuestos, pensiones, grupos, medallas: MEDALLAS.filter(m => m.ok(e)).map(m => m.nombre), justificacion, fuentes, avatar
     };
   }
@@ -1290,11 +1304,14 @@
   //  Tutorial (el personaje hace de guía)
   // =====================================================================
   const PASOS_TUTO = [
-    { sel: null, t: n => `¡Hola, ${n}! Desde hoy llevas el Ministerio de Hacienda. Tienes el presupuesto real de España de ${D.anio}. Te enseño lo básico en un minuto.` },
+    { sel: null, t: n => `¡Hola, ${n}! Desde hoy llevas el Ministerio de Hacienda. Tienes el presupuesto real de España. Te enseño lo básico en un minuto.` },
     { sel: '.balanza', t: () => 'Lo que entra son los ingresos: impuestos y cotizaciones. Lo que sale son los gastos. Si sale más de lo que entra, hay un hueco: el déficit.' },
     { sel: '[data-metro="def"]', t: () => 'El déficit es lo que falta cada año, comparado con todo lo que produce el país (el PIB). La UE pide no pasar del 3 %.' },
     { sel: '[data-metro="deuda"]', t: () => 'La deuda es todo lo que se debe. Si cada año hay déficit, la deuda sigue alta y hay que pagar más intereses.' },
     { sel: '[data-metro="apoyo"]', t: () => 'El apoyo ciudadano dice, más o menos, cuánta gente está contenta con tus decisiones. ¡Cuidado con enfadar a todo el mundo!' },
+    { sel: '[data-acc="buscar"]', t: () => '¿Buscas algo concreto? Toca la lupa y escribe lo que quieras: «colegios», «paro», «IVA», «Casa Real»… Te lleva directo a esa partida.' },
+    { sel: '[data-acc="deshacer"]', t: () => 'Si te equivocas, esta flecha deshace el último cambio. El botón de al lado vuelve al presupuesto real (y también se puede deshacer).' },
+    { sel: null, t: () => 'Tu partida se guarda sola en este dispositivo: si cierras y vuelves, sigue donde la dejaste. Para seguirla en otro ordenador o entregarla, en Resultados tienes «Guardar copia de la partida», «Cargar una copia» y el informe en PDF.' },
     { sel: '.destacada', t: () => 'Toca cualquier partida para verla y cambiarla con los botones o la barra. Abajo tienes los ingresos, los retos y tus resultados. ¡A gobernar!' }
   ];
   function tutorial(i) {
@@ -1332,6 +1349,7 @@
   const IMG_EVENTO = { E01: 'evento-ucrania', E02: 'evento-crisis-petroleo', E03: 'evento-aranceles', E04: 'evento-bce', E05: 'evento-crisis-financiera', E06: 'evento-covid',
     E07: 'evento-dana', E08: 'evento-volcan', E09: 'evento-cayucos', E10: 'evento-fondos-europeos', E11: 'evento-recaudacion', E12: 'evento-chips', E13: 'evento-cliente' };
   const GRAV = { leve: 'impacto_leve_pct_pib', medio: 'impacto_medio_pct_pib', fuerte: 'impacto_fuerte_pct_pib' };
+  const GRAV_TXT = { leve: 'leve', medio: 'media', fuerte: 'fuerte' };
   const numES = x => Number(String(x).replace(',', '.'));
   const evDato = id => D.eventos.find(x => x.id === id);
   // Lee un efecto escrito con las palabras de la leyenda de la pestaña Eventos
@@ -1395,17 +1413,18 @@
     const ev = evDato(EVENTO.id);
     const ops = [1, 2, 3].filter(n => ev['opcion_' + n]);
     abrirHoja(`<div class="noticia">
-      <p class="etiqueta noticia-sup">${I('alerta', 14)} Última hora · ${+D.anio + 1}</p>
+      <p class="etiqueta noticia-sup">${I('alerta', 14)} Última hora</p>
       <div class="noticia-img">${imagenEvento(ev)}</div>
       <h2>${esc(ev.titular_en_el_juego)}</h2>
-      <div class="quienes"><span class="chip ${ev.mejora_o_empeora === 'Mejora' ? 'baja' : 'alerta'}">Gravedad: ${EVENTO.grav}</span><span class="chip">Impacto: ${fmt(EVENTO.pct, 2)} % del PIB (${millones(EVENTO.impacto)})</span><span class="chip">${esc(ev.efecto)}</span></div>
+      <div class="quienes"><span class="chip ${ev.mejora_o_empeora === 'Mejora' ? 'baja' : 'alerta'}">Gravedad: ${GRAV_TXT[EVENTO.grav] || EVENTO.grav}</span><span class="chip">Impacto: ${fmt(EVENTO.pct, 2)} % del PIB (${millones(EVENTO.impacto)})</span><span class="chip">${esc(ev.efecto)}</span></div>
       <h3 class="sub-h">¿Qué haces?</h3>
       <div class="opciones">${ops.map(n => `<button class="btn btn-claro btn-ancho op-ev" data-opev="${n}">${esc(ev['opcion_' + n])}</button>`).join('')}</div>
     </div>`, h => {
       h.addEventListener('click', ev2 => {
         const b = ev2.target.closest('[data-opev]'); if (!b) return;
         EVENTO.opcion = +b.dataset.opev; LS.set('evento', EVENTO);
-        aplicarEvento(); cambio();
+        // Se vuelve a pintar la pantalla para que aparezca arriba la tarea del evento
+        aplicarEvento(); guardar(); pintar();
         verdad();
       });
     }, true);
@@ -1469,7 +1488,7 @@
       Por cada 1 % que sube el PIB, el empleo sube un ${fmt(p.P_OKUN, 1)} %. Las subidas de IVA y especiales pasan a los precios, y si sube mucho un impuesto, su base baja un poco.</p>
       <p class="explica" style="margin-top:8px">Con los impuestos de los que más tienen (tramo más alto del IRPF, IRPF del ahorro, sociedades y patrimonio), una parte se escapa desde el primer punto: se declara menos, se lleva a otros países o se busca la forma de pagar menos. Por eso recaudan algo menos de lo que parece.</p>
       <h3 class="sub-h">Año a año</h3>
-      <div class="anios">${x.anios.map(a => `<div><small>${a.anio}</small><b class="num">${s2(a.dPIBpct)} %</b><small>déficit ${fmt(a.def, 1)} %</small></div>`).join('')}</div>`);
+      <div class="anios">${x.anios.map((a, i) => `<div><small>Año ${i + 1}</small><b class="num">${s2(a.dPIBpct)} %</b><small>déficit ${fmt(a.def, 1)} %</small></div>`).join('')}</div>`);
   }
 
   // =====================================================================

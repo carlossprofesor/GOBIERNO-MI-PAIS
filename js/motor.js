@@ -161,7 +161,8 @@
     function deuda5(c) {
       c = c || cuentas();
       const g = ['P_CREC_2025', 'P_CREC_2026', 'P_CREC_2027', 'P_CREC_2028', 'P_CREC_2029'].map(k => d.par[k] || 0);
-      const i = B.int / d.deuda0;
+      // Interés medio: el de tus cuentas (sube si un evento encarece la deuda, como cuando el BCE sube los tipos)
+      const i = c.int / d.deuda0;
       const prim = (c.saldo + c.int) / d.pib;
       let D = d.deuda0, pib = d.pib;
       const out = [{ anio: +d.anio, pct: D / pib * 100, deuda: D }];

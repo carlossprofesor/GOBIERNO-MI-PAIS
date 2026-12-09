@@ -42,7 +42,7 @@
     const texto = (t, xx, yy, o) => doc.text(limpio(t), xx, yy, o);
     const pie = () => {
       doc.setFontSize(7.5); color(C.gris);
-      texto(`Gobierno mi país · Simulación educativa con datos oficiales de ${x.anio}. El apoyo ciudadano es una estimación, no una encuesta.`, M, 289);
+      texto(`Gobierno mi país · Simulación educativa con datos oficiales. El apoyo ciudadano es una estimación, no una encuesta.`, M, 289);
       texto(`Página ${pag}`, W - M, 289, { align: 'right' });
     };
     const salto = (alto) => { if (y + alto > 280) { pie(); doc.addPage(); pag++; y = 18; } };
@@ -97,7 +97,7 @@
     doc.setFont('helvetica', 'normal'); doc.setFontSize(10); color([201, 214, 230]);
     const nombres = doc.splitTextToSize(limpio(x.nombres.length ? x.nombres.join(', ') : 'Sin nombre'), W - tx - M);
     doc.text(nombres.slice(0, 2), tx, 34);
-    texto(`${x.fecha} · Datos de ${x.anio} · ${x.modo}`, tx, 46);
+    texto(`${x.fecha} · Datos oficiales · ${x.modo}`, tx, 46);
     doc.setFontSize(8.5); color([255, 255, 255]);
     texto(x.dificultad, M, 55.5);
     y = 70;
