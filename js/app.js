@@ -1436,7 +1436,7 @@
       <h2>${esc(ev.nombre)}</h2>
       <p class="explica">${esc(ev.que_paso)}</p>
       <div class="aprendido"><h3>${I('cupula', 20)} Qué hizo el Gobierno</h3><p>${esc(ev.que_hizo_el_gobierno)}</p>
-        ${ev.coste_oficial_millones ? `<p style="margin-top:8px"><b>Coste:</b> ${millones(numES(ev.coste_oficial_millones))}</p>` : ''}</div>
+        ${ev.coste_oficial_millones ? `<p style="margin-top:8px"><b>${ev.mejora_o_empeora === 'Mejora' ? 'Lo que entró' : 'Coste'}:</b> ${millones(numES(ev.coste_oficial_millones))}</p>` : ''}</div>
       <p class="nota">${I(EVENTO.opcion === real ? 'estrella' : 'info', 16)}<span>${EVENTO.opcion === real ? 'Tu respuesta se parece a lo que hizo el Gobierno.' : `Lo que hizo el Gobierno se parece más a: «${esc(ev['opcion_' + real])}».`} ${esc(ev.nota_opciones)}</span></p>
       ${tareaEvento() ? `<p class="nota">${I('alerta', 16)}<span>Tienes una tarea: ${esc(textoTarea())}. La verás arriba, debajo de los indicadores.</span></p>` : ''}
       <p class="fuente" style="margin-top:12px">${I('info', 16)}<span>Fuente: ${esc(ev.fuente)}${ev.enlace ? ` · <a href="${esc(ev.enlace)}" target="_blank" rel="noopener">ver el documento oficial</a>` : ''}</span></p>
