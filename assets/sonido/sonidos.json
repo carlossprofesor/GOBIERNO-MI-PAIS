@@ -1,4 +1,10 @@
 {
- "musica": [],
+ "musica": [
+  "evento",
+  "gobierno",
+  "inicio",
+  "resultados",
+  "reto"
+ ],
  "voz": []
 }
