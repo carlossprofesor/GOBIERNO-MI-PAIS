@@ -847,3 +847,29 @@ h1,h2,h3{overflow-wrap:break-word;hyphens:auto}
 .azar-pj{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:var(--r-full);font-size:var(--t-s);font-weight:800;color:var(--electrico);background:#EAF2FE;box-shadow:inset 0 0 0 1.5px #CFE0FB}
 .azar-pj:active{transform:scale(.97)}
 .tuto-pie .tuto-atras{padding:0;width:40px;justify-content:center}
+
+/* Resumen: filas de la balanza que se tocan */
+.balanza .fila-ir{width:100%;text-align:left;border-radius:var(--r-m);padding:10px 12px;margin:0 -12px;width:calc(100% + 24px);transition:background .15s}
+.balanza .fila-ir:hover{background:#F3F7FC}
+.balanza .fila-ir:active{transform:scale(.99);background:#EAF2FE}
+.balanza .ir-txt{grid-column:1/-1;display:inline-flex;align-items:center;gap:4px;justify-self:end;font-size:var(--t-xs);font-weight:800;color:var(--electrico)}
+.total-sec{margin:-8px 0 14px;color:var(--tinta-2);font-weight:700;font-size:var(--t-s)}
+.total-sec b{color:var(--tinta);font-size:var(--t-m)}
+
+/* Menú «Tu partida» */
+button.hud-yo{color:inherit;border-radius:16px;padding:2px 6px 2px 2px;margin:-2px 0 -2px -2px}
+button.hud-yo:active{background:rgba(255,255,255,.08)}
+.hud-menu{position:absolute;right:-4px;bottom:-4px;width:20px;height:20px;border-radius:7px;box-shadow:0 0 0 2px #14263D;background:#F2C45B;color:#14263D;display:grid;place-items:center;z-index:1}
+.hud-av-caja{position:relative;flex:none;display:block}
+.hud-av-caja>.hud-av{display:block}
+.menu-cab{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+.menu-av{width:56px;height:56px;border-radius:18px;overflow:hidden;flex:none;background:var(--fondo-pj)}
+.menu-cab h2{word-break:break-word}
+.menu-lista{display:grid;gap:8px}
+.menu-op{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:var(--r-m);background:#F5F8FC;color:var(--tinta-3)}
+.menu-op:active{transform:scale(.99);background:#EAF2FE}
+.menu-op b{display:block;color:var(--tinta);font-size:var(--t-s);font-weight:800}
+.menu-op small{display:block;color:var(--tinta-2);font-size:var(--t-xs);font-weight:600;line-height:1.3}
+.menu-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#fff;color:var(--electrico);box-shadow:inset 0 0 0 1.5px #DCE6F3}
+.acciones.confirmar.salir{flex-wrap:wrap}
+.acciones.confirmar.salir .btn{flex:1 1 140px}

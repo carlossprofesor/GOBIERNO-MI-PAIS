@@ -1,6 +1,6 @@
 /* © 2026 Carlos Sánchez Criado · Gobierno mi país · Licencia PolyForm Noncommercial 1.0.0 (ver LICENCIA.md) */
 /* «Gobierno mi país» · Prototipo de la fase 1: cinco pantallas con datos reales.
-   Pantallas: #inicio · #avatar · #panel · #ficha/ID · #resultados
+   Pantallas: #inicio · #avatar · #resumen · #panel (gastos) · #ficha/ID · #resultados
    La lógica económica está en motor.js; aquí solo hay presentación. */
 (function () {
   'use strict';
@@ -143,10 +143,10 @@
     const p = yo();
     return `<header class="hud"><div class="contenedor">
   <div class="hud-fila">
-    <div class="hud-yo">
-      <span class="hud-av" data-hud="av">${Personaje.cara(p.pj, 'normal')}</span>
+    <button class="hud-yo" data-acc="menu" aria-label="Menú de tu partida: guardar, cargar, nueva partida o salir">
+      <span class="hud-av-caja"><span class="hud-av" data-hud="av">${Personaje.cara(p.pj, 'normal')}</span><span class="hud-menu" aria-hidden="true">${I('menu', 12)}</span></span>
       <span><small>Ministerio de Hacienda</small><b>${esc(p.nick)}</b></span>
-    </div>
+    </button>
     <div class="hud-botones">
       <button class="btn-ico oscuro" data-acc="deshacer" title="Deshacer" aria-label="Deshacer el último cambio">${I('deshacer', 20)}</button>
       <button class="btn-ico oscuro" data-acc="reiniciar" title="Volver al presupuesto real" aria-label="Volver al presupuesto real">${I('reiniciar', 20)}</button>
@@ -265,6 +265,57 @@
     });
   }
 
+  // ---------- Menú «Tu partida» (se abre tocando el personaje de la barra de arriba) ----------
+  function menuPartida() {
+    const p = yo(), op = (c, ic, t, sub) => `<button class="menu-op" data-m="${c}"><span class="menu-ic">${I(ic, 20)}</span><span><b>${t}</b><small>${sub}</small></span>${I('flecha', 16)}</button>`;
+    abrirHoja(`<div class="menu-cab"><span class="menu-av">${Personaje.cara(p.pj, 'contento')}</span><div><p class="etiqueta">Tu partida</p><h2>${esc(p.nick)}</h2></div></div>
+      <p class="nota" style="margin:0 0 12px">${I('check', 16)}<span>Se guarda sola en este dispositivo.</span></p>
+      <div class="menu-lista">
+        ${op('exportar', 'descargar', 'Guardar copia de la partida', 'Descarga un archivo para seguir en otro ordenador o entregarla')}
+        ${op('importar', 'cargar', 'Cargar una copia', 'Abre un archivo de partida que descargaste antes')}
+        ${op('nueva', 'reiniciar', 'Nueva partida', 'Empieza de cero con otro personaje')}
+        ${op('creditos', 'info', 'Créditos y licencia', AUTORIA)}
+        ${op('salir', 'salir', 'Salir a la portada', 'Tu partida queda guardada')}
+      </div>`, h => {
+      h.addEventListener('click', ev => {
+        const b = ev.target.closest('[data-m]'); if (!b) return;
+        const m = b.dataset.m; cerrarHoja();
+        setTimeout(() => {
+          if (m === 'exportar') exportarPartida();
+          else if (m === 'importar') confirmarCarga(importarPartida);
+          else if (m === 'nueva') nuevaPartida();
+          else if (m === 'creditos') hojaCreditos();
+          else if (m === 'salir') salirPortada();
+        }, 260);
+      });
+    });
+  }
+  function salirPortada() {
+    abrirHoja(`<p class="etiqueta">${I('salir', 16)} Salir</p><h2>¿Salir a la portada?</h2>
+      <p class="explica">Tu partida queda guardada en este dispositivo: al volver, sigue donde la dejaste.</p>
+      <p class="explica" style="margin-top:8px">Si vas a seguir en otro ordenador o tienes que entregarla, descarga antes una copia.</p>
+      <div class="acciones confirmar salir"><button class="btn btn-claro" data-c="no">Cancelar</button><button class="btn btn-claro" data-c="copia">${I('descargar', 20)} Guardar copia y salir</button><button class="btn btn-azul" data-c="si">${I('salir', 20)} Salir</button></div>`, h => {
+      $('[data-c="no"]', h).addEventListener('click', cerrarHoja);
+      $('[data-c="copia"]', h).addEventListener('click', () => { exportarPartida(); cerrarHoja(); location.hash = '#inicio'; });
+      $('[data-c="si"]', h).addEventListener('click', () => { cerrarHoja(); location.hash = '#inicio'; });
+      setTimeout(() => $('[data-c="no"]', h).focus(), 50);
+    });
+  }
+  // Antes de cargar una copia encima de una partida, se avisa
+  function confirmarCarga(hacer) {
+    if (!perfil) { hacer(); return; }
+    abrirHoja(`<p class="etiqueta">${I('cargar', 16)} Cargar una copia</p><h2>¿Cambiar de partida?</h2>
+      <p class="explica">La copia que cargues sustituirá a la partida de <b>${esc(perfil.nick)}</b> en este dispositivo.</p>
+      <p class="explica" style="margin-top:8px">Si quieres conservarla, guarda antes una copia.</p>
+      <div class="acciones confirmar salir"><button class="btn btn-claro" data-c="no">Cancelar</button><button class="btn btn-claro" data-c="copia">${I('descargar', 20)} Guardar copia antes</button><button class="btn btn-azul" data-c="si">${I('cargar', 20)} Elegir archivo</button></div>`, h => {
+      $('[data-c="no"]', h).addEventListener('click', cerrarHoja);
+      $('[data-c="copia"]', h).addEventListener('click', () => exportarPartida());
+      $('[data-c="si"]', h).addEventListener('click', () => { cerrarHoja(); hacer(); });
+      setTimeout(() => $('[data-c="no"]', h).focus(), 50);
+    });
+  }
+  function cargarDesdePortada() { confirmarCarga(() => importarPartida(() => { location.hash = '#resumen'; })); }
+
   // ---------- Nueva partida (borra la de este dispositivo; pedido por Carlos para los ordenadores compartidos) ----------
   const CLAVES_PARTIDA = ['perfil', 'juego', 'evento', 'justif', 'progreso', 'recetas', 'reto', 'tutorial', 'visitas'];
   function nuevaPartida() {
@@ -333,9 +384,10 @@
   <div class="inicio-escena"><div class="inicio-heroe">${Personaje.img(p.pj, 'contento', 'Tu personaje')}<div class="bocadillo">¿Gobernamos?</div></div></div>
   <div class="inicio-panel">
     <div class="difs-inicio" role="group" aria-label="Dificultad">${Object.keys(NOMBRE_DIF).map(k => `<button data-dif-ini="${k}" aria-pressed="${DIF === k}">${k === 'eventos' ? 'Con eventos' : NOMBRE_DIF[k]}</button>`).join('')}</div>
-    ${perfil ? `<button class="btn btn-oro btn-grande btn-ancho" data-ir="#panel">${I('cupula', 24)} Continuar partida de ${esc(perfil.nick)}</button>
+    ${perfil ? `<button class="btn btn-oro btn-grande btn-ancho" data-ir="#resumen">${I('cupula', 24)} Continuar partida de ${esc(perfil.nick)}</button>
     <button class="btn btn-cristal btn-ancho" data-acc="nueva-partida">${I('reiniciar', 20)} Nueva partida</button>`
       : `<button class="btn btn-oro btn-grande btn-ancho" data-ir="#avatar">${I('cupula', 24)} Comenzar a gobernar</button>`}
+    <button class="btn btn-cristal btn-ancho" data-acc="cargar-portada">${I('cargar', 20)} Cargar una copia</button>
     <p class="privacidad">${I('candado', 16)} Esta app no guarda ni envía ningún dato personal.</p>
     <button class="creditos-link" data-acc="creditos">${AUTORIA} · Créditos y licencia</button>
   </div>
@@ -442,13 +494,47 @@
       if (this.b.nick.trim().length < NICK_MIN) { this.ir(4); return; }
       perfil = { pj: Personaje.arregla(this.b.pj), nick: this.b.nick.trim() };
       LS.set('perfil', perfil);
-      location.hash = '#panel';
+      location.hash = '#resumen';
     }
   };
 
   // =====================================================================
   //  3. PANEL PRINCIPAL
   // =====================================================================
+  // =====================================================================
+  //  3. RESUMEN (primera pantalla de la partida: la balanza y el Cazabulos)
+  // =====================================================================
+  const Resumen = {
+    html() {
+      const p = yo();
+      return `${hudHTML()}
+<div class="contenedor con-nav">
+  <div class="saludo aparece"><div><p class="etiqueta">Presupuesto real de España</p><h1${p.nick.length > 16 ? ' class="nick-largo"' : ''}>Hola, ${esc(p.nick)}</h1><p>Cada decisión cambia las cuentas al momento.</p></div><button class="btn btn-claro btn-tuto" data-acc="tutorial">${I('info', 18)} Tutorial</button></div>
+  <section class="tarjeta balanza aparece" style="--i:1">
+    <div class="cab"><div><h3>La balanza del dinero</h3><p class="etiqueta" style="margin-top:4px">Todas las administraciones públicas</p></div><span class="chip" data-k="cambios">Sin cambios</span></div>
+    <button class="fila fila-ir" data-ir="#ingresos" data-bal="ingresos"><span><b>Lo que entra</b><small>Impuestos, cotizaciones y otros ingresos</small></span><span class="cifra num" data-k="vi">–</span><span class="barra"><i data-k="bi" style="--c:linear-gradient(90deg,#5BD4BA,var(--turquesa))"></i></span><span class="ir-txt">Ver y cambiar los impuestos ${I('flecha', 14)}</span></button>
+    <button class="fila fila-ir" data-ir="#panel" data-bal="gastos"><span><b>Lo que sale</b><small>Todo el gasto público</small></span><span class="cifra num" data-k="vg">–</span><span class="barra"><i data-k="bg" style="--c:linear-gradient(90deg,#FFC27D,var(--naranja))"></i></span><span class="ir-txt">Ver y cambiar los gastos ${I('flecha', 14)}</span></button>
+    <div class="hueco" data-k="hueco">${I('alerta', 22)}<span data-k="hueco-t">–</span><span class="grande num" data-k="vs">–</span></div>
+  </section>
+  <button class="tarjeta cazabulos aparece" style="--i:1;margin-top:12px" data-ir="#mitos"><span class="tile" style="width:48px;height:48px;--a:#FF8F87;--b:#D4524C">${I('lupa', 24, '#fff')}</span><span><b>Cazabulos</b><small>¿Los políticos, la Casa Real o los inmigrantes se llevan el presupuesto? Mira los datos.</small></span>${I('flecha', 20)}</button>
+</div>`;
+    },
+    montar(el) { barras(el); if (!LS.get('tutorial', false) && !RETO) setTimeout(() => { if (actual && actual.r === 'resumen') tutorial(0); }, 900); },
+    refrescar(el, e) {
+      const m = Math.max(e.c.G, e.c.I, BASE.c.G);
+      const q = k => $(`[data-k="${k}"]`, el);
+      q('bi').style.width = e.c.I / m * 100 + '%'; q('bg').style.width = e.c.G / m * 100 + '%';
+      fijar(q('vi'), e.c.I, v => millones(v)); fijar(q('vg'), e.c.G, v => millones(v));
+      const mal = e.c.saldo < 0;
+      q('hueco').className = 'hueco ' + (mal ? 'mal' : 'bien');
+      q('hueco-t').textContent = mal ? 'Falta dinero: hay que pedirlo prestado' : 'Sobra dinero: se puede devolver deuda';
+      fijar(q('vs'), e.c.saldo, v => millones(v, true));
+      const n = Object.keys(J.st.pct).length + Object.keys(J.st.pts).length;
+      q('cambios').textContent = n ? `${n} ${n === 1 ? 'cambio' : 'cambios'}` : 'Sin cambios';
+      q('cambios').className = 'chip ' + (n ? 'oro' : '');
+    }
+  };
+
   const Panel = {
     html() {
       const p = yo(), F = D.hijos.GASTO, max = D.P[F[0]].imp;
@@ -461,16 +547,9 @@
       const f10 = D.P.F10, sh = J.de1000(f10.imp).v / 1000;
       return `${hudHTML()}
 <div class="contenedor con-nav">
-  <div class="saludo aparece"><div><p class="etiqueta">Presupuesto real de España</p><h1${p.nick.length > 16 ? ' class="nick-largo"' : ''}>Hola, ${esc(p.nick)}</h1><p>Cada decisión cambia las cuentas al momento.</p></div><button class="btn btn-claro btn-tuto" data-acc="tutorial">${I('info', 18)} Tutorial</button></div>
   ${guiaReto(null)}
-  <section class="tarjeta balanza aparece" style="--i:1">
-    <div class="cab"><div><h3>La balanza del dinero</h3><p class="etiqueta" style="margin-top:4px">Todas las administraciones públicas</p></div><span class="chip" data-k="cambios">Sin cambios</span></div>
-    <div class="fila"><span><b>Lo que entra</b><small>Impuestos, cotizaciones y otros ingresos</small></span><span class="cifra num" data-k="vi">–</span><span class="barra"><i data-k="bi" style="--c:linear-gradient(90deg,#5BD4BA,var(--turquesa))"></i></span></div>
-    <div class="fila"><span><b>Lo que sale</b><small>Todo el gasto público</small></span><span class="cifra num" data-k="vg">–</span><span class="barra"><i data-k="bg" style="--c:linear-gradient(90deg,#FFC27D,var(--naranja))"></i></span></div>
-    <div class="hueco" data-k="hueco">${I('alerta', 22)}<span data-k="hueco-t">–</span><span class="grande num" data-k="vs">–</span></div>
-  </section>
-  <button class="tarjeta cazabulos aparece" style="--i:1;margin-top:12px" data-ir="#mitos"><span class="tile" style="width:48px;height:48px;--a:#FF8F87;--b:#D4524C">${I('lupa', 24, '#fff')}</span><span><b>Cazabulos</b><small>¿Los políticos, la Casa Real o los inmigrantes se llevan el presupuesto? Mira los datos.</small></span>${I('flecha', 20)}</button>
-  <div class="titulo-sec aparece" style="--i:2"><div><h2>¿En qué se gasta?</h2><p>Toca una partida para verla y cambiarla</p></div><span class="chip oro">${I('moneda', 14)} de cada 1.000 €</span></div>
+  <div class="titulo-sec aparece" style="--i:1"><div><h2>¿En qué se gasta?</h2><p>Toca una partida para verla y cambiarla</p></div><span class="chip oro">${I('moneda', 14)} de cada 1.000 €</span></div>
+  <p class="total-sec aparece" style="--i:1">Gasto público total: <b class="num" data-k="vg">–</b></p>
   <section class="tarjeta destacada aparece" style="--i:2" data-ir="#pensiones" data-fun="F10" role="button" tabindex="0">
     <div><span class="insignia">${I('estrella', 12)} La partida más grande</span>
       <h3>${esc(f10.nombre)}</h3>
@@ -485,19 +564,10 @@
   <button class="tarjeta mas-pronto aparece" style="--i:14;margin-top:12px;width:100%;text-align:left" data-ir="#ingresos">${Iconos.ficha('I01', 44)}<span><b style="color:var(--tinta)">¿Y de dónde sale el dinero?</b><br>Mira y cambia los impuestos: IRPF, IVA, sociedades y cotizaciones.</span>${I('flecha', 20)}</button>
 </div>`;
     },
-    montar(el) { barras(el); if (!LS.get('tutorial', false) && !RETO) setTimeout(() => { if (actual && actual.r === 'panel') tutorial(0); }, 900); },
+    montar(el) { barras(el); },
     refrescar(el, e) {
-      const m = Math.max(e.c.G, e.c.I, BASE.c.G);
       const q = k => $(`[data-k="${k}"]`, el);
-      q('bi').style.width = e.c.I / m * 100 + '%'; q('bg').style.width = e.c.G / m * 100 + '%';
-      fijar(q('vi'), e.c.I, v => millones(v)); fijar(q('vg'), e.c.G, v => millones(v));
-      const mal = e.c.saldo < 0;
-      q('hueco').className = 'hueco ' + (mal ? 'mal' : 'bien');
-      q('hueco-t').textContent = mal ? 'Falta dinero: hay que pedirlo prestado' : 'Sobra dinero: se puede devolver deuda';
-      fijar(q('vs'), e.c.saldo, v => millones(v, true));
-      const n = Object.keys(J.st.pct).length + Object.keys(J.st.pts).length;
-      q('cambios').textContent = n ? `${n} ${n === 1 ? 'cambio' : 'cambios'}` : 'Sin cambios';
-      q('cambios').className = 'chip ' + (n ? 'oro' : '');
+      fijar(q('vg'), e.c.G, v => millones(v));
       $$('[data-fun]', el).forEach(c => {
         const id = c.dataset.fun, v = J.efReal(id), pc = J.st.pct[id] || 0;
         $('[data-k="imp"]', c).textContent = millones(v);
@@ -764,7 +834,7 @@
     <p class="nota">${I('info', 16)}<span>Es una simulación simplificada, no una encuesta real. Los grupos de colores no se solapan y suman toda la población de 16 años o más.</span></p>
   </section>
   <div class="acciones">
-    <button class="btn btn-claro" data-ir="#panel">${I('atras', 20)} Seguir gobernando</button>
+    <button class="btn btn-claro" data-ir="#resumen">${I('atras', 20)} Seguir gobernando</button>
     <button class="btn btn-azul" data-acc="pdf">${I('pdf', 20)} Informe PDF</button>
   </div>
   <div class="acciones" style="margin-top:10px">
@@ -1384,7 +1454,7 @@
     const datos = { app: 'gobierno-mi-pais', version: 1, guardado: new Date().toISOString(), perfil: yo(), juego: { pct: J.st.pct, pts: J.st.pts }, progreso, visitas: [...visitas], ajustes, justif: LS.get('justif', ''), reto: LS.get('reto', null) };
     descargar(`Partida - ${Informe.limpio(yo().nick).replace(/[^A-Za-z0-9 _-]/g, '')}.json`, JSON.stringify(datos, null, 1), 'application/json').then(ok => ok && aviso('Copia de la partida descargada', 'pdf'));
   }
-  function importarPartida() {
+  function importarPartida(despues) {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
     inp.addEventListener('change', async () => {
       const f = inp.files && inp.files[0]; if (!f) return;
@@ -1401,8 +1471,10 @@
         (x.visitas || []).forEach(v => visitas.add(v)); LS.set('visitas', [...visitas]);
         if (typeof x.justif === 'string') LS.set('justif', x.justif);
         RETO = null; LS.set('reto', null);
+        LS.set('tutorial', true); // quien carga una copia ya ha jugado
         J.limpiarHist(); guardar(); pintar();
         aviso('Partida cargada', 'check');
+        if (typeof despues === 'function') despues();
       } catch (err) { console.warn(err); aviso('Ese archivo no es una partida de Gobierno mi país.', 'alerta'); }
     });
     inp.click();
@@ -1419,8 +1491,8 @@
     { sel: '[data-metro="apoyo"]', t: () => 'El apoyo ciudadano dice, más o menos, cuánta gente está contenta con tus decisiones. ¡Cuidado con enfadar a todo el mundo!' },
     { sel: '[data-acc="buscar"]', t: () => '¿Buscas algo concreto? Toca la lupa y escribe lo que quieras: «colegios», «paro», «IVA», «Casa Real»… Te lleva directo a esa partida.' },
     { sel: '[data-acc="deshacer"]', t: () => 'Si te equivocas, esta flecha deshace el último cambio. El botón de al lado vuelve al presupuesto real (y también se puede deshacer).' },
-    { sel: null, t: () => 'Tu partida se guarda sola en este dispositivo: si cierras y vuelves, sigue donde la dejaste. Para seguirla en otro ordenador o entregarla, en Resultados tienes «Guardar copia de la partida», «Cargar una copia» y el informe en PDF.' },
-    { sel: '.destacada', t: () => 'Toca cualquier partida para verla y cambiarla con los botones o la barra. Abajo tienes los ingresos, los retos y tus resultados. ¡A gobernar!' }
+    { sel: '[data-acc="menu"]', t: () => 'Tu partida se guarda sola en este dispositivo. Si tocas tu personaje, abres el menú: guardar una copia para otro ordenador o para entregarla, cargar una copia, empezar de nuevo o salir.' },
+    { sel: '[data-bal="gastos"]', t: () => 'Toca «Lo que sale» para ver y cambiar los gastos, o «Lo que entra» para los impuestos. Abajo tienes también los retos y tus resultados. ¡A gobernar!' }
   ];
   // ¿Es el primer paso que se puede ver? (los que no tienen su botón en pantalla se saltan)
   function primero(i) {
@@ -1565,7 +1637,7 @@
     });
   }
   function quizasEvento() {
-    if (DIF !== 'eventos' || RETO || !actual || !['panel', 'ficha', 'ingresos', 'pensiones'].includes(actual.r)) return;
+    if (DIF !== 'eventos' || RETO || !actual || !['resumen', 'panel', 'ficha', 'ingresos', 'pensiones'].includes(actual.r)) return;
     if (EVENTO && !EVENTO.opcion) { if (!$('.hoja')) noticia(); return; }
     if (!EVENTO && Object.keys(J.st.pct).length + Object.keys(J.st.pts).length >= 3) setTimeout(() => { if (!EVENTO && !$('.hoja')) lanzarEvento(); }, 900);
   }
@@ -1634,15 +1706,16 @@
     if (RETO && r !== 'retos') return 'reto';
     return 'gobierno';
   }
-  const RUTAS = { inicio: Inicio, avatar: Crear, panel: Panel, ficha: Ficha, resultados: Resultados, ingresos: Ingresos, pensiones: Pensiones, retos: MapaRetos, mitos: Mitos, mito: Mito };
-  const CON_NAV = { panel: 'gastos', ficha: 'gastos', resultados: 'resultados', ingresos: 'ingresos', pensiones: 'gastos', retos: 'retos', mitos: 'gastos', mito: 'gastos' };
+  const RUTAS = { inicio: Inicio, avatar: Crear, resumen: Resumen, panel: Panel, ficha: Ficha, resultados: Resultados, ingresos: Ingresos, pensiones: Pensiones, retos: MapaRetos, mitos: Mitos, mito: Mito };
+  const CON_NAV = { resumen: 'resumen', panel: 'gastos', ficha: 'gastos', resultados: 'resultados', ingresos: 'ingresos', pensiones: 'gastos', retos: 'retos', mitos: 'resumen', mito: 'resumen' };
   let actual = null;
   function pintar() {
     if (!D || !J) return; // aún se están cargando los datos: se pinta al terminar
     const [r0, p] = (location.hash.slice(1) || 'inicio').split('/');
-    if (r0 === 'avatar' && perfil) { location.replace('#panel'); return; } // el personaje no se cambia durante la partida
+    if (r0 === 'avatar' && perfil) { location.replace('#resumen'); return; } // el personaje no se cambia durante la partida
     const r = RUTAS[r0] ? r0 : 'inicio', S = RUTAS[r];
     cerrarHoja();
+    $$('.tuto').forEach(x => x.remove()); // el tutorial no sigue en otra pantalla
     Sonido.callar();
     if (!(EVENTO && !EVENTO.opcion && Sonido.ambiente() === 'evento')) Sonido.musica(ambienteDe(r));
     const viejo = app.firstElementChild;
@@ -1661,7 +1734,7 @@
     const nav = $('#nav');
     nav.classList.toggle('oculto', !CON_NAV[r]);
     $$('button', nav).forEach(b => { if (b.dataset.nav === CON_NAV[r]) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-    document.title = { inicio: 'Gobierno mi país', avatar: 'Crea tu personaje · Gobierno mi país', panel: 'Panel del Gobierno · Gobierno mi país', ficha: (D.P[Ficha.id] || {}).nombre + ' · Gobierno mi país', resultados: 'Resultados · Gobierno mi país', ingresos: 'Ingresos · Gobierno mi país', pensiones: 'Pensiones · Gobierno mi país', retos: 'Retos · Gobierno mi país', mitos: 'Cazabulos · Gobierno mi país', mito: 'Mito y realidad · Gobierno mi país' }[r];
+    document.title = { inicio: 'Gobierno mi país', avatar: 'Crea tu personaje · Gobierno mi país', resumen: 'Resumen · Gobierno mi país', panel: 'Gastos · Gobierno mi país', ficha: (D.P[Ficha.id] || {}).nombre + ' · Gobierno mi país', resultados: 'Resultados · Gobierno mi país', ingresos: 'Ingresos · Gobierno mi país', pensiones: 'Pensiones · Gobierno mi país', retos: 'Retos · Gobierno mi país', mitos: 'Cazabulos · Gobierno mi país', mito: 'Mito y realidad · Gobierno mi país' }[r];
     if (r === 'ficha' && J.esIngreso(Ficha.id)) $$('button', nav).forEach(b => { if (b.dataset.nav === 'ingresos') b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   }
   function refrescar() {
@@ -1689,7 +1762,7 @@
     if (t.dataset.metro) { metroInfo(t.dataset.metro); return; }
     if (t.dataset.nav) {
       const n = t.dataset.nav;
-      if (n === 'inicio') location.hash = '#inicio';
+      if (n === 'resumen') location.hash = '#resumen';
       else if (n === 'gastos') location.hash = '#panel';
       else if (n === 'resultados') location.hash = '#resultados';
       else if (n === 'ingresos') location.hash = '#ingresos';
@@ -1708,8 +1781,10 @@
     else if (a === 'pdf') hojaInforme();
     else if (a === 'creditos') hojaCreditos();
     else if (a === 'nueva-partida') nuevaPartida();
+    else if (a === 'menu') menuPartida();
+    else if (a === 'cargar-portada') cargarDesdePortada();
     else if (a === 'exportar') exportarPartida();
-    else if (a === 'importar') importarPartida();
+    else if (a === 'importar') confirmarCarga(importarPartida);
     else if (a === 'tutorial') tutorial(0);
     else if (a === 'eco') hojaEconomia();
     else if (a === 'dif') hojaDificultad();
