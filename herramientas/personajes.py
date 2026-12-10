@@ -1,3 +1,4 @@
+# © 2026 Carlos Sánchez Criado · Gobierno mi país · Licencia PolyForm Noncommercial 1.0.0 (ver LICENCIA.md)
 """Prepara los personajes de «Gobierno mi país» a partir de las imágenes de Flow.
 
 Uso:  python3 herramientas/personajes.py CARPETA_ORIGEN
@@ -122,7 +123,7 @@ def main():
             print('ok', base)
     datos = {k: v for k, v in sorted(datos.items()) if os.path.exists(os.path.join(DEST, k + '.webp'))}
     with open(datos_js, 'w', encoding='utf-8') as f:
-        f.write('/* Generado por herramientas/personajes.py. Personajes que existen en assets/personajes/\n'
+        f.write('/* © 2026 Carlos Sánchez Criado · Gobierno mi país. Generado por herramientas/personajes.py. Personajes que existen en assets/personajes/\n'
                 '   y, para cada figura (contento, normal, preocupado), el cuadrado de la cabeza: [x, y, lado] en px\n'
                 '   dentro de su casilla de ' + f'{ANCHO} × {ALTO}' + ' px. */\n')
         f.write('window.PERSONAJES = ' + json.dumps({'ancho': ANCHO, 'alto': ALTO, 'caras': datos}, separators=(',', ':')) + ';\n')

@@ -1,3 +1,4 @@
+/* © 2026 Carlos Sánchez Criado · Gobierno mi país · Licencia PolyForm Noncommercial 1.0.0 (ver LICENCIA.md) */
 /* «Gobierno mi país» · Sonido: música de fondo, efectos y voz.
    - Tres canales que se activan o silencian por separado: música, efectos y voz.
    - El navegador no deja sonar nada hasta el primer toque: el sonido arranca entonces,

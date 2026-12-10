@@ -1,3 +1,4 @@
+/* © 2026 Carlos Sánchez Criado · Gobierno mi país · Licencia PolyForm Noncommercial 1.0.0 (ver LICENCIA.md) */
 /* Iconos propios (trazo de 24 px) y colores de cada gran partida */
 (function () {
   'use strict';

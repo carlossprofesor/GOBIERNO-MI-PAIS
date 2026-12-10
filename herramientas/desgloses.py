@@ -1,3 +1,4 @@
+# © 2026 Carlos Sánchez Criado · Gobierno mi país · Licencia PolyForm Noncommercial 1.0.0 (ver LICENCIA.md)
 SAN = ("Ministerio de Sanidad, Estadística de Gasto Sanitario Público 2024","https://www.sanidad.gob.es/gabinete/notasPrensa.do?id=6908")
 D = [
 ("F07.Q.CCAA","F07","quien","Comunidades autónomas",96501,2024,"C","Las comunidades autónomas gestionan los hospitales y centros de salud, por eso pagan casi toda la sanidad.",None,"Administración regional",None),

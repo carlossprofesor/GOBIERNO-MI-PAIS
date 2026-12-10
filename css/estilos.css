@@ -1,3 +1,4 @@
+/* Gobierno mi país · © 2026 Carlos Sánchez Criado · PolyForm Noncommercial 1.0.0 (ver LICENCIA.md) */
 /* =====================================================================
    GOBIERNO MI PAÍS · Sistema de diseño (Fase 1)
    Concepto: juego de estrategia premium + ilustración cartoon pulida.
@@ -828,3 +829,13 @@ h1,h2,h3{overflow-wrap:break-word;hyphens:auto}
 .hud-yo>span:last-child{min-width:0}
 .hud-yo b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .saludo h1.nick-largo{font-size:var(--t-xl);hyphens:manual}
+
+/* ---------- Créditos y licencia ---------- */
+.creditos-link{display:block;margin:2px auto 0;font-size:var(--t-xs);font-weight:700;color:#B9C8DA;text-decoration:underline;text-underline-offset:3px;padding:6px 8px}
+.creditos-link.oscuro{color:var(--tinta-3);margin-top:var(--e6)}
+.creditos{display:grid;gap:14px;margin-top:8px}
+.creditos h3{font-size:var(--t-m);font-weight:800;margin-bottom:4px}
+.creditos p,.creditos li{font-size:var(--t-s);color:var(--tinta-2);font-weight:500;line-height:1.45}
+.creditos ul{padding-left:18px;display:grid;gap:4px}
+.creditos a{color:var(--electrico);font-weight:700}
+.creditos .nota-cred{font-size:var(--t-xs);margin-top:6px}

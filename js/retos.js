@@ -1,3 +1,4 @@
+/* © 2026 Carlos Sánchez Criado · Gobierno mi país · Licencia PolyForm Noncommercial 1.0.0 (ver LICENCIA.md) */
 /* Retos de «Gobierno mi país»: lee la pestaña Niveles y evalúa las estrellas.
    Sin nada de pantalla. Las condiciones se escriben en la hoja con un lenguaje sencillo
    (ver la leyenda de la pestaña Niveles): «deficit <= 1 y apoyo >= 45», «no_sube(INGRESO)»… */

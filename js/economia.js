@@ -1,3 +1,4 @@
+/* © 2026 Carlos Sánchez Criado · Gobierno mi país · Licencia PolyForm Noncommercial 1.0.0 (ver LICENCIA.md) */
 /* Modo avanzado de «Gobierno mi país»: efectos estimados en el PIB, el empleo y los precios.
    Modelo de los apuntes de 1.º de Bachillerato: C = C0 + c·Yd; Yd = Y − T + Tr; PIB = C + I + G + X − M.
    Multiplicador k = 1 / (1 − c·(1 − t) + m). Gasto: ΔPIB = k·ΔG. Transferencias e impuestos: ΔPIB = c·k·ΔTr y −c·k·ΔT.

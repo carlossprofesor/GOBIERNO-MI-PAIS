@@ -1,3 +1,4 @@
+/* © 2026 Carlos Sánchez Criado · Gobierno mi país · Licencia PolyForm Noncommercial 1.0.0 (ver LICENCIA.md) */
 /* Avatar por capas de «Gobierno mi país». Todo dibujado en SVG, sin imágenes externas.
    cfg = {estilo: 0-11, piel: 0-5, pelo: 0-5 o -1 (color del estilo), cabeza: 'nada'|'gorra'|'sombrero'|'hiyab', gafas: true|false}
    expr = 'contento' | 'normal' | 'preocupado' */

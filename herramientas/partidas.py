@@ -1,3 +1,4 @@
+# © 2026 Carlos Sánchez Criado · Gobierno mi país · Licencia PolyForm Noncommercial 1.0.0 (ver LICENCIA.md)
 D = "Diferencia calculada: "
 P = [
 ("GASTO",None,"Gasto público total",725001,2024,"C","Todo el dinero que gastan en un año el Estado, las comunidades autónomas, los ayuntamientos y la Seguridad Social. Lo que se pasan entre ellos se cuenta una sola vez.",None,"gasto público; presupuesto; gasto total; dinero público","todos:media","sí","Total gasto de las Administraciones públicas"),

@@ -1,3 +1,4 @@
+/* © 2026 Carlos Sánchez Criado · Gobierno mi país · Licencia PolyForm Noncommercial 1.0.0 (ver LICENCIA.md) */
 /* Ciudad isométrica dibujada con código (se usa hasta tener las ilustraciones de Google Flow
    y como decorado ligero). Devuelve un SVG. */
 (function () {

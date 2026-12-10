@@ -1,3 +1,4 @@
+# © 2026 Carlos Sánchez Criado · Gobierno mi país · Licencia PolyForm Noncommercial 1.0.0 (ver LICENCIA.md)
 GENERAL_HEAD = ["id","nombre","unidad","2024","2023","2022","2021","2020","fuente","enlace"]
 BDE = ("Banco de España, Boletín Estadístico, cuadro 2.9", "https://www.bde.es/webbde/es/estadis/infoest/a0209.pdf")
 GENERAL = [

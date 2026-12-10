@@ -1,3 +1,4 @@
+# © 2026 Carlos Sánchez Criado · Gobierno mi país · Licencia PolyForm Noncommercial 1.0.0 (ver LICENCIA.md)
 SRC = {
  "C": ("IGAE, Clasificación funcional del gasto de las AAPP (COFOG) 2020-2024(P)", "https://www.igae.pap.hacienda.gob.es/sitios/igae/es-ES/Contabilidad/ContabilidadNacional/Publicaciones/Documents/AAPP_A/Funcional%202020-2024.pdf"),
  "X": ("IGAE, Ejecución del Presupuesto del Estado a 31/12/2024 (obligaciones reconocidas netas por secciones)", "https://www.igae.pap.hacienda.gob.es/sitios/igae/es-ES/Contabilidad/ContabilidadPublica/CPE/EjecucionPresupuestaria/Documents/BOE%2012-24.pdf"),

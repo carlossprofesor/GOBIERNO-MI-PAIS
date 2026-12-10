@@ -1,3 +1,4 @@
+/* © 2026 Carlos Sánchez Criado · Gobierno mi país · Licencia PolyForm Noncommercial 1.0.0 (ver LICENCIA.md) */
 /* Motor económico de «Gobierno mi país». Sin nada de pantalla: solo datos y cuentas.
    Todas las cifras salen de los CSV de /datos/AAAA/. */
 (function () {

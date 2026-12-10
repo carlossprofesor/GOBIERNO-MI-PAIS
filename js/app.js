@@ -1,3 +1,4 @@
+/* © 2026 Carlos Sánchez Criado · Gobierno mi país · Licencia PolyForm Noncommercial 1.0.0 (ver LICENCIA.md) */
 /* «Gobierno mi país» · Prototipo de la fase 1: cinco pantallas con datos reales.
    Pantallas: #inicio · #avatar · #panel · #ficha/ID · #resultados
    La lógica económica está en motor.js; aquí solo hay presentación. */
@@ -302,6 +303,7 @@
     <button class="btn btn-oro btn-grande btn-ancho" data-ir="#avatar">${I('cupula', 24)} Comenzar a gobernar</button>
     ${perfil ? `<button class="btn btn-cristal btn-ancho" data-ir="#panel">${I('flecha', 20)} Continuar partida de ${esc(perfil.nick)}</button>` : ''}
     <p class="privacidad">${I('candado', 16)} Esta app no guarda ni envía ningún dato personal.</p>
+    <button class="creditos-link" data-acc="creditos">${AUTORIA} · Créditos y licencia</button>
   </div>
 </div>`;
     }
@@ -732,6 +734,7 @@
     <button class="btn btn-claro" data-acc="exportar">${I('flecha', 18)} Guardar copia de la partida</button>
     <button class="btn btn-claro" data-acc="importar">${I('reiniciar', 18)} Cargar una copia</button>
   </div>
+  <button class="creditos-link oscuro" data-acc="creditos">${AUTORIA} · Créditos y licencia</button>
 </div>`;
     },
     filas(e) {
@@ -1256,6 +1259,31 @@
     return true;
   }
   const palabras = t => (t.trim().match(/\S+/g) || []).length;
+
+  // ---------- Autoría, licencias y créditos ----------
+  const AUTORIA = '© 2026 Carlos Sánchez Criado';
+  const MUSICA = [['Inicio', 'Game - Game Music', 'vaitsez', 'https://pixabay.com/music/video-games-game-game-music-620132/'],
+    ['Gobierno', 'LoFi - LoFi Music', 'prettyjohn1', 'https://pixabay.com/music/lofi-lofi-lofi-music-587176/'],
+    ['Retos', 'Puzzle Game Loop - Bright Casual Video Game Music', 'Cyberwave-Orchestra', 'https://pixabay.com/music/main-title-puzzle-game-loop-bright-casual-video-game-music-249201/'],
+    ['Noticias', 'Breaking News Report Loop - Tension Flash', 'Sonican', 'https://pixabay.com/music/upbeat-breaking-news-report-loop-tension-flash-438086/'],
+    ['Resultados', 'Inspiring Happy Acoustic Folk', 'Stockaudios', 'https://pixabay.com/music/folk-inspiring-happy-acoustic-folk-639677/']];
+  const enlace = (url, t) => `<a href="${url}" target="_blank" rel="noopener">${t}</a>`;
+  function hojaCreditos() {
+    abrirHoja(`<p class="etiqueta">Créditos y licencia</p><h2>Gobierno mi país</h2>
+      <div class="creditos">
+        <section><h3>Autor</h3><p><b>Carlos Sánchez Criado</b>, profesor de Economía. Idea, diseño didáctico, textos y dirección del proyecto. ${AUTORIA}.</p></section>
+        <section><h3>Licencia: uso educativo, sin fines comerciales</h3>
+          <p>Puedes usar, copiar y adaptar este juego en clase y para aprender, citando al autor. <b>No se puede usar para ganar dinero</b>: ni venderlo, ni cobrar por usarlo, ni meterlo en productos o servicios de pago.</p>
+          <ul><li>Contenido (textos, diseño, imágenes): ${enlace('https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es', 'Creative Commons BY-NC-SA 4.0')}.</li>
+          <li>Programa: ${enlace('https://polyformproject.org/licenses/noncommercial/1.0.0', 'PolyForm Noncommercial 1.0.0')}.</li></ul></section>
+        <section><h3>Datos</h3><p>Presupuesto real de las Administraciones públicas españolas, de fuentes oficiales; cada partida indica la suya. El apoyo ciudadano es una estimación del juego, no una encuesta.</p></section>
+        <section><h3>Música</h3><ul>${MUSICA.map(([d, t, a, u]) => `<li>${d}: ${enlace(u, esc(t))}, de ${esc(a)}.</li>`).join('')}</ul>
+          <p class="nota-cred">Pistas de Pixabay, con su propia ${enlace('https://pixabay.com/service/license-summary/', 'licencia de contenido')} (no forman parte de la licencia del juego).</p></section>
+        <section><h3>Hecho con ayuda de inteligencia artificial</h3><p>Personajes e ilustraciones: Google Flow. Voz: Google AI Studio (Gemini). Programación: Claude (Anthropic). Todo a partir de las indicaciones y bajo la revisión del autor.</p></section>
+        <section><h3>Otros</h3><p>Tipografía Manrope (SIL Open Font License). PDF creado con jsPDF (licencia MIT). Efectos de sonido creados con código.</p></section>
+      </div>`);
+  }
+
   function hojaInforme() {
     const just = LS.get('justif', '');
     abrirHoja(`<p class="etiqueta">Informe para entregar</p><h2>Descarga tu propuesta en PDF</h2>
@@ -1633,6 +1661,7 @@
     else if (a === 'buscar') buscador();
     else if (a === 'anim') { ajustes.anim = !ajustes.anim; LS.set('ajustes', ajustes); document.documentElement.classList.toggle('sin-anim', !ajustes.anim); pintar(); aviso(ajustes.anim ? 'Animaciones activadas' : 'Animaciones desactivadas', 'rayo'); }
     else if (a === 'pdf') hojaInforme();
+    else if (a === 'creditos') hojaCreditos();
     else if (a === 'exportar') exportarPartida();
     else if (a === 'importar') importarPartida();
     else if (a === 'tutorial') tutorial(0);

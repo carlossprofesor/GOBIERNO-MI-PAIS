@@ -1,3 +1,4 @@
+/* © 2026 Carlos Sánchez Criado · Gobierno mi país · Licencia PolyForm Noncommercial 1.0.0 (ver LICENCIA.md) */
 /* Informe en PDF de «Gobierno mi país». Recibe los datos ya preparados y dibuja un A4.
    Usa jsPDF (js/vendor/jspdf.umd.min.js), que se carga solo al pedir el informe. */
 (function () {
@@ -44,6 +45,7 @@
       doc.setFontSize(7.5); color(C.gris);
       texto(`Gobierno mi país · Simulación educativa con datos oficiales. El apoyo ciudadano es una estimación, no una encuesta.`, M, 289);
       texto(`Página ${pag}`, W - M, 289, { align: 'right' });
+      texto('© 2026 Carlos Sánchez Criado · Uso educativo, prohibido el uso comercial (CC BY-NC-SA 4.0)', M, 292.5);
     };
     const salto = (alto) => { if (y + alto > 280) { pie(); doc.addPage(); pag++; y = 18; } };
     const titulo = (t) => {

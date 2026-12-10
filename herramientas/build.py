@@ -1,3 +1,4 @@
+# © 2026 Carlos Sánchez Criado · Gobierno mi país · Licencia PolyForm Noncommercial 1.0.0 (ver LICENCIA.md)
 import csv, json, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from fuentes import SRC

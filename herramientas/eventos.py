@@ -1,3 +1,4 @@
+# © 2026 Carlos Sánchez Criado · Gobierno mi país · Licencia PolyForm Noncommercial 1.0.0 (ver LICENCIA.md)
 # Pestaña «Eventos» de la hoja de partidas (revisión 75), copiada tal cual (sin la columna de fórmula «aviso»).
 EVENTOS_HEAD = ["id", "nombre", "tipo", "que_paso", "cuando", "que_hizo_el_gobierno", "coste_oficial_millones",
                 "impacto_leve_pct_pib", "impacto_medio_pct_pib", "impacto_fuerte_pct_pib", "mejora_o_empeora", "efecto",

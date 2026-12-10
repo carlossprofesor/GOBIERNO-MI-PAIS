@@ -1,3 +1,4 @@
+# © 2026 Carlos Sánchez Criado · Gobierno mi país · Licencia PolyForm Noncommercial 1.0.0 (ver LICENCIA.md)
 # Pestaña «Niveles» de la hoja de partidas (revisión 75), copiada tal cual.
 # cifra_clave: el valor que calcula la hoja con sus fórmulas.
 NIVELES_HEAD = ["id", "orden", "nombre", "texto_reto", "dificultad", "años", "cambios_iniciales", "bloqueadas",

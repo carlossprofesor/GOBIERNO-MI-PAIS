@@ -1,3 +1,4 @@
+/* © 2026 Carlos Sánchez Criado · Gobierno mi país · Licencia PolyForm Noncommercial 1.0.0 (ver LICENCIA.md) */
 /* Personajes ilustrados de «Gobierno mi país» (imágenes de Google Flow ya recortadas).
    pj = { sexo: 'hombre'|'mujer', edad: 18|40|70, piel: 'clara'|'morena'|'negra', estilo: 'clasico'|… }
    Cada personaje es una imagen con sus tres figuras (contento, normal, preocupado) en tres casillas iguales.
