@@ -32,6 +32,14 @@ P_EFECTO_A2,Efecto que queda el año 2,0.6,parte del efecto,Multiplicador,avanza
 P_EFECTO_A3,Efecto que queda el año 3,0.3,parte del efecto,Multiplicador,avanzado,El tercer año queda el 30 %.
 P_EFECTO_A4,Efecto que queda el año 4,0.1,parte del efecto,Multiplicador,avanzado,El cuarto año queda el 10 %.
 P_EFECTO_A5,Efecto que queda el año 5,0,parte del efecto,Multiplicador,avanzado,El quinto año ya no queda efecto.
+P_LP_INVERSION,Efecto a 5 años de la inversión pública,1,"€ de PIB por € invertido, el año 5",Efectos a 5 años,avanzado,"Las obras hacen al país más productivo. FMI (2014): en economías avanzadas, 1 punto del PIB más de inversión sube el PIB un 0,4 % el mismo año y un 1,5 % a los cuatro años si la inversión es eficiente; aquí se usa un valor más prudente (estimación de Claude)."
+P_LP_IDI,Efecto a 5 años de la investigación (I+D),0.5,"€ de PIB por € invertido, el año 5",Efectos a 5 años,avanzado,La investigación tarda en dar frutos; casi todo su efecto llega después de 5 años (estimación de Claude).
+P_LP_EDUCACION,Efecto a 5 años de la educación,0.3,"€ de PIB por € invertido, el año 5",Efectos a 5 años,avanzado,"Trabajadores mejor formados producen más, pero el efecto completo tarda décadas (estimación de Claude)."
+P_LP_A1,Parte del efecto a largo plazo que se nota el año 1,0,parte,Efectos a 5 años,avanzado,El primer año aún no se nota.
+P_LP_A2,Parte del efecto a largo plazo que se nota el año 2,0.25,parte,Efectos a 5 años,avanzado,Se va notando poco a poco.
+P_LP_A3,Parte del efecto a largo plazo que se nota el año 3,0.5,parte,Efectos a 5 años,avanzado,La mitad.
+P_LP_A4,Parte del efecto a largo plazo que se nota el año 4,0.75,parte,Efectos a 5 años,avanzado,Tres cuartos.
+P_LP_A5,Parte del efecto a largo plazo que se nota el año 5,1,parte,Efectos a 5 años,avanzado,Entero.
 P_K_RECESION,Multiplicador en una recesión,1.5,veces,Multiplicador,avanzado,"En una crisis el gasto público mueve más la economía; los impuestos, igual (Gechert y Rannenberg, 2018: el gasto sube 0,7-0,9 unidades en las recesiones y los impuestos no cambian)."
 P_K_ESTRES,Multiplicador con la deuda disparada,0.5,veces,Multiplicador,avanzado,"Si la deuda es muy alta, gastar más mueve menos la economía (Hernández de Cos y Moral-Benito, Banco de España: multiplicadores menores, incluso negativos, con estrés fiscal)."
 P_DEUDA_ESTRES,Deuda a partir de la cual empieza el estrés fiscal,110,% del PIB,Multiplicador,avanzado,"Desde aquí el gasto mueve cada vez menos la economía, poco a poco (estimación de Claude)."

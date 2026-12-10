@@ -88,6 +88,11 @@
       const pb = (p.P_PRIMA_PB ?? 3) * extra + (p.P_PRIMA_PB ?? 3) * Math.max(0, pct - (p.P_PRIMA_UMBRAL ?? 120));
       return pb / 10000;
     };
+    // ---- 3. Efectos a 5 años: la inversión, la I+D y la educación hacen al país más productivo ----
+    //    Por cada euro, el PIB acaba subiendo P_LP_* euros más el año 5, poco a poco (P_LP_A1 … A5). No es demanda: no sube precios.
+    const LP = { inversion: ['P_LP_INVERSION', 1], idi: ['P_LP_IDI', .5], educacion: ['P_LP_EDUCACION', .3] };
+    const rampa = [1, 2, 3, 4, 5].map(a => p['P_LP_A' + a] ?? [0, .25, .5, .75, 1][a - 1]);
+    const ofertaBase = Object.entries(LP).reduce((a, [tipo, [par, def]]) => a + (porTipo[tipo] || 0) * (p[par] ?? def), 0);
     function simular(kEst) {
       const efectos = Object.entries(porTipo).map(([tipo, v]) => {
         const k = kTipo(tipo) * (ES_IMPUESTO.has(tipo) ? 1 : kRec * kEst);
@@ -102,7 +107,8 @@
       const d5 = [{ anio: +d.anio, pct, deuda: D }], anios = [];
       crec.forEach((g, a) => {
         pib *= 1 + g / 100;
-        const dPIB = dPIB1 * queda[a] * pib / d.pib;
+        const oferta = ofertaBase * rampa[a] * pib / d.pib;
+        const dPIB = dPIB1 * queda[a] * pib / d.pib + oferta;
         const pibA = pib + dPIB;
         primaMarg = prima(pct, a);
         const i = i0 + primaMarg * Math.min(1, (p.P_RENUEVA ?? .12) * (a + 1));
@@ -110,7 +116,7 @@
         const saldo = prim * pib + t * dPIB - interes;
         D -= saldo; pct = D / pibA * 100;
         d5.push({ anio: +d.anio + 1 + a, pct, deuda: D, saldo });
-        anios.push({ anio: +d.anio + 1 + a, dPIB, dPIBpct: dPIB / pib * 100, def: -saldo / pibA * 100, interes, prima: primaMarg * 100 });
+        anios.push({ anio: +d.anio + 1 + a, dPIB, oferta, dPIBpct: dPIB / pib * 100, def: -saldo / pibA * 100, interes, prima: primaMarg * 100 });
       });
       return { efectos, bruto, politica, dPIB1, saldo1, def1: -saldo1 / pib1 * 100, d5, anios };
     }
@@ -143,7 +149,7 @@
       pen.push(apoyoPen);
     }
     return {
-      dG, dTr, dT, k, kTr, kBase, kRec, kEst, efectos, bruto: sim.bruto, politica, shock, dPIB1, dPIBpct, rango, rangoPct: rango.map(v => v / d.pib * 100),
+      dG, dTr, dT, k, kTr, kBase, kRec, kEst, ofertaBase, efectos, bruto: sim.bruto, politica, shock, dPIB1, dPIBpct, rango, rangoPct: rango.map(v => v / d.pib * 100),
       saldo1, def1, d5, anios, def5: anios[anios.length - 1].def,
       ocupados, empleoPct, empleos, ipc: ipcImp + ipcDem, ipcImp, ipcDem, pen, segunda: t * dPIB1
     };
