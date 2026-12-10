@@ -154,6 +154,36 @@
     titulo('Fuentes y fecha de los datos');
     parrafo(`Datos oficiales de ${x.anio}. Gasto por funciones de todas las administraciones públicas (IGAE), recaudación (Agencia Tributaria, IGAE), pensiones (Seguridad Social), población y PIB (INE). Cada partida tiene su fuente en la app.`, 9);
     if (x.fuentes.length) parrafo('Fuentes de las partidas cambiadas: ' + x.fuentes.join(' · '), 8.5);
+
+    // ---- Anexo para el profesor (página aparte, sin nombres) ----
+    const a = x.anexo;
+    if (a) {
+      pie(); doc.addPage(); pag++; y = 18;
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(15); color(C.noche); texto('Anexo para el profesor', M, y);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9); color(C.tinta2);
+      texto('Sin nombres. Datos para explicar los resultados de esta partida.', M, y + 6); y += 14;
+      parrafo(`Fecha: ${a.fecha} · Modo: ${a.modo} · ${a.reto} · Evento: ${a.evento}`, 9, C.tinta);
+      titulo('Código de la partida');
+      doc.setFont('courier', 'normal'); doc.setFontSize(8.5); color(C.tinta);
+      for (const l of doc.splitTextToSize(limpio(a.codigo), AN)) { salto(4.5); doc.text(l, M, y); y += 4; }
+      y += 2;
+      parrafo('Con este código se repite el cálculo exacto de la partida (herramientas/reproducir.py del juego).', 8);
+      if (a.anios) {
+        titulo('Año a año');
+        tabla([{ t: 'Año', w: 16 }, { t: 'PIB', w: 22, a: 'right' }, { t: 'Empleos', w: 24, a: 'right' }, { t: 'Déficit', w: 20, a: 'right' }, { t: 'Deuda', w: 20, a: 'right' }, { t: 'Prima (pb)', w: 20, a: 'right' }, { t: 'Cicatriz', w: 28, a: 'right' }, { t: 'Oferta', w: 28, a: 'right' }], a.anios);
+        parrafo('Es la proyección a 5 años: ya cuenta el crecimiento previsto del PIB, por eso el déficit de su primer año puede ser algo menor que el del presupuesto (el de la barra del juego). Prima en puntos básicos; cicatriz = PIB perdido para siempre; oferta = PIB extra por inversión, I+D y educación.', 8);
+        titulo('Primer año: qué movió el PIB');
+        if (a.efectos.length) tabla([{ t: 'Tipo de gasto o impuesto', w: 74 }, { t: 'Cambio', w: 34, a: 'right' }, { t: 'Multiplicador', w: 32, a: 'right' }, { t: 'PIB', w: 38, a: 'right' }], a.efectos);
+        a.notas.forEach(n => parrafo(n, 8.5));
+        if (a.impuestos.length) {
+          titulo('Impuestos: cuánto se escapa');
+          tabla([{ t: 'Impuesto', w: 66 }, { t: 'Sin escape', w: 28, a: 'right' }, { t: 'Año 1', w: 28, a: 'right' }, { t: 'Año 5', w: 28, a: 'right' }, { t: 'Se escapa', w: 28, a: 'right' }], a.impuestos);
+        }
+      }
+      titulo('Apoyo por grupo');
+      tabla([{ t: 'Grupo', w: 82 }, { t: 'Impuestos (% ingreso)', w: 34, a: 'right' }, { t: 'Gastos (% ingreso)', w: 34, a: 'right' }, { t: 'Satisfacción', w: 28, a: 'right' }], a.grupos);
+      parrafo(a.apoyo, 8.5);
+    }
     pie();
     return doc.output('arraybuffer');
   }

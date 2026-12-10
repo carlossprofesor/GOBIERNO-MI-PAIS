@@ -1463,8 +1463,50 @@
       modo: RETO ? `Reto ${reto.nombre}` : 'Modo libre', dificultad: 'Modo: ' + NOMBRE_DIF[DIF] + (DIF === 'basico' ? ' (déficit, deuda y apoyo ciudadano)' : DIF === 'eventos' ? ' (efectos estimados en PIB, empleo y precios, y una noticia de última hora)' : ' (con efectos estimados en PIB, empleo y precios)'), reto,
       eco: e.eco ? { pib: (e.eco.dPIBpct >= 0 ? '+' : '-') + fmt(Math.abs(e.eco.dPIBpct), 2) + ' %', rango: e.eco.rangoPct.map(v => fmt(v, 2) + ' %').join(' a '), empleos: (e.eco.empleos >= 0 ? '+' : '-') + fmt(Math.abs(e.eco.empleos), 0), ipc: (e.eco.ipc >= 0 ? '+' : '-') + fmt(Math.abs(e.eco.ipc), 1) + ' puntos' } : null,
       evento: EVENTO && EVENTO.opcion ? (() => { const ev = evDato(EVENTO.id); return { titular: ev.titular_en_el_juego, gravedad: GRAV_TXT[EVENTO.grav] || EVENTO.grav, impacto: millones(EVENTO.impacto), respuesta: ev['opcion_' + EVENTO.opcion], real: `Esto pasó de verdad (${ev.cuando}): ${ev.que_paso} ${ev.que_hizo_el_gobierno}`, fuente: ev.fuente }; })() : null,
-      resumen, cambios, impuestos, pensiones, grupos, medallas: MEDALLAS.filter(m => m.ok(e)).map(m => m.nombre), justificacion, fuentes, avatar
+      resumen, cambios, impuestos, pensiones, grupos, medallas: MEDALLAS.filter(m => m.ok(e)).map(m => m.nombre), justificacion, fuentes, avatar,
+      anexo: anexoProfesor(e, hoy)
     };
+  }
+  // ---------- Anexo para el profesor: sin nombres, con los datos para explicar los resultados ----------
+  // El «código de la partida» permite repetir el cálculo exacto (herramientas/reproducir.py)
+  const TIPO_TXT = { consumo: 'Consumo público (sanidad, seguridad…)', educacion: 'Educación', idi: 'Investigación (I+D)', inversion: 'Inversión (obras)', pensiones: 'Pensiones y ayudas a familias',
+    paro: 'Paro y ayudas contra la pobreza', empresas: 'Ayudas a empresas, energía, agricultura', defensa: 'Defensa', exterior: 'UE y ayuda a otros países', mixto: 'Otros gastos generales',
+    consumo_imp: 'IVA y especiales', renta: 'IRPF y cotizaciones', sociedades: 'Sociedades', ricos: 'Impuestos de los que más tienen', otros_imp: 'Otros impuestos' };
+  function codigoPartida() {
+    const par = o => Object.entries(o).map(([k, v]) => `${k}:${+v.toFixed(3)}`).join(',');
+    const partes = ['GMP1', 'm=' + DIF, 'pct=' + par(J.st.pct), 'pts=' + par(J.st.pts)];
+    if (EVENTO && EVENTO.opcion) partes.push(`ev=${EVENTO.id},${EVENTO.opcion},${EVENTO.grav},${+(+EVENTO.pct).toFixed(3)}`);
+    if (RETO) partes.push(`reto=${RETO.r.id}${RETO.receta ? ',' + RETO.receta : ''}`);
+    return partes.join(';');
+  }
+  function anexoProfesor(e, hoy) {
+    const s1 = (v, n) => (v > 0 ? '+' : v < 0 ? '-' : '') + fmt(Math.abs(v), n);
+    const x = e.eco;
+    const a = {
+      fecha: hoy.toLocaleString('es-ES', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+      modo: NOMBRE_DIF[DIF], reto: RETO ? `${RETO.r.orden}. ${RETO.r.nombre}${RETO.receta ? ' (receta ' + RETO.receta + ')' : ''}` : 'Modo libre',
+      evento: EVENTO && EVENTO.opcion ? `${EVENTO.id}, gravedad ${GRAV_TXT[EVENTO.grav] || EVENTO.grav}, respuesta ${EVENTO.opcion}` : 'Ninguno',
+      codigo: codigoPartida()
+    };
+    if (x) {
+      a.anios = x.anios.map((y, i) => [String(y.anio), s1(y.dPIBpct, 2) + ' %', s1(Math.round(y.empleos), 0), fmt(y.def, 2) + ' %', fmt(x.d5[i + 1].pct, 1) + ' %', fmt(y.prima * 100, 0), millones(y.cicatriz, true), millones(y.oferta, true)]);
+      a.efectos = x.efectos.filter(f => Math.abs(f.euros) > 0.5).map(f => [TIPO_TXT[f.tipo] || f.tipo, millones(f.euros, true), fmt(f.k, 2), millones(f.pib, true)]);
+      a.notas = [`Multiplicador recesión ${fmt(x.kRec, 2)} · estrés de la deuda ${fmt(x.kEst, 2)} · PIB año 1 ${s1(x.dPIBpct, 2)} % (${millones(x.dPIB1, true)}) · empleos directos ${fmt(Math.round(x.directos || 0), 0)}`,
+        `Precios: demanda ${s1(x.ipcDem, 2)} · IVA y especiales ${s1(x.ipcImp, 2)} puntos · BCE ${s1(x.tipoBCE, 2)} puntos · largo plazo (10-20 años) ${s1(x.largoPct, 2)} % del PIB`];
+      // Impuestos: lo que se recauda sin escape (Básico), con escape el año 1 y el año 5 (Sociedades tarda)
+      const Jb = Motor.nuevo(D, { pct: { ...J.st.pct }, pts: { ...J.st.pts } }); Jb.st.avanzado = false;
+      const delta = (JJ, id) => D.tramos.some(t => t.id === id) ? JJ.deltaTramo(id) : JJ.tiposPartida[id] != null ? JJ.deltaTipo(id) : JJ.efReal(id) - D.P[id].imp;
+      const ids = Object.keys(J.st.pts).concat(Object.keys(J.st.pct).filter(id => J.esIngreso(id) && !(D.hijos[id] || []).length));
+      a.impuestos = ids.map(id => {
+        const t = D.tramos.find(z => z.id === id), b = delta(Jb, id), e1 = delta(J, id), e5 = e1 + (id === 'I01.IS' && J.socPendiente ? J.socPendiente() : 0);
+        const fuga = v => Math.abs(b) > 0.5 ? fmt((1 - v / b) * 100, 1) + ' %' : '-';
+        return [t ? `${D.P[t.pid].nombre.split(':')[0]}: ${t.nombre}` : D.P[id].nombre, millones(b, true), millones(e1, true), millones(e5, true), fuga(e5)];
+      });
+    }
+    a.grupos = e.ap.prin.slice().sort((p, q) => q.personas - p.personas).map(g => [g.nombre, s1(g.relI || 0, 2) + ' %', s1(g.relG || 0, 2) + ' %', fmt(g.sat, 1)]);
+    const pen = x && x.pen.length ? x.pen[x.pen.length - 1] : 0;
+    a.apoyo = `Apoyo total ${fmt(e.ap.total, 1)} · justicia ${s1(e.ap.justicia || 0, 2)} · castigo por déficit -${fmt(e.ap.penal || 0, 2)} · castigo por deuda a 5 años -${fmt(pen, 2)}`;
+    return a;
   }
   function exportarPartida() {
     const datos = { app: 'gobierno-mi-pais', version: 1, guardado: new Date().toISOString(), perfil: yo(), juego: { pct: J.st.pct, pts: J.st.pts }, progreso, visitas: [...visitas], ajustes, justif: LS.get('justif', ''), reto: LS.get('reto', null) };
