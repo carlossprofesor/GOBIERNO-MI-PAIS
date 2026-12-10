@@ -782,7 +782,7 @@
     { id: 'superavit', nombre: 'Primer superávit', txt: 'Entra más de lo que sale', icono: 'subida', a: '#20B99A', b: '#14957C', ok: e => e.c.saldo > 0 },
     { id: 'equilibrio', nombre: 'Cuentas en regla', txt: 'Déficit del 3 % o menos', icono: 'balanza', a: '#3986F6', b: '#2466D0', ok: e => hayCambios() && e.c.def <= 3 },
     { id: 'pensiones', nombre: 'Sin tocar pensiones', txt: 'Cuentas en regla sin bajar pensiones', icono: 'pension', a: '#F49B48', b: '#D9792A',
-      ok: e => hayCambios() && e.c.def <= 3 && !Object.keys(J.st.pct).some(k => (k === 'F10' || k === 'GASTO' || k.startsWith('F10.2') || k.startsWith('F10.3')) && J.st.pct[k] < 0) },
+      ok: e => hayCambios() && e.c.def <= 3 && !Object.keys(J.st.pct).some(k => J.st.pct[k] < 0 && (['GASTO', 'F10', 'F10.1', 'F10.2', 'F10.3'].includes(k) || IDS_PENS.includes(k))) },
     { id: 'explorador', nombre: 'Explorador', txt: 'Abre 5 fichas', icono: 'brujula', a: '#8B6CF2', b: '#6A4BD6', ok: () => visitas.size >= 5 },
     { id: 'eficiente', nombre: 'Gobierno eficiente', txt: 'Recorta en administración con apoyo de 50', icono: 'rayo', a: '#2C9FB3', b: '#1D7F91',
       ok: e => Object.keys(J.st.pct).some(k => k.startsWith('F01') && J.st.pct[k] < 0) && e.ap.total >= 50 },

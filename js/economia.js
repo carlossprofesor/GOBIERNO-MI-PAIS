@@ -70,6 +70,9 @@
     const queda = [1, 2, 3, 4, 5].map(a => p['P_EFECTO_A' + a] ?? 0);
     const i0 = c.int / d.deuda0;                 // interés medio (sube si un evento encarece la deuda)
     const prim = (c.saldo + c.int) / d.pib;      // saldo primario de tu presupuesto, en % del PIB
+    // Las noticias son de un año: desde el segundo año, el saldo sin ellas (los intereses del BCE sí siguen)
+    const c2 = p.P_EVENTOS_UN_ANIO && J.cuentasSinEventos && Object.keys(J.st.abs || {}).length ? J.cuentasSinEventos() : c;
+    const prim2 = (c2.saldo + c2.int) / d.pib;
     const basePct = base.d5 ? base.d5.map(x => x.pct) : null;   // deuda año a año con el presupuesto real
     // ---- 2. Lo que no es lineal ----
     // a) En una recesión solo el gasto mueve más (los impuestos, igual: Gechert y Rannenberg, 2018)
@@ -117,7 +120,16 @@
     const ipcImp = gfs ? (p.P_TRASLADO_IMP ?? 1) * consumoImp / gfs * 100 : 0;
     const okun = p.P_OKUN ?? 0;
     const empleosDe = (dPIB, pers, pibRef) => directos * (pers / (personal || 1)) + okun * (dPIB - pers) / pibRef * ocupados;
+    // Lo que mueve el PIB el dinero de las noticias (eventos): si son de un año, ese empujón no sigue los años siguientes
+    const IMP_EV = { 'I01.IRPF': 'renta', 'I01': 'renta', 'I02.IVA': 'consumo_imp', 'I02.ESP': 'consumo_imp', 'I02': 'otros_imp', 'I03': 'otros_imp', 'I04': 'renta', 'I01.IS': 'sociedades' };
+    const evPorTipo = {};
+    if (p.P_EVENTOS_UN_ANIO) for (const [id, v] of Object.entries(J.st.abs || {})) {
+      if (!v || id === 'INT' || !d.P[id]) continue;
+      if (d.raizDe[id] === 'GASTO') evPorTipo[tipoGasto(id)] = (evPorTipo[tipoGasto(id)] || 0) + v;
+      else if (IMP_EV[id]) evPorTipo[IMP_EV[id]] = (evPorTipo[IMP_EV[id]] || 0) - v;
+    }
     function simular(kEst) {
+      const evDem = Object.entries(evPorTipo).reduce((a, [tipo, v]) => a + v * kTipo(tipo) * (ES_IMPUESTO.has(tipo) ? 1 : kRec * kEst), 0);
       const efectos = Object.entries(porTipo).map(([tipo, v]) => {
         const k = kTipo(tipo) * (ES_IMPUESTO.has(tipo) ? 1 : kRec * kEst);
         return { tipo, euros: v, k, pib: k * v };
@@ -156,7 +168,7 @@
         const esc = pib / d.pib;
         const oferta = ofertaBase * rampa[a] * esc;
         const cicatriz = -eta * hueco / 100 * pib;                            // lo perdido en los años anteriores, para siempre
-        const demanda = dPIB1 * queda[a] * esc;
+        const demanda = (a ? (dPIB1 - evDem) * queda[a] : dPIB1) * esc;
         const dPIB = demanda + oferta + cicatriz;
         hueco += Math.max(0, -demanda / pib * 100);                             // solo la caída de demanda deja cicatriz (no la cicatriz misma)
         cicatrices.push(cicatriz);
@@ -170,7 +182,7 @@
         const paro = -empleosA * paroDeEmpleo * costeParado * esc;           // + si sube el paro
         const pens = a >= 1 ? pensBase * ipc / 100 * esc : 0;                  // desde el año siguiente
         const soc = socPend * (rampaSoc[a] - rampaSoc[0]) / Math.max(.01, 1 - rampaSoc[0]) * esc;   // empresas que van llegando (o yéndose)
-        const saldo = prim * pib + t * (dPIB + (pib + dPIB) * ipcDem / 100) - interes - paro - pens + soc;
+        const saldo = (a ? prim2 : prim) * pib + t * (dPIB + (pib + dPIB) * ipcDem / 100) - interes - paro - pens + soc;
         D -= saldo; pct = D / pibA * 100;
         d5.push({ anio: +d.anio + 1 + a, pct, deuda: D, saldo });
         anios.push({ anio: +d.anio + 1 + a, dPIB, oferta, cicatriz, dPIBpct: dPIB / pib * 100, def: -saldo / pibA * 100, interes, prima: primaMarg * 100, paro, pens, soc, empleos: empleosA });

@@ -181,8 +181,15 @@
     function conEstado(s, fn) { const bk = { pct: st.pct, pts: st.pts, abs: st.abs }; st.pct = s.pct; st.pts = s.pts; st.abs = s.abs || {}; try { return fn(); } finally { st.pct = bk.pct; st.pts = bk.pts; st.abs = bk.abs; } }
     const B = conEstado(vacio, cuentas);
 
+    // Las noticias (eventos) son de un año: desde el segundo año se quitan, salvo los intereses (si el BCE sube los tipos, siguen)
+    function cuentasSinEventos() {
+      const abs = {}; for (const k in st.abs) if (k === 'INT') abs[k] = st.abs[k];
+      return conEstado({ pct: st.pct, pts: st.pts, abs }, cuentas);
+    }
     function deuda5(c) {
       c = c || cuentas();
+      const unAnio = d.par.P_EVENTOS_UN_ANIO && Object.keys(st.abs).length ? cuentasSinEventos() : c;
+      const prim2 = (unAnio.saldo + unAnio.int) / d.pib;
       const g = ['P_CREC_2025', 'P_CREC_2026', 'P_CREC_2027', 'P_CREC_2028', 'P_CREC_2029'].map(k => d.par[k] || 0);
       // Interés medio: el de tus cuentas (sube si un evento encarece la deuda, como cuando el BCE sube los tipos)
       const i = c.int / d.deuda0;
@@ -191,7 +198,7 @@
       const out = [{ anio: +d.anio, pct: D / pib * 100, deuda: D }];
       g.forEach((gr, k) => {
         pib *= 1 + gr / 100;
-        const saldo = prim * pib - i * D;
+        const saldo = (k ? prim2 : prim) * pib - i * D;
         D -= saldo;
         out.push({ anio: +d.anio + 1 + k, pct: D / pib * 100, deuda: D, saldo });
       });
@@ -336,7 +343,7 @@
     }
 
     return {
-      d, st, B, ef, efReal, cuentas, deuda5, apoyo, setPct, setPts, deshacer, reiniciar, de1000, esIngreso, tipoActual, tiposPartida,
+      d, st, B, ef, efReal, cuentas, cuentasSinEventos, deuda5, apoyo, setPct, setPts, deshacer, reiniciar, de1000, esIngreso, tipoActual, tiposPartida,
       bloqueada: id => BLOQUEADAS[id] || null, hayHist: () => hist.length > 0, limpiarHist: () => { hist.length = 0; }, foto, tramosDe, deltaTramos, deltaTramo, deltaTipo, socPendiente
     };
   }
