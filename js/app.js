@@ -117,7 +117,9 @@
     const e = { c, d5, deuda: d5[d5.length - 1].pct, ap };
     if (DIF !== 'basico' && BASE) {
       const crisis = RETO && RETO.r.avanzado;
-      const eco = Economia.calcular(J, D, BASE, { recesion: !!crisis, shock: (ef ? ef.pib : 0) + (crisis ? -0.03 * D.pib : 0) });
+      // Una noticia que hunde el PIB más de P_CRISIS_UMBRAL % se trata como una crisis (el gasto mueve más y deja más cicatrices)
+      const shockEv = ef ? ef.pib : 0, umbralCrisis = (D.par.P_CRISIS_UMBRAL ?? 1) / 100 * D.pib;
+      const eco = Economia.calcular(J, D, BASE, { recesion: !!crisis || shockEv <= -umbralCrisis, shock: shockEv + (crisis ? -0.03 * D.pib : 0), rescate: ef ? ef.rescate : 0 });
       e.c = Object.assign({}, c, { def: eco.def1, saldo: eco.saldo1 });
       e.d5 = eco.d5; e.deuda = eco.d5[eco.d5.length - 1].pct; e.eco = eco;
       // El castigo por déficit, con el déficit que ve el alumno (con los efectos en la economía)
@@ -1475,7 +1477,7 @@
   // El «código de la partida» permite repetir el cálculo exacto (herramientas/reproducir.py)
   const TIPO_TXT = { consumo: 'Consumo público (sanidad, seguridad…)', educacion: 'Educación', idi: 'Investigación (I+D)', inversion: 'Inversión (obras)', pensiones: 'Pensiones y ayudas a familias',
     paro: 'Paro y ayudas contra la pobreza', empresas: 'Ayudas a empresas, energía, agricultura', defensa: 'Defensa', exterior: 'UE y ayuda a otros países', mixto: 'Otros gastos generales',
-    consumo_imp: 'IVA y especiales', renta: 'IRPF y cotizaciones', sociedades: 'Sociedades', ricos: 'Impuestos de los que más tienen', otros_imp: 'Otros impuestos' };
+    rescate: 'Rescate de bancos', consumo_imp: 'IVA y especiales', renta: 'IRPF y cotizaciones', sociedades: 'Sociedades', ricos: 'Impuestos de los que más tienen', otros_imp: 'Otros impuestos' };
   function codigoPartida() {
     const par = o => Object.entries(o).map(([k, v]) => `${k}:${+v.toFixed(3)}`).join(',');
     const partes = ['GMP1', 'm=' + DIF, 'pct=' + par(J.st.pct), 'pts=' + par(J.st.pts)];
@@ -1649,7 +1651,7 @@
   const evDato = id => D.eventos.find(x => x.id === id);
   // Lee un efecto escrito con las palabras de la leyenda de la pestaña Eventos
   function leerEfecto(txt, impacto) {
-    const out = { abs: {}, apoyo: {}, pib: 0, oblig: [] };
+    const out = { abs: {}, apoyo: {}, pib: 0, oblig: [], rescate: 0 };
     for (let parte of String(txt || '').split(';')) {
       parte = parte.trim();
       if (parte.includes('|')) {
@@ -1659,9 +1661,10 @@
       parte = parte.replace(/\((básico|avanzado)\)/g, '').trim();
       if (!parte || parte === 'nada') continue;
       let m;
-      if ((m = parte.match(/^(gasto|ingreso) ([A-Z][A-Z0-9.]*) ([+-])\s*([\d,]*)\s*×\s*impacto$/))) {
+      if ((m = parte.match(/^(gasto|ingreso|rescate) ([A-Z][A-Z0-9.]*) ([+-])\s*([\d,]*)\s*×\s*impacto$/))) {
         const v = (m[3] === '-' ? -1 : 1) * (m[4] ? numES(m[4]) : 1) * impacto;
         if (D.P[m[2]]) out.abs[m[2]] = (out.abs[m[2]] || 0) + v;
+        if (m[1] === 'rescate') out.rescate += v;   // dinero para salvar bancos: cuenta como gasto, pero casi no mueve la demanda
       } else if ((m = parte.match(/^pib ([+-])\s*([\d,]*)\s*×?\s*impacto\s*÷\s*P_T$/))) {
         out.pib += (m[1] === '-' ? -1 : 1) * (m[2] ? numES(m[2]) : 1) * impacto / D.par.P_T;
       } else if ((m = parte.match(/^apoyo (\w+) ([+-])\s*([\d,]+)$/))) {
@@ -1678,9 +1681,11 @@
     const a = leerEfecto(ev.efecto_automatico, EVENTO.impacto), b = leerEfecto(ev['efecto_' + EVENTO.opcion], EVENTO.impacto);
     const abs = Object.assign({}, a.abs); for (const k in b.abs) abs[k] = (abs[k] || 0) + b.abs[k];
     const apoyo = Object.assign({}, a.apoyo); for (const k in b.apoyo) apoyo[k] = (apoyo[k] || 0) + b.apoyo[k];
-    return { abs, apoyo, pib: a.pib + b.pib, oblig: a.oblig.concat(b.oblig) };
+    // Si la noticia es una crisis que hunde el PIB, sus medidas duran lo que dura la crisis (se apagan como ella); si no, un año
+    const persiste = /pib\s*-/.test(String(ev.efecto_automatico) + ';' + String(ev['efecto_' + EVENTO.opcion]));
+    return { abs, apoyo, pib: a.pib + b.pib, oblig: a.oblig.concat(b.oblig), rescate: a.rescate + b.rescate, persiste };
   }
-  function aplicarEvento() { const ef = efectosEvento(); J.st.abs = ef ? ef.abs : {}; }
+  function aplicarEvento() { const ef = efectosEvento(); J.st.abs = ef ? ef.abs : {}; J.st.absPersiste = !!(ef && ef.persiste); }
   function tareaEvento() { const ef = efectosEvento(); return ef && ef.oblig[0]; }
   function sumaAbs(raiz) { const ef = efectosEvento(); if (!ef) return 0; return Object.keys(ef.abs).filter(k => D.raizDe[k] === raiz).reduce((a, k) => a + ef.abs[k], 0); }
   function textoTarea(e) {

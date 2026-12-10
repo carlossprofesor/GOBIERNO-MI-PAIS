@@ -198,7 +198,9 @@
       const out = [{ anio: +d.anio, pct: D / pib * 100, deuda: D }];
       g.forEach((gr, k) => {
         pib *= 1 + gr / 100;
-        const saldo = (k ? prim2 : prim) * pib - i * D;
+        // Peso de la noticia cada año: 1 el primero; luego 0, o lo que queda de la crisis si la noticia es una crisis
+        const w = k === 0 ? 1 : st.absPersiste ? (d.par['P_EFECTO_A' + (k + 1)] ?? 0) : 0;
+        const saldo = (prim2 + (prim - prim2) * w) * pib - i * D;
         D -= saldo;
         out.push({ anio: +d.anio + 1 + k, pct: D / pib * 100, deuda: D, saldo });
       });

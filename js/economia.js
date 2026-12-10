@@ -10,7 +10,7 @@
   // Multiplicador de cada tipo de gasto e impuesto: [parámetro de la hoja, valor si falta]
   const MULT = {
     consumo: ['P_KM_CONSUMO', .8], inversion: ['P_KM_INVERSION', .5], idi: ['P_KM_IDI', .6], educacion: ['P_KM_EDUCACION', .8],
-    pensiones: ['P_KM_PENSIONES', .5], paro: ['P_KM_PARO', .8], empresas: ['P_KM_EMPRESAS', .6], defensa: ['P_KM_DEFENSA', .5], exterior: ['P_KM_EXTERIOR', .1], mixto: ['P_KM_MIXTO', .25],
+    pensiones: ['P_KM_PENSIONES', .5], paro: ['P_KM_PARO', .8], empresas: ['P_KM_EMPRESAS', .6], defensa: ['P_KM_DEFENSA', .5], exterior: ['P_KM_EXTERIOR', .1], mixto: ['P_KM_MIXTO', .25], rescate: ['P_KM_RESCATE', .1],
     consumo_imp: ['P_KT_CONSUMO', .5], renta: ['P_KT_RENTA', .4], sociedades: ['P_KT_SOCIEDADES', .3], ricos: ['P_KT_RICOS', .15], otros_imp: ['P_KT_OTROS', .3]
   };
   // Tipo de cada partida de gasto (gana el prefijo más largo); lo que no está aquí es consumo público
@@ -48,6 +48,9 @@
       for (const id of hojasDe(d, f)) { const v = cambio(id); hojas += v; sumar(tipoGasto(id), v); }
       sumar(tipoGasto(f), cambio(f) - hojas);
     }
+    // Rescate de bancos (noticia): cuenta como gasto, pero casi no mueve la demanda (sale de «ayudas a empresas»)
+    const rescate = opc.rescate || 0;
+    if (rescate) { sumar(tipoGasto('F04.1'), -rescate); sumar('rescate', rescate); }
     // Impuestos (en negativo: subir impuestos resta). Lo que pagan las rentas altas, aparte.
     const anc = id => { let a = 1, x = d.P[id].padre; while (x) { a *= 1 + (J.st.pct[x] || 0) / 100; x = d.P[x].padre; } return a; };
     let ricos = ['I03.PATR', 'I03.SUCES'].reduce((a, id) => a + cambio(id), 0);
@@ -128,6 +131,13 @@
       if (d.raizDe[id] === 'GASTO') evPorTipo[tipoGasto(id)] = (evPorTipo[tipoGasto(id)] || 0) + v;
       else if (IMP_EV[id]) evPorTipo[IMP_EV[id]] = (evPorTipo[IMP_EV[id]] || 0) - v;
     }
+    if (rescate && p.P_EVENTOS_UN_ANIO) { evPorTipo[tipoGasto('F04.1')] = (evPorTipo[tipoGasto('F04.1')] || 0) - rescate; evPorTipo.rescate = rescate; }
+    // Empleo público: si se mantiene el gasto, los empleos que crea (y su parte del PIB, que son sus sueldos) se mantienen;
+    // lo que se apaga con los años es el arrastre sobre el resto de la economía. Lo de las noticias dura solo un año.
+    const personalEv = Object.entries(evPorTipo).reduce((a, [tipo, v]) => a + v * (PERSONAL[tipo] ? (p[PERSONAL[tipo][0]] ?? PERSONAL[tipo][1]) : 0), 0);
+    const persFijo = personal - personalEv;
+    // Peso de la noticia cada año: 1 el primero; luego 0, o lo que queda de la crisis (P_EFECTO_A*) si la noticia es una crisis
+    const wEv = queda.map((q, a) => a === 0 ? 1 : J.st.absPersiste ? q : 0);
     function simular(kEst) {
       const evDem = Object.entries(evPorTipo).reduce((a, [tipo, v]) => a + v * kTipo(tipo) * (ES_IMPUESTO.has(tipo) ? 1 : kRec * kEst), 0);
       const efectos = Object.entries(porTipo).map(([tipo, v]) => {
@@ -168,7 +178,7 @@
         const esc = pib / d.pib;
         const oferta = ofertaBase * rampa[a] * esc;
         const cicatriz = -eta * hueco / 100 * pib;                            // lo perdido en los años anteriores, para siempre
-        const demanda = (a ? (dPIB1 - evDem) * queda[a] : dPIB1) * esc;
+        const demanda = (a ? (dPIB1 - evDem - persFijo) * queda[a] + persFijo + evDem * wEv[a] : dPIB1) * esc;
         const dPIB = demanda + oferta + cicatriz;
         hueco += Math.max(0, -demanda / pib * 100);                             // solo la caída de demanda deja cicatriz (no la cicatriz misma)
         cicatrices.push(cicatriz);
@@ -178,11 +188,11 @@
         const bce = perfilBCE.slice(0, a + 1).reduce((x, f) => x + f * tipoBCE * (p.P_RENUEVA ?? .12), 0);
         const i = i0 + primaMarg * renueva + bce;
         const interes = i * D;
-        const empleosA = empleosDe(dPIB - oferta, personal * queda[a] * esc, pib);   // la oferta sube la productividad, no el empleo (Okun es para la demanda)
+        const empleosA = empleosDe(dPIB - oferta, (a ? persFijo + personalEv * wEv[a] : personal) * esc, pib);   // la oferta sube la productividad, no el empleo (Okun es para la demanda)
         const paro = -empleosA * paroDeEmpleo * costeParado * esc;           // + si sube el paro
         const pens = a >= 1 ? pensBase * ipc / 100 * esc : 0;                  // desde el año siguiente
         const soc = socPend * (rampaSoc[a] - rampaSoc[0]) / Math.max(.01, 1 - rampaSoc[0]) * esc;   // empresas que van llegando (o yéndose)
-        const saldo = (a ? prim2 : prim) * pib + t * (dPIB + (pib + dPIB) * ipcDem / 100) - interes - paro - pens + soc;
+        const saldo = (prim2 + (prim - prim2) * wEv[a]) * pib + t * (dPIB + (pib + dPIB) * ipcDem / 100) - interes - paro - pens + soc;
         D -= saldo; pct = D / pibA * 100;
         d5.push({ anio: +d.anio + 1 + a, pct, deuda: D, saldo });
         anios.push({ anio: +d.anio + 1 + a, dPIB, oferta, cicatriz, dPIBpct: dPIB / pib * 100, def: -saldo / pibA * 100, interes, prima: primaMarg * 100, paro, pens, soc, empleos: empleosA });
