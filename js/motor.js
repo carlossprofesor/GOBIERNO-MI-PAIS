@@ -223,7 +223,8 @@
       });
     }
     function apoyo() {
-      const acc = { prin: {}, capa: {} };
+      // El dinero de los impuestos y el de los gastos se cuentan por separado: perder duele más que ganar
+      const accI = { prin: {}, capa: {} }, accG = { prin: {}, capa: {} };
       for (const id in d.P) {
         if (d.hijos[id] && d.hijos[id].length) continue;
         const ing = esIngreso(id);
@@ -231,35 +232,46 @@
         let anc = 1, x = d.P[id].padre;
         while (x) { anc *= factor(x); x = d.P[x].padre; }
         const dPct = (base * factor(id) - base - fuga(id)) * anc + base * (anc - 1);
-        if (Math.abs(dPct) > 1e-9) repartir(ing ? -dPct : dPct, d.P[id].grupos, acc);
-        if (ing && deltaTipo(id)) repartir(-deltaTipo(id) * anc, d.P[id].grupos, acc);
+        if (Math.abs(dPct) > 1e-9) repartir(ing ? -dPct : dPct, d.P[id].grupos, ing ? accI : accG);
+        if (ing && deltaTipo(id)) repartir(-deltaTipo(id) * anc, d.P[id].grupos, accI);
       }
       for (const t of d.tramos) {
         let anc = 1, x = t.pid;
         while (x) { anc *= factor(x); x = d.P[x].padre; }
         const dt = deltaBase(t.imp, t.tipoImp, st.pts[t.id] || 0, t.id) * anc;
-        if (dt) repartir(-dt, GRUPOS_TRAMO[t.id] || d.P[t.pid].grupos, acc);
+        if (dt) repartir(-dt, GRUPOS_TRAMO[t.id] || d.P[t.pid].grupos, accI);
       }
       const sens = d.par.P_SENSIB ?? 5, ini = d.par.P_APOYO_INICIO ?? 50;
-      const fila = (g, m) => {
-        const eur = (m || 0) * 1e6 / g.personas;
-        const rel = eur / g.ingreso * 100;
-        return { id: g.id, nombre: g.nombre, tipo: g.tipo, personas: g.personas, eur, rel, sat: Math.max(0, Math.min(100, ini + sens * rel)) };
+      // Apoyo no lineal (en los tres modos):
+      //  · pagar más impuestos cuenta P_APOYO_IMPUESTOS veces y recibir menos gasto P_APOYO_RECORTES veces (lo que se gana cuenta 1)
+      //  · los cambios muy pequeños casi no se notan: por debajo de P_APOYO_UMBRAL % del ingreso cuentan poco
+      //  · los muy grandes se saturan: un grupo se aleja como mucho P_APOYO_TOPE puntos de la satisfacción inicial
+      const kImp = d.par.P_APOYO_IMPUESTOS ?? 1.5, kRec = d.par.P_APOYO_RECORTES ?? 1.25;
+      const u = d.par.P_APOYO_UMBRAL ?? .1, tope = d.par.P_APOYO_TOPE ?? 40;
+      const fila = (g, mI, mG) => {
+        const pp = m => (m || 0) * 1e6 / g.personas;
+        const eurI = pp(mI), eurG = pp(mG), eur = eurI + eurG;
+        const relI = eurI / g.ingreso * 100, relG = eurG / g.ingreso * 100, rel = relI + relG;
+        const x = relI * (relI < 0 ? kImp : 1) + relG * (relG < 0 ? kRec : 1);
+        const xs = u > 0 ? x * x * x / (x * x + u * u) : x;
+        const z = sens * xs;   // puntos sin saturar
+        return { id: g.id, nombre: g.nombre, tipo: g.tipo, personas: g.personas, eur, rel, relI, relG, z, sat: satDe(z) };
       };
-      const prin = principales.map(g => fila(g, acc.prin[g.id]));
-      const capas = d.grupos.filter(g => g.tipo === 'capa').map(g => fila(g, acc.capa[g.id]));
+      const satDe = z => Math.max(0, Math.min(100, ini + (tope > 0 ? tope * Math.tanh(z / tope) : z)));
+      const prin = principales.map(g => fila(g, accI.prin[g.id], accG.prin[g.id]));
+      const capas = d.grupos.filter(g => g.tipo === 'capa').map(g => fila(g, accI.capa[g.id], accG.capa[g.id]));
       // Cada capa mueve la satisfacción de los grupos principales solo en la parte de personas que tiene en ellos
       for (const c of capas) {
-        const dif = c.sat - ini; if (!dif) continue;
+        if (!c.z) continue;
         for (const [p, f] of Object.entries(CAPAS[c.id] || {})) {
           const g = prin.find(x => x.id === p); if (!g) continue;
           const parte = Math.min(1, f * c.personas / g.personas);
-          g.sat = Math.max(0, Math.min(100, g.sat + dif * parte));
+          g.z += c.z * parte;
         }
       }
       // Sensación de justicia: si las rentas altas pagan más, el resto lo valora un poco (y al revés si pagan menos).
       // Sube como mucho P_JUSTICIA_MAX puntos y cada vez da menos (tanh). No cuenta para las propias rentas altas.
-      const pagoRicos = -(acc.capa.rentas_altas || 0);
+      const pagoRicos = -((accI.capa.rentas_altas || 0) + (accG.capa.rentas_altas || 0));
       const jMax = d.par.P_JUSTICIA_MAX ?? 0, jEsc = d.par.P_JUSTICIA_ESCALA || 2000;
       const justicia = jMax * Math.tanh(pagoRicos / jEsc);
       const ingMedio = (G.todos && G.todos.ingreso) || 16387, ric = G.rentas_altas;
@@ -267,8 +279,10 @@
         const f = Math.min(JUSTICIA_TOPE, ingMedio / G[g.id].ingreso);
         const sinRicos = 1 - Math.min(1, ric ? (CAPAS.rentas_altas[g.id] || 0) * ric.personas / g.personas : 0);
         g.justicia = justicia * f * sinRicos;
-        g.sat = Math.max(0, Math.min(100, g.sat + g.justicia));
+        g.z += g.justicia;
       }
+      // La saturación se aplica al final, a todo lo que siente cada grupo
+      for (const g of prin) g.sat = satDe(g.z);
       const tot = prin.reduce((a, g) => a + g.personas, 0);
       let total = prin.reduce((a, g) => a + g.sat * g.personas, 0) / tot;
       const c = cuentas();
