@@ -704,8 +704,8 @@ html.sin-anim *,html.sin-anim *::before,html.sin-anim *::after{animation-duratio
 .tuto-cara{width:64px;height:64px;border-radius:18px;overflow:hidden;background:var(--fondo-pj)}
 .tuto-cara svg{width:100%;height:100%;display:block}
 .tuto-burbuja p{font-weight:600;color:var(--tinta);font-size:var(--t-m)}
-.tuto-pie{display:flex;align-items:center;gap:8px;margin-top:12px}
-.tuto-pie span{font-size:var(--t-xs);font-weight:800;color:var(--tinta-3);margin-right:auto}
+.tuto-pie{display:flex;align-items:center;gap:6px;margin-top:12px}
+.tuto-pie span{font-size:var(--t-xs);font-weight:800;color:var(--tinta-3);margin-right:auto;white-space:nowrap}
 .tuto-pie .btn{min-height:40px;padding:0 14px;font-size:var(--t-s)}
 
 /* =====================================================================
@@ -846,3 +846,4 @@ h1,h2,h3{overflow-wrap:break-word;hyphens:auto}
 /* «Hazlo por mí»: personaje al azar */
 .azar-pj{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:var(--r-full);font-size:var(--t-s);font-weight:800;color:var(--electrico);background:#EAF2FE;box-shadow:inset 0 0 0 1.5px #CFE0FB}
 .azar-pj:active{transform:scale(.97)}
+.tuto-pie .tuto-atras{padding:0;width:40px;justify-content:center}

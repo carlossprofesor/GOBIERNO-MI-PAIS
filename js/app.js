@@ -1422,13 +1422,18 @@
     { sel: null, t: () => 'Tu partida se guarda sola en este dispositivo: si cierras y vuelves, sigue donde la dejaste. Para seguirla en otro ordenador o entregarla, en Resultados tienes «Guardar copia de la partida», «Cargar una copia» y el informe en PDF.' },
     { sel: '.destacada', t: () => 'Toca cualquier partida para verla y cambiarla con los botones o la barra. Abajo tienes los ingresos, los retos y tus resultados. ¡A gobernar!' }
   ];
-  function tutorial(i) {
-    i = i || 0;
+  // ¿Es el primer paso que se puede ver? (los que no tienen su botón en pantalla se saltan)
+  function primero(i) {
+    for (let k = 0; k < i; k++) { const p = PASOS_TUTO[k]; if (!p.sel || $(p.sel, actual && actual.el)) return false; }
+    return true;
+  }
+  function tutorial(i, dir) {
+    i = Math.max(0, i || 0); dir = dir || 1;
     $$('.tuto').forEach(x => x.remove());
     const paso = PASOS_TUTO[i];
     if (!paso) { LS.set('tutorial', true); Sonido.callar(); return; }
     const objetivo = paso.sel ? $(paso.sel, actual && actual.el) : null;
-    if (paso.sel && !objetivo) { tutorial(i + 1); return; }
+    if (paso.sel && !objetivo) { if (dir < 0 && i === 0) tutorial(1); else tutorial(i + dir, dir); return; }
     if (objetivo) objetivo.scrollIntoView({ block: 'center', behavior: reducido() ? 'auto' : 'smooth' });
     setTimeout(() => {
       const t = document.createElement('div'); t.className = 'tuto';
@@ -1441,12 +1446,14 @@
       }
       t.innerHTML = `${hueco || '<div class="tuto-velo"></div>'}<div class="tuto-burbuja ${objetivo ? (arriba ? 'arriba' : 'abajo') : 'centro'}" role="dialog" aria-live="polite">
         <span class="tuto-cara">${Personaje.cara(yo().pj, i === PASOS_TUTO.length - 1 ? 'contento' : 'normal')}</span>
-        <div><p>${esc(paso.t(yo().nick))}</p><div class="tuto-pie"><span>${i + 1} de ${PASOS_TUTO.length}</span><button class="btn btn-claro" data-tuto="fin">Saltar</button><button class="btn btn-oro" data-tuto="sig">${i === PASOS_TUTO.length - 1 ? '¡Vamos!' : 'Siguiente'}</button></div></div></div>`;
+        <div><p>${esc(paso.t(yo().nick))}</p><div class="tuto-pie"><span>${i + 1} de ${PASOS_TUTO.length}</span><button class="btn btn-claro" data-tuto="fin">Saltar</button>${primero(i) ? '' : `<button class="btn btn-claro tuto-atras" data-tuto="ant" aria-label="Paso anterior">${I('atras', 18)}</button>`}<button class="btn btn-oro" data-tuto="sig">${i === PASOS_TUTO.length - 1 ? '¡Vamos!' : 'Siguiente'}</button></div></div></div>`;
       document.body.appendChild(t);
       Sonido.voz('tutorial-' + String(i + 1).padStart(2, '0'));
       t.addEventListener('click', ev => {
         const b = ev.target.closest('[data-tuto]'); if (!b) return;
-        if (b.dataset.tuto === 'sig') tutorial(i + 1); else { t.remove(); LS.set('tutorial', true); Sonido.callar(); }
+        if (b.dataset.tuto === 'sig') tutorial(i + 1);
+        else if (b.dataset.tuto === 'ant') tutorial(i - 1, -1);
+        else { t.remove(); LS.set('tutorial', true); Sonido.callar(); }
       });
     }, objetivo ? 450 : 0);
   }
