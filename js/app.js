@@ -1649,7 +1649,16 @@
   }
   function lanzarEvento() {
     const lista = D.eventos.filter(x => x.efecto_automatico !== '' || x.opcion_1);
-    const ev = lista[Math.floor(Math.random() * lista.length)];
+    // Como una baraja: no se repite ninguna noticia hasta que han salido todas (se guarda en el dispositivo)
+    let mazo = (LS.get('barajaEv', []) || []).filter(id => lista.some(x => x.id === id));
+    if (!mazo.length) {
+      mazo = lista.map(x => x.id);
+      for (let k = mazo.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [mazo[k], mazo[r]] = [mazo[r], mazo[k]]; }
+      const ultima = LS.get('ultimaEv', null);
+      if (mazo.length > 1 && mazo[0] === ultima) mazo.push(mazo.shift()); // que no se repita al volver a barajar
+    }
+    const sig = mazo.shift(), ev = lista.find(x => x.id === sig);
+    LS.set('barajaEv', mazo); LS.set('ultimaEv', ev.id);
     const graves = Object.keys(GRAV).filter(g => ev[GRAV[g]] !== '');
     const grav = graves[Math.floor(Math.random() * graves.length)];
     const pct = numES(ev[GRAV[grav]]);
