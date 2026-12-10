@@ -142,12 +142,21 @@
       const nominal1 = d.pib * ipcDem / 100;                                   // la demanda sube los precios: más recaudación
       const saldo1 = c.saldo + t * (dPIB1 + nominal1) - paro1, pib1 = (d.pib + dPIB1) * (1 + ipcDem / 100);
       let D = d.deuda0, pib = d.pib, pct = D / pib * 100, primaMarg = 0;
+      // f) Cicatrices (histéresis): parte de lo que la economía cae por debajo de su nivel se pierde para siempre
+      //    (paro de larga duración, empresas que cierran, inversión que no se hace). Más en una crisis.
+      const eta = opc.recesion ? (p.P_CICATRIZ_CRISIS ?? .2) : (p.P_CICATRIZ_NORMAL ?? .05);
+      let hueco = 0;   // caída acumulada por debajo del nivel normal, en % del PIB
+      const cicatrices = [];
       const d5 = [{ anio: +d.anio, pct, deuda: D }], anios = [];
       crec.forEach((g, a) => {
         pib *= 1 + g / 100;
         const esc = pib / d.pib;
         const oferta = ofertaBase * rampa[a] * esc;
-        const dPIB = dPIB1 * queda[a] * esc + oferta;
+        const cicatriz = -eta * hueco / 100 * pib;                            // lo perdido en los años anteriores, para siempre
+        const demanda = dPIB1 * queda[a] * esc;
+        const dPIB = demanda + oferta + cicatriz;
+        hueco += Math.max(0, -(demanda + cicatriz) / pib * 100);
+        cicatrices.push(cicatriz);
         const pibA = (pib + dPIB) * (1 + ipcDem / 100);                        // PIB en euros corrientes
         primaMarg = prima(pct, a);
         const renueva = Math.min(1, (p.P_RENUEVA ?? .12) * (a + 1));
@@ -160,7 +169,7 @@
         const saldo = prim * pib + t * (dPIB + (pib + dPIB) * ipcDem / 100) - interes - paro - pens;
         D -= saldo; pct = D / pibA * 100;
         d5.push({ anio: +d.anio + 1 + a, pct, deuda: D, saldo });
-        anios.push({ anio: +d.anio + 1 + a, dPIB, oferta, dPIBpct: dPIB / pib * 100, def: -saldo / pibA * 100, interes, prima: primaMarg * 100, paro, pens, empleos: empleosA });
+        anios.push({ anio: +d.anio + 1 + a, dPIB, oferta, cicatriz, dPIBpct: dPIB / pib * 100, def: -saldo / pibA * 100, interes, prima: primaMarg * 100, paro, pens, empleos: empleosA });
       });
       return { efectos, bruto, politica, dPIB1, dPIBpct, ipc, ipcDem, tipoBCE, empleos1, paro1, saldo1, def1: -saldo1 / pib1 * 100, d5, anios };
     }
