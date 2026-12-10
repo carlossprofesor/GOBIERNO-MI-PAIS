@@ -130,6 +130,7 @@
     };
     const deltaBase = (base, tipo, pts, id) => base * pts / 100 - base * reduccion(pts, tipo, id) * (tipo + pts) / 100;
     const deltaTramos = pid => tramosDe(pid).reduce((a, t) => a + deltaBase(t.imp, t.tipoImp, st.pts[t.id] || 0, t.id), 0);
+    const deltaTramo = tid => { const t = d.tramos.find(x => x.id === tid); return t ? deltaBase(t.imp, t.tipoImp, st.pts[tid] || 0, tid) : 0; };
     const deltaTipo = pid => tiposPartida[pid] ? deltaBase(d.P[pid].imp / tiposPartida[pid] * 100, tiposPartida[pid], st.pts[pid] || 0, pid) : 0;
     // Patrimonio: si se sube lo que se recauda, en avanzado una parte se escapa (como mucho el 60 %)
     const fuga = id => {
@@ -292,7 +293,7 @@
 
     return {
       d, st, B, ef, efReal, cuentas, deuda5, apoyo, setPct, setPts, deshacer, reiniciar, de1000, esIngreso, tipoActual, tiposPartida,
-      bloqueada: id => BLOQUEADAS[id] || null, hayHist: () => hist.length > 0, limpiarHist: () => { hist.length = 0; }, foto, tramosDe, deltaTramos, deltaTipo
+      bloqueada: id => BLOQUEADAS[id] || null, hayHist: () => hist.length > 0, limpiarHist: () => { hist.length = 0; }, foto, tramosDe, deltaTramos, deltaTramo, deltaTipo
     };
   }
 
