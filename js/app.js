@@ -120,9 +120,13 @@
       const eco = Economia.calcular(J, D, BASE, { recesion: !!crisis, shock: (ef ? ef.pib : 0) + (crisis ? -0.03 * D.pib : 0) });
       e.c = Object.assign({}, c, { def: eco.def1, saldo: eco.saldo1 });
       e.d5 = eco.d5; e.deuda = eco.d5[eco.d5.length - 1].pct; e.eco = eco;
+      // El castigo por déficit, con el déficit que ve el alumno (con los efectos en la economía)
+      let apE = J.apoyo(eco.def1);
+      if (ef && Object.keys(ef.apoyo).length) apE = ajustarApoyo(apE, ef.apoyo);
+      e.ap = apE;
       const pen = eco.pen.length ? eco.pen[eco.pen.length - 1] : 0;
       if (pen) e.ap = Object.assign({}, e.ap, { total: Math.max(0, e.ap.total - pen) });
-      e.apoyoMin = Math.max(0, ap.total - Math.max(0, ...eco.pen, 0));
+      e.apoyoMin = Math.max(0, apE.total - Math.max(0, ...eco.pen, 0));
     }
     return e;
   }

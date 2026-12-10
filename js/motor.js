@@ -225,7 +225,8 @@
         else acc.prin[e.g] = (acc.prin[e.g] || 0) + parte;
       });
     }
-    function apoyo() {
+    // defEco: en Economista e Imprevistos, el déficit con los efectos en la economía (el que ve el alumno)
+    function apoyo(defEco) {
       // El dinero de los impuestos y el de los gastos se cuentan por separado: perder duele más que ganar
       // accV: lo mismo que accI pero pesado por lo visible que es cada impuesto (solo para la satisfacción, no para los euros)
       const accI = { prin: {}, capa: {} }, accG = { prin: {}, capa: {} }, accV = { prin: {}, capa: {} };
@@ -242,7 +243,7 @@
         if (ing && deltaTipo(id)) imp(-deltaTipo(id) * anc, d.P[id].grupos, id);
       }
       for (const t of d.tramos) {
-        let anc = 1, x = t.pid;
+        let anc = 1, x = d.P[t.pid].padre;   // como en las cuentas: el % de la partida no multiplica sus tramos
         while (x) { anc *= factor(x); x = d.P[x].padre; }
         const dt = deltaBase(t.imp, t.tipoImp, st.pts[t.id] || 0, t.id) * anc;
         if (dt) imp(-dt, GRUPOS_TRAMO[t.id] || d.P[t.pid].grupos, t.pid);
@@ -298,7 +299,7 @@
       let total = prin.reduce((a, g) => a + g.sat * g.personas, 0) / tot;
       const c = cuentas();
       const umbral = Math.max(d.par.P_LIM_DEF ?? 3, B.def);
-      const penal = Math.max(0, c.def - umbral) * (d.par.P_PEN_DEFICIT ?? 2);
+      const penal = Math.max(0, (defEco ?? c.def) - umbral) * (d.par.P_PEN_DEFICIT ?? 2);
       total = Math.max(0, Math.min(100, total - penal));
       const jTotal = prin.reduce((a, g) => a + (g.justicia || 0) * g.personas, 0) / tot;
       return { total, prin, capas, penal, pagoRicos, justicia: jTotal };

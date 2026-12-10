@@ -158,7 +158,7 @@
         const cicatriz = -eta * hueco / 100 * pib;                            // lo perdido en los años anteriores, para siempre
         const demanda = dPIB1 * queda[a] * esc;
         const dPIB = demanda + oferta + cicatriz;
-        hueco += Math.max(0, -(demanda + cicatriz) / pib * 100);
+        hueco += Math.max(0, -demanda / pib * 100);                             // solo la caída de demanda deja cicatriz (no la cicatriz misma)
         cicatrices.push(cicatriz);
         const pibA = (pib + dPIB) * (1 + ipcDem / 100);                        // PIB en euros corrientes
         primaMarg = prima(pct, a);
@@ -166,7 +166,7 @@
         const bce = perfilBCE.slice(0, a + 1).reduce((x, f) => x + f * tipoBCE * (p.P_RENUEVA ?? .12), 0);
         const i = i0 + primaMarg * renueva + bce;
         const interes = i * D;
-        const empleosA = empleosDe(dPIB, personal * queda[a] * esc, pib);
+        const empleosA = empleosDe(dPIB - oferta, personal * queda[a] * esc, pib);   // la oferta sube la productividad, no el empleo (Okun es para la demanda)
         const paro = -empleosA * paroDeEmpleo * costeParado * esc;           // + si sube el paro
         const pens = a >= 1 ? pensBase * ipc / 100 * esc : 0;                  // desde el año siguiente
         const soc = socPend * (rampaSoc[a] - rampaSoc[0]) / Math.max(.01, 1 - rampaSoc[0]) * esc;   // empresas que van llegando (o yéndose)
