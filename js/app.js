@@ -248,6 +248,23 @@
   function cerrarHoja() { if ($('.hoja')) Sonido.callar(); $$('.velo,.hoja').forEach(x => x.remove()); }
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('.hoja[data-fija]')) cerrarHoja(); });
 
+  // ---------- Confirmar antes de volver al presupuesto real (pedido por Carlos: evita borrar todo sin querer) ----------
+  function confirmarReinicio(enReto, hacer) {
+    const n = Object.keys(J.st.pct).length + Object.keys(J.st.pts).length;
+    const uno = n === 1, ev = !enReto && EVENTO;
+    const titulo = enReto ? '¿Empezar el reto de nuevo?' : '¿Volver al presupuesto real?';
+    let texto;
+    if (n) texto = (uno ? 'Se quitará el cambio que has hecho' : `Se quitarán los ${fmt(n, 0)} cambios que has hecho`) + (enReto ? ' en este reto' : '') + (ev ? ' y se cerrará la noticia de última hora' : '') + '.'
+      + ` Si te equivocas, puedes ${uno ? 'recuperarlo' : 'recuperarlos'} con la flecha de deshacer.`;
+    else texto = ev ? 'Se cerrará la noticia de última hora.' : 'Se quitarán tus cambios en este reto.';
+    abrirHoja(`<p class="etiqueta">${I('reiniciar', 16)} Cuidado</p><h2>${titulo}</h2><p class="explica">${texto}</p>
+      <div class="acciones confirmar"><button class="btn btn-claro" data-c="no">Cancelar</button><button class="btn btn-azul" data-c="si">${I('reiniciar', 20)} ${enReto ? 'Sí, empezar de nuevo' : 'Sí, volver'}</button></div>`, h => {
+      $('[data-c="no"]', h).addEventListener('click', cerrarHoja);
+      $('[data-c="si"]', h).addEventListener('click', () => { cerrarHoja(); hacer(); });
+      setTimeout(() => $('[data-c="no"]', h).focus(), 50);
+    });
+  }
+
   // ---------- Buscador ----------
   function buscador() {
     abrirHoja(`<h2>¿Qué quieres cambiar?</h2><div class="buscar-campo">${I('lupa', 24)}<input type="search" placeholder="Colegios, hospitales, jubilados…" aria-label="Buscar una partida" autocomplete="off"></div><div class="res-b"></div>`, h => {
@@ -1653,11 +1670,11 @@
     }
     const a = t.dataset.acc;
     if (a === 'deshacer') { if (J.deshacer()) { Sonido.efecto('deshacer'); cambio(); aviso('Cambio deshecho', 'deshacer'); } else aviso('No hay nada que deshacer', 'info'); }
-    else if (a === 'reiniciar' && RETO) { Sonido.efecto('reiniciar'); J.reiniciar(); aplicarCambiosReto(RETO.r); cambio(); aviso('Has vuelto al principio del reto', 'reiniciar'); }
+    else if (a === 'reiniciar' && RETO) confirmarReinicio(true, () => { Sonido.efecto('reiniciar'); J.reiniciar(); aplicarCambiosReto(RETO.r); cambio(); aviso('Has vuelto al principio del reto', 'reiniciar'); });
     else if (a === 'reto-info') infoReto();
     else if (a === 'reto-fin') terminarReto();
     else if (a === 'quien') hojaQuien(Ficha.id);
-    else if (a === 'reiniciar') { if (hayCambios() || EVENTO) { Sonido.efecto('reiniciar'); J.reiniciar(); EVENTO = null; LS.set('evento', null); aplicarEvento(); cambio(); aviso('Has vuelto al presupuesto real', 'reiniciar'); if (actual.r === 'resultados') pintar(); } else aviso('Ya estás en el presupuesto real', 'info'); }
+    else if (a === 'reiniciar') { if (hayCambios() || EVENTO) confirmarReinicio(false, () => { Sonido.efecto('reiniciar'); J.reiniciar(); EVENTO = null; LS.set('evento', null); aplicarEvento(); cambio(); aviso('Has vuelto al presupuesto real', 'reiniciar'); if (actual.r === 'resultados') pintar(); }); else aviso('Ya estás en el presupuesto real', 'info'); }
     else if (a === 'buscar') buscador();
     else if (a === 'anim') { ajustes.anim = !ajustes.anim; LS.set('ajustes', ajustes); document.documentElement.classList.toggle('sin-anim', !ajustes.anim); pintar(); aviso(ajustes.anim ? 'Animaciones activadas' : 'Animaciones desactivadas', 'rayo'); }
     else if (a === 'pdf') hojaInforme();

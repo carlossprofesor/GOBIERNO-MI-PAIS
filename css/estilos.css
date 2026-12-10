@@ -839,3 +839,6 @@ h1,h2,h3{overflow-wrap:break-word;hyphens:auto}
 .creditos ul{padding-left:18px;display:grid;gap:4px}
 .creditos a{color:var(--electrico);font-weight:700}
 .creditos .nota-cred{font-size:var(--t-xs);margin-top:6px}
+
+/* Confirmación de «volver al presupuesto real» */
+.acciones.confirmar{margin-top:var(--e4)}
