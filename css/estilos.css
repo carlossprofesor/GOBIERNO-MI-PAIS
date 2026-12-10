@@ -873,3 +873,17 @@ button.hud-yo:active{background:rgba(255,255,255,.08)}
 .menu-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#fff;color:var(--electrico);box-shadow:inset 0 0 0 1.5px #DCE6F3}
 .acciones.confirmar.salir{flex-wrap:wrap}
 .acciones.confirmar.salir .btn{flex:1 1 140px}
+
+/* Tarjeta de cada modo de juego */
+.modo-cab{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.modo-ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;flex:none;box-shadow:0 6px 14px rgba(20,38,61,.18)}
+.modo-ic.m-basico{background:linear-gradient(135deg,#5BD4BA,#1B9E86)}
+.modo-ic.m-avanzado{background:linear-gradient(135deg,#6FA8FF,#2E6FE0)}
+.modo-ic.m-eventos{background:linear-gradient(135deg,#FF9A8F,#D4524C)}
+.modo-lema{color:var(--tinta-2);font-weight:700;font-size:var(--t-s);margin-top:2px}
+.modo-ideas{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:10px}
+.modo-ideas li{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;font-size:var(--t-s);line-height:1.4;color:var(--tinta)}
+.modo-ideas li .ico{color:var(--turquesa);margin-top:2px}
+.opcion-dif{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;color:var(--tinta-3)}
+.opcion-dif .modo-ic{width:40px;height:40px;border-radius:12px;box-shadow:none}
+.opcion-dif b{color:var(--tinta)}

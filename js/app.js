@@ -24,7 +24,22 @@
   const visitas = new Set(LS.get('visitas', []));
   let D, J, RETOS = [], RETO = null, BASE_RETO, EVENTO = LS.get('evento', null);
   let DIF = LS.get('dificultad', 'basico');
-  const NOMBRE_DIF = { basico: 'Básico', avanzado: 'Avanzado', eventos: 'Avanzado con eventos' };
+  const NOMBRE_DIF = { basico: 'Básico', avanzado: 'Economista', eventos: 'Imprevistos' };
+  // Los tres modos de juego (nombres elegidos por Carlos). La voz de cada tarjeta es «modo-<clave>».
+  const MODOS = {
+    basico: { lema: 'Solo las cuentas', ic: 'balanza', voz: 'modo-basico', ideas: [
+      'Decides cuánto se gasta y cuánto se cobra de impuestos.',
+      'Ves al momento el déficit, la deuda dentro de 5 años y el apoyo de la gente.',
+      'Las cuentas son directas: si gastas 1.000 millones más, el déficit sube 1.000 millones.'] },
+    avanzado: { lema: 'Tus decisiones mueven la economía', ic: 'subida', voz: 'modo-economista', ideas: [
+      'Todo lo de Básico y, además, el PIB, el empleo y los precios.',
+      'Gastar más o bajar impuestos anima la economía; recortar o subir impuestos la frena.',
+      'Las cuentas se corrigen solas y los impuestos no se pueden subir sin límite.'] },
+    eventos: { lema: 'Y además, pasan cosas', ic: 'alerta', voz: 'modo-imprevistos', ideas: [
+      'Todo lo de Economista y, además, una noticia de última hora en cada partida.',
+      'Son hechos reales: guerras, crisis, pandemias, DANA, fondos europeos…',
+      'Tú eliges cómo responder, y eso cambia tus cuentas.'] }
+  };
   const progreso = LS.get('progreso', {});
   const app = $('#app');
   const reducido = () => !ajustes.anim || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -317,7 +332,7 @@
   function cargarDesdePortada() { confirmarCarga(() => importarPartida(() => { location.hash = '#resumen'; })); }
 
   // ---------- Nueva partida (borra la de este dispositivo; pedido por Carlos para los ordenadores compartidos) ----------
-  const CLAVES_PARTIDA = ['perfil', 'juego', 'evento', 'justif', 'progreso', 'recetas', 'reto', 'tutorial', 'visitas'];
+  const CLAVES_PARTIDA = ['perfil', 'juego', 'evento', 'justif', 'progreso', 'recetas', 'reto', 'tutorial', 'tutoModo', 'visitas'];
   function nuevaPartida() {
     abrirHoja(`<p class="etiqueta">${I('reiniciar', 16)} Cuidado</p><h2>¿Empezar una partida nueva?</h2>
       <p class="explica">Se borrará en este dispositivo la partida de <b>${esc(yo().nick)}</b>: su personaje, sus cambios, sus retos y sus medallas. No se puede deshacer.</p>
@@ -383,7 +398,7 @@
   </div>
   <div class="inicio-escena"><div class="inicio-heroe">${Personaje.img(p.pj, 'contento', 'Tu personaje')}<div class="bocadillo">¿Gobernamos?</div></div></div>
   <div class="inicio-panel">
-    <div class="difs-inicio" role="group" aria-label="Dificultad">${Object.keys(NOMBRE_DIF).map(k => `<button data-dif-ini="${k}" aria-pressed="${DIF === k}">${k === 'eventos' ? 'Con eventos' : NOMBRE_DIF[k]}</button>`).join('')}</div>
+    <div class="difs-inicio" role="group" aria-label="Modo de juego">${Object.keys(NOMBRE_DIF).map(k => `<button data-dif-ini="${k}" aria-pressed="${DIF === k}">${NOMBRE_DIF[k]}</button>`).join('')}</div>
     ${perfil ? `<button class="btn btn-oro btn-grande btn-ancho" data-ir="#resumen">${I('cupula', 24)} Continuar partida de ${esc(perfil.nick)}</button>
     <button class="btn btn-cristal btn-ancho" data-acc="nueva-partida">${I('reiniciar', 20)} Nueva partida</button>`
       : `<button class="btn btn-oro btn-grande btn-ancho" data-ir="#avatar">${I('cupula', 24)} Comenzar a gobernar</button>`}
@@ -519,7 +534,7 @@
   <button class="tarjeta cazabulos aparece" style="--i:1;margin-top:12px" data-ir="#mitos"><span class="tile" style="width:48px;height:48px;--a:#FF8F87;--b:#D4524C">${I('lupa', 24, '#fff')}</span><span><b>Cazabulos</b><small>¿Los políticos, la Casa Real o los inmigrantes se llevan el presupuesto? Mira los datos.</small></span>${I('flecha', 20)}</button>
 </div>`;
     },
-    montar(el) { barras(el); if (!LS.get('tutorial', false) && !RETO) setTimeout(() => { if (actual && actual.r === 'resumen') tutorial(0); }, 900); },
+    montar(el) { barras(el); if (!RETO && pasosPendientes().length) setTimeout(() => { if (actual && actual.r === 'resumen' && !$('.tuto') && !$('.hoja')) empezarTutorial(pasosPendientes()); }, 900); },
     refrescar(el, e) {
       const m = Math.max(e.c.G, e.c.I, BASE.c.G);
       const q = k => $(`[data-k="${k}"]`, el);
@@ -1183,7 +1198,7 @@
   function abrirReto(id) {
     const i = RETOS.findIndex(x => x.id === id), r = RETOS[i];
     if (!r) return;
-    if (r.avanzado && DIF === 'basico') { aviso('Este reto necesita la dificultad avanzada. Cámbiala tocando «Básico» arriba o en el inicio.', 'candado'); return; }
+    if (r.avanzado && DIF === 'basico') { aviso('Este reto solo se juega en los modos Economista o Imprevistos. Cambia el modo tocando «Modo: Básico» arriba.', 'candado'); return; }
     if (!desbloqueado(r, i)) { aviso('Consigue al menos una estrella en el reto anterior para desbloquearlo.', 'candado'); return; }
     abrirHoja(fichaReto(r) + `<div class="acciones" style="margin-top:16px"><button class="btn btn-claro" data-hoja="cerrar">Ahora no</button><button class="btn btn-oro" data-empezar="${r.id}">${I('retos', 20)} Empezar</button></div>`, h => {
       h.addEventListener('click', ev => {
@@ -1280,7 +1295,7 @@
       return `<div class="mapa-cab"><div class="contenedor">
         <p class="etiqueta" style="color:var(--dorado)">Modo retos</p><h1>Retos del Gobierno</h1>
         <p>Supera cada reto para desbloquear el siguiente. Cuantas más estrellas, mejor.</p>
-        <button class="chip-dif" data-acc="dif" style="margin-top:10px">Dificultad: ${NOMBRE_DIF[DIF]} · cambiar</button>
+        <button class="chip-dif" data-acc="dif" style="margin-top:10px">Modo: ${NOMBRE_DIF[DIF]} · cambiar</button>
         <div class="mapa-total"><span class="tile" style="width:44px;height:44px;--a:#FFD978;--b:#D9A23A">${I('estrella', 24, '#fff')}</span><div><b class="num">${tengo} / ${total}</b><small>estrellas conseguidas</small></div>
         ${RETO ? `<button class="btn btn-cristal" data-acc="reto-info" style="margin-left:auto;min-height:44px;font-size:var(--t-s)">Reto en curso: ${esc(RETO.r.nombre)}</button>` : ''}</div>
       </div></div>
@@ -1292,7 +1307,7 @@
           return `<button class="nivel ${estado} ${actual ? 'actual' : ''} aparece" style="--i:${i};top:${i * 120}px;left:${pos(i)}%" data-reto="${r.id}" aria-label="Reto ${r.orden}: ${esc(r.nombre)}">
             <span class="disco">${estado === 'bloqueado' || estado === 'avanzado' ? I('candado', 26) : `<b>${r.orden}</b>`}</span>
             <span class="est-n">${[0, 1, 2].map(k => `<i class="${k < e ? 'on' : ''}">${I('estrella', 14)}</i>`).join('')}</span>
-            <span class="nombre-n">${esc(r.nombre)}${r.avanzado ? '<small>Modo avanzado</small>' : ''}</span></button>`;
+            <span class="nombre-n">${esc(r.nombre)}${r.avanzado ? '<small>Economista o Imprevistos</small>' : ''}</span></button>`;
         }).join('')}
         <div style="height:${RETOS.length * 120}px"></div>
       </div></div>`;
@@ -1444,7 +1459,7 @@
     const hoy = new Date();
     return {
       nick: yo().nick, nombres, fecha: hoy.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }), anio: D.anio,
-      modo: RETO ? `Reto ${reto.nombre}` : 'Modo libre', dificultad: 'Dificultad: ' + NOMBRE_DIF[DIF] + (DIF === 'basico' ? ' (déficit, deuda y apoyo ciudadano)' : ' (con efectos estimados en PIB, empleo y precios)'), reto,
+      modo: RETO ? `Reto ${reto.nombre}` : 'Modo libre', dificultad: 'Modo: ' + NOMBRE_DIF[DIF] + (DIF === 'basico' ? ' (déficit, deuda y apoyo ciudadano)' : DIF === 'eventos' ? ' (efectos estimados en PIB, empleo y precios, y una noticia de última hora)' : ' (con efectos estimados en PIB, empleo y precios)'), reto,
       eco: e.eco ? { pib: (e.eco.dPIBpct >= 0 ? '+' : '-') + fmt(Math.abs(e.eco.dPIBpct), 2) + ' %', rango: e.eco.rangoPct.map(v => fmt(v, 2) + ' %').join(' a '), empleos: (e.eco.empleos >= 0 ? '+' : '-') + fmt(Math.abs(e.eco.empleos), 0), ipc: (e.eco.ipc >= 0 ? '+' : '-') + fmt(Math.abs(e.eco.ipc), 1) + ' puntos' } : null,
       evento: EVENTO && EVENTO.opcion ? (() => { const ev = evDato(EVENTO.id); return { titular: ev.titular_en_el_juego, gravedad: GRAV_TXT[EVENTO.grav] || EVENTO.grav, impacto: millones(EVENTO.impacto), respuesta: ev['opcion_' + EVENTO.opcion], real: `Esto pasó de verdad (${ev.cuando}): ${ev.que_paso} ${ev.que_hizo_el_gobierno}`, fuente: ev.fuente }; })() : null,
       resumen, cambios, impuestos, pensiones, grupos, medallas: MEDALLAS.filter(m => m.ok(e)).map(m => m.nombre), justificacion, fuentes, avatar
@@ -1471,7 +1486,7 @@
         (x.visitas || []).forEach(v => visitas.add(v)); LS.set('visitas', [...visitas]);
         if (typeof x.justif === 'string') LS.set('justif', x.justif);
         RETO = null; LS.set('reto', null);
-        LS.set('tutorial', true); // quien carga una copia ya ha jugado
+        LS.set('tutorial', true); // quien carga una copia ya ha jugado (los tutoriales de los modos sí salen si no se han visto)
         J.limpiarHist(); guardar(); pintar();
         aviso('Partida cargada', 'check');
         if (typeof despues === 'function') despues();
@@ -1494,16 +1509,60 @@
     { sel: '[data-acc="menu"]', t: () => 'Tu partida se guarda sola en este dispositivo. Si tocas tu personaje, abres el menú: guardar una copia para otro ordenador o para entregarla, cargar una copia, empezar de nuevo o salir.' },
     { sel: '[data-bal="gastos"]', t: () => 'Toca «Lo que sale» para ver y cambiar los gastos, o «Lo que entra» para los impuestos. Abajo tienes también los retos y tus resultados. ¡A gobernar!' }
   ];
+  // Tutoriales de cada modo (se añaden detrás del general). Voces: tutorial-eco-NN y tutorial-imp-NN.
+  const PASOS_ECO = [
+    { sel: '.eco-fila', t: () => 'Estás en modo Economista. En esta fila ves cómo tus decisiones cambian el PIB, el empleo y los precios. Tócala cuando quieras para ver los detalles.' },
+    { sel: null, t: () => 'Gastar más o bajar impuestos anima la economía: se crea empleo, pero los precios pueden subir. Recortar gastos o subir impuestos la frena.' },
+    { sel: '[data-metro="def"]', t: () => 'Ahora las cuentas se corrigen solas: si la economía crece, se recauda algo más; si se frena, algo menos. Y si subes mucho un impuesto, sobre todo a quienes más ganan, parte del dinero se escapa.' },
+    { sel: '[data-metro="deuda"]', t: () => 'Si la deuda se dispara, la gente se preocupa y baja tu apoyo. Además, en Retos se abre el reto 15: Crisis. ¡Suerte, economista!' }
+  ];
+  const PASOS_IMP = [
+    { sel: null, t: () => 'Estás en modo Imprevistos. Cuando hayas hecho tres cambios, llegará una noticia de última hora: una guerra, una crisis, una DANA, unos fondos europeos…' },
+    { sel: null, t: () => 'Cada noticia cambia tus cuentas y tu economía. Tú eliges cómo responder entre varias opciones: piénsalo bien, porque cada una tiene sus consecuencias.' },
+    { sel: '.balanza', t: () => 'Después verás qué hizo de verdad el Gobierno y si tu respuesta se parece. Solo llega una noticia por partida. ¡A gobernar!' }
+  ];
+  const conVoz = (lista, pre, parte) => lista.map((p, i) => Object.assign({}, p, { voz: pre + String(i + 1).padStart(2, '0'), parte }));
+  const TUTO_GEN = conVoz(PASOS_TUTO, 'tutorial-', 'general'), TUTO_ECO = conVoz(PASOS_ECO, 'tutorial-eco-', 'avanzado'), TUTO_IMP = conVoz(PASOS_IMP, 'tutorial-imp-', 'eventos');
+  // Lo que falta por ver al entrar a jugar: el general y el del modo (Imprevistos incluye el de Economista si no se ha visto)
+  function pasosPendientes() {
+    const vistos = LS.get('tutoModo', {}) || {};
+    let l = [];
+    if (!LS.get('tutorial', false)) l = l.concat(TUTO_GEN);
+    if (DIF !== 'basico' && !vistos.avanzado) l = l.concat(TUTO_ECO);
+    if (DIF === 'eventos' && !vistos.eventos) l = l.concat(TUTO_IMP);
+    return l;
+  }
+  let TUTO = [];
+  function empezarTutorial(lista) { TUTO = lista; if (TUTO.length) tutorial(0); }
+  function marcarTutorial() {
+    const vistos = LS.get('tutoModo', {}) || {};
+    TUTO.forEach(p => { if (p.parte === 'general') LS.set('tutorial', true); else vistos[p.parte] = true; });
+    LS.set('tutoModo', vistos);
+  }
+  // Botón «Tutorial»: en Básico, el general; en los otros modos, elegir cuál
+  function elegirTutorial() {
+    if (DIF === 'basico') { empezarTutorial(TUTO_GEN); return; }
+    const op = (c, ic, t, sub) => `<button class="menu-op" data-t="${c}"><span class="menu-ic">${I(ic, 20)}</span><span><b>${t}</b><small>${sub}</small></span>${I('flecha', 16)}</button>`;
+    abrirHoja(`<p class="etiqueta">${I('info', 16)} Tutorial</p><h2>¿Qué quieres repasar?</h2><div class="menu-lista" style="margin-top:12px">
+      ${op('gen', 'cupula', 'Cómo se juega', `Lo básico del juego · ${TUTO_GEN.length} pasos`)}
+      ${op('eco', 'subida', 'Modo Economista', `PIB, empleo y precios · ${TUTO_ECO.length} pasos`)}
+      ${DIF === 'eventos' ? op('imp', 'alerta', 'Modo Imprevistos', `Las noticias de última hora · ${TUTO_IMP.length} pasos`) : ''}</div>`, h => {
+      h.addEventListener('click', ev => {
+        const b = ev.target.closest('[data-t]'); if (!b) return;
+        cerrarHoja(); setTimeout(() => empezarTutorial({ gen: TUTO_GEN, eco: TUTO_ECO, imp: TUTO_IMP }[b.dataset.t]), 260);
+      });
+    });
+  }
   // ¿Es el primer paso que se puede ver? (los que no tienen su botón en pantalla se saltan)
   function primero(i) {
-    for (let k = 0; k < i; k++) { const p = PASOS_TUTO[k]; if (!p.sel || $(p.sel, actual && actual.el)) return false; }
+    for (let k = 0; k < i; k++) { const p = TUTO[k]; if (!p.sel || $(p.sel, actual && actual.el)) return false; }
     return true;
   }
   function tutorial(i, dir) {
     i = Math.max(0, i || 0); dir = dir || 1;
     $$('.tuto').forEach(x => x.remove());
-    const paso = PASOS_TUTO[i];
-    if (!paso) { LS.set('tutorial', true); Sonido.callar(); return; }
+    const paso = TUTO[i];
+    if (!paso) { marcarTutorial(); Sonido.callar(); return; }
     const objetivo = paso.sel ? $(paso.sel, actual && actual.el) : null;
     if (paso.sel && !objetivo) { if (dir < 0 && i === 0) tutorial(1); else tutorial(i + dir, dir); return; }
     if (objetivo) objetivo.scrollIntoView({ block: 'center', behavior: reducido() ? 'auto' : 'smooth' });
@@ -1516,23 +1575,24 @@
         hueco = `<div class="tuto-hueco" style="left:${r.left - 6}px;top:${r.top - 6}px;width:${r.width + 12}px;height:${r.height + 12}px"></div>`;
         arriba = r.top > innerHeight / 2;
       }
+      const ultimo = i === TUTO.length - 1;
       t.innerHTML = `${hueco || '<div class="tuto-velo"></div>'}<div class="tuto-burbuja ${objetivo ? (arriba ? 'arriba' : 'abajo') : 'centro'}" role="dialog" aria-live="polite">
-        <span class="tuto-cara">${Personaje.cara(yo().pj, i === PASOS_TUTO.length - 1 ? 'contento' : 'normal')}</span>
-        <div><p>${esc(paso.t(yo().nick))}</p><div class="tuto-pie"><span>${i + 1} de ${PASOS_TUTO.length}</span><button class="btn btn-claro" data-tuto="fin">Saltar</button>${primero(i) ? '' : `<button class="btn btn-claro tuto-atras" data-tuto="ant" aria-label="Paso anterior">${I('atras', 18)}</button>`}<button class="btn btn-oro" data-tuto="sig">${i === PASOS_TUTO.length - 1 ? '¡Vamos!' : 'Siguiente'}</button></div></div></div>`;
+        <span class="tuto-cara">${Personaje.cara(yo().pj, ultimo ? 'contento' : 'normal')}</span>
+        <div><p>${esc(paso.t(yo().nick))}</p><div class="tuto-pie"><span>${i + 1} de ${TUTO.length}</span><button class="btn btn-claro" data-tuto="fin">Saltar</button>${primero(i) ? '' : `<button class="btn btn-claro tuto-atras" data-tuto="ant" aria-label="Paso anterior">${I('atras', 18)}</button>`}<button class="btn btn-oro" data-tuto="sig">${ultimo ? '¡Vamos!' : 'Siguiente'}</button></div></div></div>`;
       document.body.appendChild(t);
-      Sonido.voz('tutorial-' + String(i + 1).padStart(2, '0'));
+      Sonido.voz(paso.voz);
       t.addEventListener('click', ev => {
         const b = ev.target.closest('[data-tuto]'); if (!b) return;
         if (b.dataset.tuto === 'sig') tutorial(i + 1);
         else if (b.dataset.tuto === 'ant') tutorial(i - 1, -1);
-        else { t.remove(); LS.set('tutorial', true); Sonido.callar(); }
+        else { t.remove(); marcarTutorial(); Sonido.callar(); }
       });
     }, objetivo ? 450 : 0);
   }
 
 
   // =====================================================================
-  //  EVENTOS SORPRESA (dificultad «Avanzado con eventos»)
+  //  EVENTOS SORPRESA (modo «Imprevistos»)
   // =====================================================================
   const IMG_EVENTO = { E01: 'evento-ucrania', E02: 'evento-crisis-petroleo', E03: 'evento-aranceles', E04: 'evento-bce', E05: 'evento-crisis-financiera', E06: 'evento-covid',
     E07: 'evento-dana', E08: 'evento-volcan', E09: 'evento-cayucos', E10: 'evento-fondos-europeos', E11: 'evento-recaudacion', E12: 'evento-chips', E13: 'evento-cliente' };
@@ -1648,22 +1708,35 @@
   function elegirDificultad(dif) {
     DIF = dif; LS.set('dificultad', DIF); J.st.avanzado = DIF !== 'basico';
     if (DIF !== 'eventos' && EVENTO) { EVENTO = null; LS.set('evento', null); aplicarEvento(); }
-    cerrarHoja(); pintar(); aviso('Dificultad: ' + NOMBRE_DIF[DIF], 'rayo');
+    cerrarHoja(); aviso('Modo: ' + NOMBRE_DIF[DIF], MODOS[DIF].ic);
+    // Dentro del juego, si hay tutorial del modo sin ver, se va al Resumen para enseñarlo
+    if (perfil && actual && !['inicio', 'avatar', 'resumen'].includes(actual.r) && !RETO && pasosPendientes().length) location.hash = '#resumen';
+    else pintar();
+  }
+  // Tarjeta de un modo: qué es y botón para jugarlo
+  function hojaModo(k) {
+    const m = MODOS[k], ya = DIF === k;
+    abrirHoja(`<div class="modo-cab"><span class="modo-ic m-${k}">${I(m.ic, 26, '#fff')}</span><div><p class="etiqueta">Modo de juego</p><h2>${NOMBRE_DIF[k]}</h2><p class="modo-lema">${m.lema}</p></div></div>
+      <ul class="modo-ideas">${m.ideas.map(x => `<li>${I('check', 16)}<span>${x}</span></li>`).join('')}</ul>
+      ${k === 'basico' || !perfil ? '' : `<p class="nota">${I('info', 16)}<span>Tus cambios se mantienen al cambiar de modo; solo cambia cómo se calculan.</span></p>`}
+      <div class="acciones confirmar">${ya ? `<button class="btn btn-azul" data-c="no">Entendido</button>` : `<button class="btn btn-claro" data-c="no">Cancelar</button><button class="btn btn-azul" data-c="si">Jugar en ${NOMBRE_DIF[k]}</button>`}</div>`, h => {
+      $('[data-c="no"]', h).addEventListener('click', cerrarHoja);
+      const si = $('[data-c="si"]', h); if (si) si.addEventListener('click', () => elegirDificultad(k));
+      Sonido.voz(m.voz);
+    });
   }
   function hojaDificultad() {
-    const op = (k, t) => `<button class="opcion-dif ${DIF === k ? 'on' : ''}" data-dif="${k}"><b>${NOMBRE_DIF[k]}</b><small>${t}</small></button>`;
-    abrirHoja(`<h2>Dificultad</h2><p class="explica">Puedes cambiarla cuando quieras.</p><div class="difs">
-      ${op('basico', 'Solo las cuentas: déficit, deuda y apoyo ciudadano. Para empezar (3.º y 4.º de ESO).')}
-      ${op('avanzado', 'Además, efectos estimados en el PIB, el empleo y los precios durante 5 años.')}
-      ${op('eventos', 'Lo anterior y un acontecimiento real por partida: guerras, crisis, DANA, fondos europeos…')}</div>`, h => {
-      h.addEventListener('click', ev => { const b = ev.target.closest('[data-dif]'); if (b) elegirDificultad(b.dataset.dif); });
+    const op = k => `<button class="opcion-dif ${DIF === k ? 'on' : ''}" data-dif="${k}"><span class="modo-ic m-${k}">${I(MODOS[k].ic, 20, '#fff')}</span><span><b>${NOMBRE_DIF[k]}</b><small>${MODOS[k].lema}</small></span>${I('flecha', 16)}</button>`;
+    abrirHoja(`<h2>Modo de juego</h2><p class="explica">Puedes cambiarlo cuando quieras: tus cambios se mantienen. Toca uno para ver en qué consiste.</p><div class="difs">
+      ${op('basico')}${op('avanzado')}${op('eventos')}</div>`, h => {
+      h.addEventListener('click', ev => { const b = ev.target.closest('[data-dif]'); if (b) { cerrarHoja(); setTimeout(() => hojaModo(b.dataset.dif), 260); } });
     });
   }
   function hojaEconomia() {
     const e = estado(), x = e.eco, p = D.par;
     if (!x) { hojaDificultad(); return; }
     const s2 = v => (v >= 0 ? '+' : '−') + fmt(Math.abs(v), 2);
-    abrirHoja(`<p class="etiqueta">Modo avanzado · estimación simplificada</p><h2>Efectos en la economía</h2>
+    abrirHoja(`<p class="etiqueta">Modo Economista · estimación simplificada</p><h2>Efectos en la economía</h2>
       <div class="grid2">
         <div class="dato"><b class="num">${s2(x.dPIBpct)} %</b><small>PIB el primer año (${millones(x.dPIB1, true)})</small></div>
         <div class="dato"><b class="num">${x.empleos >= 0 ? '+' : '−'}${fmt(Math.abs(x.empleos), 0)}</b><small>empleos (ley de Okun)</small></div>
@@ -1786,7 +1859,7 @@
     else if (a === 'cargar-portada') cargarDesdePortada();
     else if (a === 'exportar') exportarPartida();
     else if (a === 'importar') confirmarCarga(importarPartida);
-    else if (a === 'tutorial') tutorial(0);
+    else if (a === 'tutorial') elegirTutorial();
     else if (a === 'eco') hojaEconomia();
     else if (a === 'dif') hojaDificultad();
     else if (a === 'evento-ver') verdad();
@@ -1797,7 +1870,7 @@
       guardar(); pintar();
     }
   });
-  document.addEventListener('click', ev => { const b = ev.target.closest('[data-dif-ini]'); if (b) elegirDificultad(b.dataset.difIni); });
+  document.addEventListener('click', ev => { const b = ev.target.closest('[data-dif-ini]'); if (b) hojaModo(b.dataset.difIni); });
   document.addEventListener('keydown', ev => {
     if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('[role=button][data-ir]')) { ev.preventDefault(); ev.target.click(); }
   });

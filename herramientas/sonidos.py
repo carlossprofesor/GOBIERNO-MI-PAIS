@@ -53,6 +53,30 @@ def guion():
     ]
     for i, t in enumerate(tuto, 1):
         add(f'tutorial-{i:02d}', f'Tutorial, paso {i} de {len(tuto)}', t)
+    # Tutoriales de los modos: mismos textos que PASOS_ECO y PASOS_IMP de js/app.js
+    eco = [
+        'Estás en modo Economista. En esta fila ves cómo tus decisiones cambian el PIB, el empleo y los precios. Tócala cuando quieras para ver los detalles.',
+        'Gastar más o bajar impuestos anima la economía: se crea empleo, pero los precios pueden subir. Recortar gastos o subir impuestos la frena.',
+        'Ahora las cuentas se corrigen solas: si la economía crece, se recauda algo más; si se frena, algo menos. Y si subes mucho un impuesto, sobre todo a quienes más ganan, parte del dinero se escapa.',
+        'Si la deuda se dispara, la gente se preocupa y baja tu apoyo. Además, en Retos se abre el reto 15: Crisis. ¡Suerte, economista!',
+    ]
+    for i, t in enumerate(eco, 1):
+        add(f'tutorial-eco-{i:02d}', f'Tutorial del modo Economista, paso {i} de {len(eco)}', t)
+    imp = [
+        'Estás en modo Imprevistos. Cuando hayas hecho tres cambios, llegará una noticia de última hora: una guerra, una crisis, una DANA, unos fondos europeos…',
+        'Cada noticia cambia tus cuentas y tu economía. Tú eliges cómo responder entre varias opciones: piénsalo bien, porque cada una tiene sus consecuencias.',
+        'Después verás qué hizo de verdad el Gobierno y si tu respuesta se parece. Solo llega una noticia por partida. ¡A gobernar!',
+    ]
+    for i, t in enumerate(imp, 1):
+        add(f'tutorial-imp-{i:02d}', f'Tutorial del modo Imprevistos, paso {i} de {len(imp)}', t)
+    # Tarjetas de los modos (portada y «Modo: … · cambiar»): mismos textos que MODOS de js/app.js
+    modos = [
+        ('basico', 'Básico', 'Solo las cuentas', ['Decides cuánto se gasta y cuánto se cobra de impuestos.', 'Ves al momento el déficit, la deuda dentro de 5 años y el apoyo de la gente.', 'Las cuentas son directas: si gastas 1.000 millones más, el déficit sube 1.000 millones.']),
+        ('economista', 'Economista', 'Tus decisiones mueven la economía', ['Todo lo de Básico y, además, el PIB, el empleo y los precios.', 'Gastar más o bajar impuestos anima la economía; recortar o subir impuestos la frena.', 'Las cuentas se corrigen solas y los impuestos no se pueden subir sin límite.']),
+        ('imprevistos', 'Imprevistos', 'Y además, pasan cosas', ['Todo lo de Economista y, además, una noticia de última hora en cada partida.', 'Son hechos reales: guerras, crisis, pandemias, DANA, fondos europeos…', 'Tú eliges cómo responder, y eso cambia tus cuentas.']),
+    ]
+    for k, n, lema, ideas in modos:
+        add(f'modo-{k}', f'Tarjeta del modo {n} (al tocarlo)', f'Modo {n}: {lema.lower()}. ' + ' '.join(ideas))
     # Eventos: el titular de cada uno
     with open(os.path.join(DATOS, 'Eventos.csv'), encoding='utf-8') as f:
         for ev in csv.DictReader(f):

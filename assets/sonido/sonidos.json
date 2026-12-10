@@ -22,6 +22,9 @@
   "evento-E13",
   "evento-distinto",
   "evento-parecido",
+  "modo-basico",
+  "modo-economista",
+  "modo-imprevistos",
   "personaje",
   "resultados-bajar-del-3",
   "resultados-deficit-sube-poco",
@@ -58,6 +61,13 @@
   "tutorial-06",
   "tutorial-07",
   "tutorial-08",
-  "tutorial-09"
+  "tutorial-09",
+  "tutorial-eco-01",
+  "tutorial-eco-02",
+  "tutorial-eco-03",
+  "tutorial-eco-04",
+  "tutorial-imp-01",
+  "tutorial-imp-02",
+  "tutorial-imp-03"
  ]
 }
