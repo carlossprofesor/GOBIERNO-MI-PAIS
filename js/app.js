@@ -64,8 +64,8 @@
 
   // ---------- «Equivale a…» (costes medios de la pestaña Parámetros) ----------
   const EQUIV = {
-    F07: { par: 'P_EQ_SANIDAD', txt: 'trabajadores de la sanidad pública', ico: 'F07' },
-    F09: { par: 'P_EQ_EDUCACION', txt: 'trabajadores de la educación pública', ico: 'F09' },
+    F07: { par: 'P_EQ_SANIDAD', txt: 'sueldos de trabajadores de la sanidad pública', ico: 'F07' },
+    F09: { par: 'P_EQ_EDUCACION', txt: 'sueldos de trabajadores de la educación pública', ico: 'F09' },
     'F10.2': { par: 'P_EQ_PENSION', txt: 'pensiones medias de jubilación durante un año', ico: 'pension' },
     'F10.2.JUB': { par: 'P_EQ_PENSION', txt: 'pensiones medias de jubilación durante un año', ico: 'pension' }
   };
@@ -756,8 +756,10 @@
       const ed = q('elim-d');
       if (ed) {
         // Se compara siempre con la partida tal como era (con el resto de tus cambios), aunque ya la hayas tocado
-        const a = simular({ [id]: 0 }, () => ({ c: J.cuentas(), ap: J.apoyo(), v: J.efReal(id) }));
-        const s = simular({ [id]: -100 }, () => ({ c: J.cuentas(), ap: J.apoyo() }));
+        // En Economista e Imprevistos, con los efectos en la economía (los mismos números que la barra de arriba)
+        const calc = () => { if (DIF !== 'basico') { const e = estado(); return { c: e.c, ap: e.ap }; } return { c: J.cuentas(), ap: J.apoyo() }; };
+        const a = simular({ [id]: 0 }, () => Object.assign(calc(), { v: J.efReal(id) }));
+        const s = simular({ [id]: -100 }, calc);
         const ya = pc <= -100;
         ed.textContent = s.c.def < 0 ? 'Superávit ' + pct1(-s.c.def) : pct1(s.c.def); ed.style.color = s.c.def > a.c.def + 1e-9 ? 'var(--coral-osc)' : s.c.def < a.c.def - 1e-9 ? 'var(--turquesa-osc)' : '';
         q('elim-a').textContent = fmt(s.ap.total, 1);
