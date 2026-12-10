@@ -26,6 +26,10 @@
   };
   const tipoGasto = id => { let x = id; while (x) { if (TIPO_GASTO[x]) return TIPO_GASTO[x]; const i = x.lastIndexOf('.'); x = i > 0 ? x.slice(0, i) : null; } return 'consumo'; };
   const TRAMOS_RICOS = ['I01.T6', 'I01.TAH'];
+  // Parte de cada tipo de gasto que son sueldos de empleados públicos (para el empleo directo)
+  const PERSONAL = { consumo: ['P_PERS_CONSUMO', .35], educacion: ['P_PERS_EDUCACION', .6], defensa: ['P_PERS_DEFENSA', .45], idi: ['P_PERS_IDI', .4] };
+  // Pensiones que la ley sube con el IPC (Ley 21/2021): contributivas, clases pasivas, mínimos y no contributivas
+  const PENS_IPC = ['F10.2.JUB', 'F10.2.CLPAS', 'F10.2.MIN', 'F10.2.NOCONT', 'F10.1.IP', 'F10.1.NOCONT', 'F10.3.VIUD', 'F10.3.ORF', 'F10.3.FAM'];
   const ES_IMPUESTO = new Set(['consumo_imp', 'renta', 'sociedades', 'ricos', 'otros_imp']);
   const hojasDe = (d, id) => { const h = d.hijos[id]; return h && h.length ? h.flatMap(c => hojasDe(d, c)) : [id]; };
 
@@ -96,6 +100,23 @@
     const largo = Object.entries(LP10).reduce((a, [tipo, [par, def]]) => a + (porTipo[tipo] || 0) * (p[par] ?? def), 0);
     const rampa = [1, 2, 3, 4, 5].map(a => p['P_LP_A' + a] ?? [0, .25, .5, .75, 1][a - 1]);
     const ofertaBase = Object.entries(LP).reduce((a, [tipo, [par, def]]) => a + (porTipo[tipo] || 0) * (p[par] ?? def), 0);
+    // ---- 4. Lo que pasa solo (sin que nadie decida nada) ----
+    const ocupados = d.grupos.filter(g => ['trabajadores_privado', 'empleados_publicos', 'autonomos'].includes(g.id)).reduce((a, g) => a + g.personas, 0);
+    // a) Empleo directo: contratar más (sanidad, educación, seguridad…) crea esos puestos de golpe
+    const personal = Object.entries(porTipo).reduce((a, [tipo, v]) => a + v * (PERSONAL[tipo] ? (p[PERSONAL[tipo][0]] ?? PERSONAL[tipo][1]) : 0), 0);
+    const directos = personal / ((p.P_COSTE_EMPLEADO ?? 49000) / 1e6);   // personas (personal en millones)
+    // b) Estabilizador automático: cada parado más cuesta prestación (cobertura · gasto medio por beneficiario)
+    const benef = p.P_PARO_BENEF ?? 1.8e6;
+    const costeParado = (p.P_PARO_COBERTURA ?? .745) * ((d.P['F10.5'] || { imp: 0 }).imp / benef);   // millones por parado
+    const paroDeEmpleo = p.P_PARO_DE_EMPLEO ?? .7;
+    // c) Pensiones con el IPC (Ley 21/2021): suben al año siguiente lo que subieron los precios
+    const pensBase = PENS_IPC.reduce((a, id) => a + (d.P[id] ? J.efReal(id) : 0), 0);
+    // Precios por los impuestos (IVA y especiales)
+    const gfs = (d.D.find(x => x.id === 'I02.D.GFS') || { imp: 0 }).imp;
+    const consumoImp = cambio('I02.IVA') + cambio('I02.ESP');
+    const ipcImp = gfs ? (p.P_TRASLADO_IMP ?? 1) * consumoImp / gfs * 100 : 0;
+    const okun = p.P_OKUN ?? 0;
+    const empleosDe = (dPIB, pers, pibRef) => directos * (pers / (personal || 1)) + okun * (dPIB - pers) / pibRef * ocupados;
     function simular(kEst) {
       const efectos = Object.entries(porTipo).map(([tipo, v]) => {
         const k = kTipo(tipo) * (ES_IMPUESTO.has(tipo) ? 1 : kRec * kEst);
@@ -104,45 +125,55 @@
       const bruto = efectos.reduce((a, e) => a + e.pib, 0);
       const politica = rendir(bruto);
       const dPIB1 = politica + shock;
-      // Año del presupuesto: segunda vuelta en la recaudación (t · ΔPIB)
-      const saldo1 = c.saldo + t * dPIB1, pib1 = d.pib + dPIB1;
+      const dPIBpct = dPIB1 / d.pib * 100;
+      // e) Precios: con paro todavía alto, la demanda nueva sube poco los precios; cuanto más se calienta la economía, más
+      //    (curva de Phillips: P_PRECIOS_DEMANDA·x + P_PRECIOS_CURVA·x²). Si la demanda cae, bajan un poco.
+      const ipcDem = dPIBpct > 0 ? (p.P_PRECIOS_DEMANDA ?? .2) * dPIBpct + (p.P_PRECIOS_CURVA ?? .05) * dPIBpct * dPIBpct
+        : (p.P_PRECIOS_BAJA ?? .1) * dPIBpct;
+      const ipc = ipcImp + ipcDem;
+      // d) El BCE sube los tipos si sube la inflación del euro (España pesa P_PESO_IPCA); regla de Taylor (×1,5).
+      //    Solo por la inflación de demanda (las subidas de IVA de una vez no las sigue) y solo mientras dura:
+      //    el año 1 entera, el año 2 la mitad. La deuda que se emite esos años se queda con ese tipo.
+      const tipoBCE = (p.P_TAYLOR ?? 1.5) * (p.P_PESO_IPCA ?? .115) * Math.max(0, ipcDem) / 100;
+      const perfilBCE = [1, .5, 0, 0, 0];
+      // Año del presupuesto: segunda vuelta en la recaudación (t · ΔPIB, también por los precios) y paro
+      const empleos1 = empleosDe(dPIB1, personal, d.pib);
+      const paro1 = -empleos1 * paroDeEmpleo * costeParado;
+      const nominal1 = d.pib * ipcDem / 100;                                   // la demanda sube los precios: más recaudación
+      const saldo1 = c.saldo + t * (dPIB1 + nominal1) - paro1, pib1 = (d.pib + dPIB1) * (1 + ipcDem / 100);
       let D = d.deuda0, pib = d.pib, pct = D / pib * 100, primaMarg = 0;
       const d5 = [{ anio: +d.anio, pct, deuda: D }], anios = [];
       crec.forEach((g, a) => {
         pib *= 1 + g / 100;
-        const oferta = ofertaBase * rampa[a] * pib / d.pib;
-        const dPIB = dPIB1 * queda[a] * pib / d.pib + oferta;
-        const pibA = pib + dPIB;
+        const esc = pib / d.pib;
+        const oferta = ofertaBase * rampa[a] * esc;
+        const dPIB = dPIB1 * queda[a] * esc + oferta;
+        const pibA = (pib + dPIB) * (1 + ipcDem / 100);                        // PIB en euros corrientes
         primaMarg = prima(pct, a);
-        const i = i0 + primaMarg * Math.min(1, (p.P_RENUEVA ?? .12) * (a + 1));
+        const renueva = Math.min(1, (p.P_RENUEVA ?? .12) * (a + 1));
+        const bce = perfilBCE.slice(0, a + 1).reduce((x, f) => x + f * tipoBCE * (p.P_RENUEVA ?? .12), 0);
+        const i = i0 + primaMarg * renueva + bce;
         const interes = i * D;
-        const saldo = prim * pib + t * dPIB - interes;
+        const empleosA = empleosDe(dPIB, personal * queda[a] * esc, pib);
+        const paro = -empleosA * paroDeEmpleo * costeParado * esc;           // + si sube el paro
+        const pens = a >= 1 ? pensBase * ipc / 100 * esc : 0;                  // desde el año siguiente
+        const saldo = prim * pib + t * (dPIB + (pib + dPIB) * ipcDem / 100) - interes - paro - pens;
         D -= saldo; pct = D / pibA * 100;
         d5.push({ anio: +d.anio + 1 + a, pct, deuda: D, saldo });
-        anios.push({ anio: +d.anio + 1 + a, dPIB, oferta, dPIBpct: dPIB / pib * 100, def: -saldo / pibA * 100, interes, prima: primaMarg * 100 });
+        anios.push({ anio: +d.anio + 1 + a, dPIB, oferta, dPIBpct: dPIB / pib * 100, def: -saldo / pibA * 100, interes, prima: primaMarg * 100, paro, pens, empleos: empleosA });
       });
-      return { efectos, bruto, politica, dPIB1, saldo1, def1: -saldo1 / pib1 * 100, d5, anios };
+      return { efectos, bruto, politica, dPIB1, dPIBpct, ipc, ipcDem, tipoBCE, empleos1, paro1, saldo1, def1: -saldo1 / pib1 * 100, d5, anios };
     }
     // Primero sin estrés; si la deuda acaba alta, se repite con el gasto rindiendo menos
     let sim = simular(1);
     const kEst = estres(sim.d5[sim.d5.length - 1].pct);
     if (kEst < 1) sim = simular(kEst);
-    const { efectos, politica, dPIB1, saldo1, def1, d5, anios } = sim;
+    const { efectos, politica, dPIB1, dPIBpct, ipc, ipcDem, tipoBCE, paro1, saldo1, def1, d5, anios } = sim;
     const k = kTipo('consumo') * kRec * kEst, kTr = kTipo('pensiones') * kRec * kEst;
     // Rango: los estudios dan multiplicadores de la mitad al doble
     const rango = [politica * 0.5 + shock, politica * 2 + shock].sort((a, b) => a - b);
-    // Empleo (ley de Okun) y precios
-    const ocupados = d.grupos.filter(g => ['trabajadores_privado', 'empleados_publicos', 'autonomos'].includes(g.id)).reduce((a, g) => a + g.personas, 0);
-    const dPIBpct = dPIB1 / d.pib * 100;
-    const empleoPct = (p.P_OKUN ?? 0) * dPIBpct;
-    const empleos = empleoPct / 100 * ocupados;
-    const gfs = (d.D.find(x => x.id === 'I02.D.GFS') || { imp: 0 }).imp;
-    const consumo = cambio('I02.IVA') + cambio('I02.ESP');
-    const ipcImp = gfs ? (p.P_TRASLADO_IMP ?? 1) * consumo / gfs * 100 : 0;
-    // e) Precios: con paro todavía alto, la demanda nueva sube poco los precios; cuanto más se calienta la economía, más
-    //    (curva de Phillips: P_PRECIOS_DEMANDA·x + P_PRECIOS_CURVA·x²). Si la demanda cae, bajan un poco.
-    const ipcDem = dPIBpct > 0 ? (p.P_PRECIOS_DEMANDA ?? .2) * dPIBpct + (p.P_PRECIOS_CURVA ?? .05) * dPIBpct * dPIBpct
-      : (p.P_PRECIOS_BAJA ?? .1) * dPIBpct;
+    const empleos = sim.empleos1;
+    const empleoPct = empleos / ocupados * 100;
     // Apoyo: se pierde si la deuda sube con los años
     let apoyoPen = 0;
     const pen = [];
@@ -154,7 +185,7 @@
     return {
       dG, dTr, dT, k, kTr, kBase, kRec, kEst, ofertaBase, largo, largoPct: largo / d.pib * 100, efectos, bruto: sim.bruto, politica, shock, dPIB1, dPIBpct, rango, rangoPct: rango.map(v => v / d.pib * 100),
       saldo1, def1, d5, anios, def5: anios[anios.length - 1].def,
-      ocupados, empleoPct, empleos, ipc: ipcImp + ipcDem, ipcImp, ipcDem, pen, segunda: t * dPIB1
+      ocupados, empleoPct, empleos, directos, personal, paro1, tipoBCE, ipc, ipcImp, ipcDem, pen, segunda: t * dPIB1
     };
   }
 

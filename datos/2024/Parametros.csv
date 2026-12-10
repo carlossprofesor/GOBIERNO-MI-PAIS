@@ -44,6 +44,16 @@ P_LP_A2,Parte del efecto a largo plazo que se nota el año 2,0.25,parte,Efectos 
 P_LP_A3,Parte del efecto a largo plazo que se nota el año 3,0.5,parte,Efectos a 5 años,avanzado,La mitad.
 P_LP_A4,Parte del efecto a largo plazo que se nota el año 4,0.75,parte,Efectos a 5 años,avanzado,Tres cuartos.
 P_LP_A5,Parte del efecto a largo plazo que se nota el año 5,1,parte,Efectos a 5 años,avanzado,Entero.
+P_COSTE_EMPLEADO,Coste medio de un empleado público al año,49000,euros,Lo que pasa solo,avanzado,"Remuneración de asalariados de las AAPP en 2024: unos 172.000 millones (IGAE, avance) para unos 3,5 millones de empleados públicos (EPA): unos 49.000 € por persona, con cotizaciones."
+P_PERS_CONSUMO,Parte del consumo público que son sueldos (para el empleo directo),0.35,parte,Lo que pasa solo,avanzado,"Estimación de Claude, ajustada para que salgan unos 7 empleos por millón en sanidad (unos 100.000 millones y unos 700.000 empleados públicos)."
+P_PERS_EDUCACION,Parte del gasto en educación que son sueldos,0.6,parte,Lo que pasa solo,avanzado,Estimación de Claude: casi todo son profesores y personal; salen unos 12 empleos por millón.
+P_PERS_DEFENSA,Parte del gasto en defensa que son sueldos,0.45,parte,Lo que pasa solo,avanzado,"Estimación de Claude: el resto es material, mucho comprado fuera."
+P_PERS_IDI,Parte del gasto en I+D que son sueldos,0.4,parte,Lo que pasa solo,avanzado,"Estimación de Claude: investigadores y técnicos; el resto, equipos y materiales."
+P_PARO_BENEF,Personas que cobran una prestación por desempleo,1800000,personas,Lo que pasa solo,avanzado,"Unos 1,8 millones a final de 2024 (Ministerio de Trabajo)."
+P_PARO_COBERTURA,Parte de los parados que cobra prestación (tasa de cobertura),0.745,parte,Lo que pasa solo,avanzado,"74,5 % en noviembre de 2024, la más alta desde 2010 (Ministerio de Trabajo)."
+P_PARO_DE_EMPLEO,Parados menos por cada empleo nuevo,0.7,personas,Lo que pasa solo,avanzado,"No todos los empleos nuevos los ocupan parados: parte, gente que no buscaba trabajo o que llega de fuera (estimación de Claude con la ley de Okun)."
+P_TAYLOR,Cuánto sube el BCE los tipos por cada punto de inflación del euro,1.5,puntos,Lo que pasa solo,avanzado,"Regla de Taylor: el banco central sube los tipos más que la inflación (1,5 veces). Solo con la inflación de demanda y mientras dura (año 1 y la mitad el año 2); las subidas de IVA de una vez no las sigue."
+P_PESO_IPCA,Peso de España en la inflación del euro,0.115,parte,Lo que pasa solo,avanzado,"España pesa algo más del 11 % en el IPCA de la zona del euro (Eurostat): si sus precios suben 1 punto, los del euro suben unos 0,11."
 P_K_RECESION,Multiplicador en una recesión,1.5,veces,Multiplicador,avanzado,"En una crisis el gasto público mueve más la economía; los impuestos, igual (Gechert y Rannenberg, 2018: el gasto sube 0,7-0,9 unidades en las recesiones y los impuestos no cambian)."
 P_K_ESTRES,Multiplicador con la deuda disparada,0.5,veces,Multiplicador,avanzado,"Si la deuda es muy alta, gastar más mueve menos la economía (Hernández de Cos y Moral-Benito, Banco de España: multiplicadores menores, incluso negativos, con estrés fiscal)."
 P_DEUDA_ESTRES,Deuda a partir de la cual empieza el estrés fiscal,110,% del PIB,Multiplicador,avanzado,"Desde aquí el gasto mueve cada vez menos la economía, poco a poco (estimación de Claude)."
