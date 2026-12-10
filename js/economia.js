@@ -122,6 +122,10 @@
     const consumoImp = cambio('I02.IVA') + cambio('I02.ESP');
     const ipcImp = gfs ? (p.P_TRASLADO_IMP ?? 1) * consumoImp / gfs * 100 : 0;
     const okun = p.P_OKUN ?? 0;
+    // Progresividad en frío: los tramos del IRPF no se ajustan a la inflación, así que si los precios (y los sueldos) suben,
+    // el IRPF recauda P_ELAS_IRPF_INFLACION veces más; la parte «1 vez» ya va en t · PIB nominal, aquí va solo el extra.
+    const irpf = d.P['I01.IRPF'] ? J.efReal('I01.IRPF') : 0;
+    const enFrio = irpf * ((p.P_ELAS_IRPF_INFLACION ?? 1.85) - 1);
     const empleosDe = (dPIB, pers, pibRef) => directos * (pers / (personal || 1)) + okun * (dPIB - pers) / pibRef * ocupados;
     // Lo que mueve el PIB el dinero de las noticias (eventos): si son de un año, ese empujón no sigue los años siguientes
     const IMP_EV = { 'I01.IRPF': 'renta', 'I01': 'renta', 'I02.IVA': 'consumo_imp', 'I02.ESP': 'consumo_imp', 'I02': 'otros_imp', 'I03': 'otros_imp', 'I04': 'renta', 'I01.IS': 'sociedades' };
@@ -162,7 +166,8 @@
       const empleos1 = empleosDe(dPIB1, personal, d.pib);
       const paro1 = -empleos1 * paroDeEmpleo * costeParado;
       const nominal1 = d.pib * ipcDem / 100;                                   // la demanda sube los precios: más recaudación
-      const saldo1 = c.saldo + t * (dPIB1 + nominal1) - paro1, pib1 = (d.pib + dPIB1) * (1 + ipcDem / 100);
+      const frio = enFrio * ipcDem / 100;                                       // progresividad en frío (solo la inflación de demanda: la del IVA no sube los sueldos)
+      const saldo1 = c.saldo + t * (dPIB1 + nominal1) + frio - paro1, pib1 = (d.pib + dPIB1) * (1 + ipcDem / 100);
       let D = d.deuda0, pib = d.pib, pct = D / pib * 100, primaMarg = 0;
       // f) Cicatrices (histéresis): parte de lo que la economía cae por debajo de su nivel se pierde para siempre
       //    (paro de larga duración, empresas que cierran, inversión que no se hace). Más en una crisis.
@@ -180,7 +185,10 @@
         const cicatriz = -eta * hueco / 100 * pib;                            // lo perdido en los años anteriores, para siempre
         const demanda = (a ? (dPIB1 - evDem - persFijo) * queda[a] + persFijo + evDem * wEv[a] : dPIB1) * esc;
         const dPIB = demanda + oferta + cicatriz;
-        hueco += Math.max(0, -demanda / pib * 100);                             // solo la caída de demanda deja cicatriz (no la cicatriz misma)
+        // Solo la caída de demanda que se va apagando deja cicatriz (ni la cicatriz misma ni un cambio fijo de empleo público,
+        // que es un cambio de tamaño del sector público, no un bache de la economía)
+        const ciclo = a ? demanda - persFijo * esc : demanda;
+        hueco += Math.max(0, -ciclo / pib * 100);
         cicatrices.push(cicatriz);
         const pibA = (pib + dPIB) * (1 + ipcDem / 100);                        // PIB en euros corrientes
         primaMarg = prima(pct, a);
@@ -192,12 +200,12 @@
         const paro = -empleosA * paroDeEmpleo * costeParado * esc;           // + si sube el paro
         const pens = a >= 1 ? pensBase * ipc / 100 * esc : 0;                  // desde el año siguiente
         const soc = socPend * (rampaSoc[a] - rampaSoc[0]) / Math.max(.01, 1 - rampaSoc[0]) * esc;   // empresas que van llegando (o yéndose)
-        const saldo = (prim2 + (prim - prim2) * wEv[a]) * pib + t * (dPIB + (pib + dPIB) * ipcDem / 100) - interes - paro - pens + soc;
+        const saldo = (prim2 + (prim - prim2) * wEv[a]) * pib + t * (dPIB + (pib + dPIB) * ipcDem / 100) + frio * esc - interes - paro - pens + soc;
         D -= saldo; pct = D / pibA * 100;
         d5.push({ anio: +d.anio + 1 + a, pct, deuda: D, saldo });
-        anios.push({ anio: +d.anio + 1 + a, dPIB, oferta, cicatriz, dPIBpct: dPIB / pib * 100, def: -saldo / pibA * 100, interes, prima: primaMarg * 100, paro, pens, soc, empleos: empleosA });
+        anios.push({ anio: +d.anio + 1 + a, dPIB, oferta, cicatriz, dPIBpct: dPIB / pib * 100, def: -saldo / pibA * 100, interes, prima: primaMarg * 100, paro, pens, soc, frio: frio * esc, empleos: empleosA });
       });
-      return { efectos, bruto, politica, dPIB1, dPIBpct, ipc, ipcDem, tipoBCE, empleos1, paro1, saldo1, def1: -saldo1 / pib1 * 100, d5, anios };
+      return { efectos, bruto, politica, dPIB1, dPIBpct, ipc, ipcDem, tipoBCE, empleos1, paro1, frio, saldo1, def1: -saldo1 / pib1 * 100, d5, anios };
     }
     // Primero sin estrés; si la deuda acaba alta, se repite con el gasto rindiendo menos
     let sim = simular(1);

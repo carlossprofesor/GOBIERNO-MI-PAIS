@@ -1498,7 +1498,7 @@
       a.anios = x.anios.map((y, i) => [String(y.anio), s1(y.dPIBpct, 2) + ' %', s1(Math.round(y.empleos), 0), fmt(y.def, 2) + ' %', fmt(x.d5[i + 1].pct, 1) + ' %', fmt(y.prima * 100, 0), millones(y.cicatriz, true), millones(y.oferta, true)]);
       a.efectos = x.efectos.filter(f => Math.abs(f.euros) > 0.5).map(f => [TIPO_TXT[f.tipo] || f.tipo, millones(f.euros, true), fmt(f.k, 2), millones(f.pib, true)]);
       a.notas = [`Multiplicador recesión ${fmt(x.kRec, 2)} · estrés de la deuda ${fmt(x.kEst, 2)} · PIB año 1 ${s1(x.dPIBpct, 2)} % (${millones(x.dPIB1, true)}) · empleos directos ${fmt(Math.round(x.directos || 0), 0)}`,
-        `Precios: demanda ${s1(x.ipcDem, 2)} · IVA y especiales ${s1(x.ipcImp, 2)} puntos · BCE ${s1(x.tipoBCE, 2)} puntos · largo plazo (10-20 años) ${s1(x.largoPct, 2)} % del PIB`];
+        `Precios: demanda ${s1(x.ipcDem, 2)} · IVA y especiales ${s1(x.ipcImp, 2)} puntos · tipos del BCE ${s1(x.tipoBCE * 100, 2)} puntos · progresividad en frío ${millones(x.anios[0].frio, true)} al año · largo plazo (10-20 años) ${s1(x.largoPct, 2)} % del PIB`];
       // Impuestos: lo que se recauda sin escape (Básico), con escape el año 1 y el año 5 (Sociedades tarda)
       const Jb = Motor.nuevo(D, { pct: { ...J.st.pct }, pts: { ...J.st.pts } }); Jb.st.avanzado = false;
       const delta = (JJ, id) => D.tramos.some(t => t.id === id) ? JJ.deltaTramo(id) : JJ.tiposPartida[id] != null ? JJ.deltaTipo(id) : JJ.efReal(id) - D.P[id].imp;
@@ -1818,10 +1818,10 @@
       <b>El juego la afina por detrás</b>, como hacen los economistas, para que los resultados se parezcan más a la realidad.</p>
       <details class="afina"><summary>Ver qué afina</summary><ul>
         <li><b>Cada gasto y cada impuesto mueve distinto la economía.</b> La sanidad, la educación o el paro mueven más, porque ese dinero se gasta aquí; las pensiones, la defensa o las obras, algo menos el primer año; lo que se paga a la UE o a otros países, casi nada.</li>
-        <li><b>No todo es lineal.</b> En una crisis el gasto mueve más; con la deuda muy alta, menos; y los cambios muy grandes rinden menos.</li>
+        <li><b>No todo es lineal.</b> En una crisis (también si una noticia hunde la economía) el gasto mueve más; con la deuda muy alta, menos; y los cambios muy grandes rinden menos.</li>
         <li><b>Efectos a 5 años.</b> El empujón se va apagando, pero la inversión, la investigación y la educación hacen crecer al país poco a poco.</li>
         <li><b>Empleo.</b> Los sueldos públicos crean empleo directo; el resto llega por lo que sube o baja el PIB. Con más empleo se paga menos en paro.</li>
-        <li><b>Precios.</b> Si la economía se calienta, suben los precios; con ellos suben las pensiones, y el BCE sube un poco los tipos de interés.</li>
+        <li><b>Precios.</b> Si la economía se calienta, suben los precios; con ellos suben las pensiones, y el BCE sube un poco los tipos de interés. También se recauda más: los tramos del IRPF no se ajustan a la inflación y la gente salta de tramo (progresividad en frío).</li>
         <li><b>Deuda.</b> Si la deuda sube mucho, los inversores piden más interés (prima de riesgo).</li>
         <li><b>Cicatrices.</b> Si la economía cae, una parte no se recupera nunca (paro de larga duración, empresas que cierran), sobre todo en una crisis.</li>
         <li><b>Cada impuesto tiene su escape.</b> Al subirlo se declara, se gana o se compra algo menos: más en las grandes fortunas y las grandes empresas, casi nada en los sueldos normales.</li>
