@@ -282,12 +282,13 @@
       const prin = principales.map(g => fila(g, accI.prin[g.id], accG.prin[g.id], accV.prin[g.id]));
       const capas = d.grupos.filter(g => g.tipo === 'capa').map(g => fila(g, accI.capa[g.id], accG.capa[g.id], accV.capa[g.id]));
       // Cada capa mueve la satisfacción de los grupos principales solo en la parte de personas que tiene en ellos
+      // y también suma a su «€ por persona» lo que les llega a través de la capa
       for (const c of capas) {
-        if (!c.z) continue;
         for (const [p, f] of Object.entries(CAPAS[c.id] || {})) {
           const g = prin.find(x => x.id === p); if (!g) continue;
           const parte = Math.min(1, f * c.personas / g.personas);
           g.z += c.z * parte;
+          g.eur += c.eur * parte; g.rel += c.rel * parte; g.relI += c.relI * parte; g.relG += c.relG * parte;
         }
       }
       // Sensación de justicia: si las rentas altas pagan más, el resto lo valora un poco (y al revés si pagan menos).

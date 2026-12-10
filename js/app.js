@@ -129,6 +129,7 @@
       const pen = eco.pen.length ? eco.pen[eco.pen.length - 1] : 0;
       if (pen) e.ap = Object.assign({}, e.ap, { total: Math.max(0, e.ap.total - pen) });
       e.apoyoMin = Math.max(0, apE.total - Math.max(0, ...eco.pen, 0));
+      e.efEco = eco.saldo1 - c.saldo;   // lo que cambian las cuentas por la economía: recaudación, progresividad en frío y paro
     }
     return e;
   }
@@ -535,6 +536,7 @@
     <div class="cab"><div><h3>La balanza del dinero</h3><p class="etiqueta" style="margin-top:4px">Todas las administraciones públicas</p></div><span class="chip" data-k="cambios">Sin cambios</span></div>
     <button class="fila fila-ir" data-ir="#ingresos" data-bal="ingresos"><span><b>Lo que entra</b><small>Impuestos, cotizaciones y otros ingresos</small></span><span class="cifra num" data-k="vi">–</span><span class="barra"><i data-k="bi" style="--c:linear-gradient(90deg,#5BD4BA,var(--turquesa))"></i></span><span class="ir-txt">Ver y cambiar los impuestos ${I('flecha', 14)}</span></button>
     <button class="fila fila-ir" data-ir="#panel" data-bal="gastos"><span><b>Lo que sale</b><small>Todo el gasto público</small></span><span class="cifra num" data-k="vg">–</span><span class="barra"><i data-k="bg" style="--c:linear-gradient(90deg,#FFC27D,var(--naranja))"></i></span><span class="ir-txt">Ver y cambiar los gastos ${I('flecha', 14)}</span></button>
+    <p class="nota oculto" data-k="efeco" style="margin:10px 0 0">${I('subida', 16)}<span data-k="efeco-t"></span></p>
     <div class="hueco" data-k="hueco">${I('alerta', 22)}<span data-k="hueco-t">–</span><span class="grande num" data-k="vs">–</span></div>
   </section>
   <button class="tarjeta cazabulos aparece" style="--i:1;margin-top:12px" data-ir="#mitos"><span class="tile" style="width:48px;height:48px;--a:#FF8F87;--b:#D4524C">${I('lupa', 24, '#fff')}</span><span><b>Cazabulos</b><small>¿Los políticos, la Casa Real o los inmigrantes se llevan el presupuesto? Mira los datos.</small></span>${I('flecha', 20)}</button>
@@ -550,6 +552,9 @@
       q('hueco').className = 'hueco ' + (mal ? 'mal' : 'bien');
       q('hueco-t').textContent = mal ? 'Falta dinero: hay que pedirlo prestado' : 'Sobra dinero: se puede devolver deuda';
       fijar(q('vs'), e.c.saldo, v => millones(v, true));
+      const ee = e.eco && Math.abs(e.efEco || 0) >= 0.5;
+      q('efeco').classList.toggle('oculto', !ee);
+      if (ee) q('efeco-t').textContent = `${e.efEco > 0 ? 'Más' : 'Menos'} ${millones(Math.abs(e.efEco))} por cómo cambia la economía (lo que se recauda de más o de menos y el gasto en paro). Ya va en la cifra de abajo.`;
       const n = Object.keys(J.st.pct).length + Object.keys(J.st.pts).length;
       q('cambios').textContent = n ? `${n} ${n === 1 ? 'cambio' : 'cambios'}` : 'Sin cambios';
       q('cambios').className = 'chip ' + (n ? 'oro' : '');
@@ -876,6 +881,7 @@
       const m = Math.max(e.c.G, e.c.I, BASE.c.G, BASE.c.I);
       const ms = Math.max(Math.abs(e.c.saldo), Math.abs(BASE.c.saldo), 1);
       return par('Ingresos', BASE.c.I, e.c.I, v => millones(v), m, false) + par('Gastos', BASE.c.G, e.c.G, v => millones(v), m, true) +
+        (e.eco && Math.abs(e.efEco || 0) >= 0.5 ? par('Efecto en la economía', 0, e.efEco, v => millones(v, true), ms, false) : '') +
         par(e.c.saldo < 0 ? 'Déficit' : 'Superávit', BASE.c.saldo, e.c.saldo, v => millones(v, true), ms, false) +
         par(e.c.def < 0 ? 'Déficit o superávit (% PIB)' : 'Déficit (% PIB)', BASE.c.def, e.c.def, v => v < 0 ? 'superávit ' + pct1(-v) : pct1(v), 8, true) + par('Deuda en 5 años', BASE.deuda, e.deuda, pct1, 150, true) +
         par('Apoyo', BASE.ap.total, e.ap.total, v => fmt(v, 1), 100, false);
@@ -941,10 +947,11 @@
     if (J.tiposPartida[pid] != null) return filaTipo(pid, 'Tipo', pid.startsWith('I04') ? 0.5 : 1);
     return '';
   }
+  // Lo que cambia la recaudación por un tramo o un tipo: el mismo cálculo que el total (en Economista e Imprevistos,
+  // ya con lo que se escapa), para que las cifras de cada fila sumen lo que sale arriba
   function deltaDe(tid) {
-    const t = D.tramos.find(x => x.id === tid), pts = J.st.pts[tid] || 0;
-    if (t) return t.imp * pts / 100;
-    return J.tiposPartida[tid] ? D.P[tid].imp * pts / J.tiposPartida[tid] : 0;
+    if (D.tramos.some(x => x.id === tid)) return J.deltaTramo(tid);
+    return J.tiposPartida[tid] ? J.deltaTipo(tid) : 0;
   }
   function refrescarTipos(root) {
     $$('[data-tipo]', root).forEach(f => {
@@ -1445,7 +1452,8 @@
     const puntos = v => fmt(v, 1) + (Math.abs(v) >= 0.95 && Math.abs(v) < 1.05 ? ' punto' : ' puntos');
     const resumen = [
       fila('Ingresos', BASE.c.I, e.c.I, v => millones(v), false), fila('Gastos', BASE.c.G, e.c.G, v => millones(v), true),
-      fila('Saldo (ingresos - gastos)', BASE.c.saldo, e.c.saldo, v => millones(v), false), fila('Déficit (% del PIB)', BASE.c.def, e.c.def, v => v < 0 ? 'superávit ' + pct1(-v) : pct1(v), true, puntos),
+      ...(e.eco && Math.abs(e.efEco || 0) >= 0.5 ? [fila('Efecto en la economía (recaudación y paro)', 0, e.efEco, v => millones(v), false)] : []),
+      fila(e.eco ? 'Saldo (ingresos - gastos + efecto en la economía)' : 'Saldo (ingresos - gastos)', BASE.c.saldo, e.c.saldo, v => millones(v), false), fila('Déficit (% del PIB)', BASE.c.def, e.c.def, v => v < 0 ? 'superávit ' + pct1(-v) : pct1(v), true, puntos),
       fila('Deuda dentro de 5 años (% del PIB)', BASE.deuda, e.deuda, pct1, true, puntos), fila('Apoyo ciudadano', BASE.ap.total, e.ap.total, v => fmt(v, 1), false)
     ];
     const cambios = Object.keys(J.st.pct).map(id => ({ nombre: D.P[id] ? D.P[id].nombre : id, antes: millones(D.P[id].imp), cambio: pctTxt(J.st.pct[id]), ahora: millones(J.efReal(id)), dif: millones(J.efReal(id) - D.P[id].imp, true) }));
@@ -1808,7 +1816,7 @@
         <div class="dato"><b class="num">${s2(x.dPIBpct)} %</b><small>PIB el primer año (${millones(x.dPIB1, true)})</small></div>
         <div class="dato"><b class="num">${x.empleos >= 0 ? '+' : '−'}${fmt(Math.abs(x.empleos), 0)}</b><small>empleos (directos y por el PIB)</small></div>
         <div class="dato"><b class="num">${s2(x.ipc)}</b><small>puntos de subida de precios (IPC)</small></div>
-        <div class="dato"><b class="num">${millones(x.segunda, true)}</b><small>recaudación extra por el cambio del PIB</small></div>
+        <div class="dato"><b class="num">${millones(e.efEco || 0, true)}</b><small>en las cuentas por cómo cambia la economía</small></div>
       </div>
       <p class="nota">${I('info', 16)}<span>Según los estudios, el efecto en el PIB podría ir de ${s2(x.rangoPct[0])} % a ${s2(x.rangoPct[1])} %.</span></p>
       <h3 class="sub-h">¿Cómo se calcula?</h3>
@@ -1828,6 +1836,7 @@
       </ul></details>
       <h3 class="sub-h">Año a año</h3>
       <div class="anios">${x.anios.map((a, i) => `<div><small>Año ${i + 1}</small><b class="num">${s2(a.dPIBpct)} %</b><small>déficit ${fmt(a.def, 1)} %</small></div>`).join('')}</div>
+      <p class="explica" style="margin-top:6px;font-size:var(--t-s)">Es la proyección a 5 años, que ya cuenta lo que se espera que crezca la economía. Por eso el déficit del año 1 puede salir un poco distinto del de arriba, que es el de tu presupuesto tal cual.</p>
       ${largoPlazo(x)}`);
   }
 
