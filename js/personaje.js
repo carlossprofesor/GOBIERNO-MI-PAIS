@@ -66,6 +66,12 @@
     return `<span class="pj-cara" aria-hidden="true"><img src="${src(p)}" alt="" decoding="async" draggable="false" style="width:${3 * W * k}%;left:${-(n * W + x) * k}%;top:${-y * k}%"></span>`;
   }
 
+  // Personaje al azar entre los que existen (distinto del actual si se puede)
+  function azar(actual) {
+    const ids = [...HAY].filter(x => !actual || x !== id(actual));
+    const [estilo, sexo, piel, edad] = ids[Math.floor(Math.random() * ids.length)].split('-');
+    return { sexo, edad: +edad, piel, estilo };
+  }
   // Para el PDF: la figura sobre transparente, en PNG (data URL)
   function aPng(p, expr, ancho, alto) {
     return new Promise(res => {
@@ -83,5 +89,5 @@
   // Precarga el personaje (las tres caras van en la misma imagen)
   function precarga(p) { new Image().src = src(p); }
 
-  window.Personaje = { SEXOS, EDADES, PIELES, ESTILOS, ORDEN, DEF, id, existe, valido, arregla, opciones, nombre, src, img, cara, mini, aPng, precarga, total: HAY.size };
+  window.Personaje = { SEXOS, EDADES, PIELES, ESTILOS, ORDEN, DEF, id, existe, valido, arregla, azar, opciones, nombre, src, img, cara, mini, aPng, precarga, total: HAY.size };
 })();

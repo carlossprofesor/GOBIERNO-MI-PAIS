@@ -143,10 +143,10 @@
     const p = yo();
     return `<header class="hud"><div class="contenedor">
   <div class="hud-fila">
-    <button class="hud-yo" data-ir="#avatar" aria-label="Cambiar tu personaje">
+    <div class="hud-yo">
       <span class="hud-av" data-hud="av">${Personaje.cara(p.pj, 'normal')}</span>
       <span><small>Ministerio de Hacienda</small><b>${esc(p.nick)}</b></span>
-    </button>
+    </div>
     <div class="hud-botones">
       <button class="btn-ico oscuro" data-acc="deshacer" title="Deshacer" aria-label="Deshacer el último cambio">${I('deshacer', 20)}</button>
       <button class="btn-ico oscuro" data-acc="reiniciar" title="Volver al presupuesto real" aria-label="Volver al presupuesto real">${I('reiniciar', 20)}</button>
@@ -265,6 +265,22 @@
     });
   }
 
+  // ---------- Nueva partida (borra la de este dispositivo; pedido por Carlos para los ordenadores compartidos) ----------
+  const CLAVES_PARTIDA = ['perfil', 'juego', 'evento', 'justif', 'progreso', 'recetas', 'reto', 'tutorial', 'visitas'];
+  function nuevaPartida() {
+    abrirHoja(`<p class="etiqueta">${I('reiniciar', 16)} Cuidado</p><h2>¿Empezar una partida nueva?</h2>
+      <p class="explica">Se borrará en este dispositivo la partida de <b>${esc(yo().nick)}</b>: su personaje, sus cambios, sus retos y sus medallas. No se puede deshacer.</p>
+      <p class="explica" style="margin-top:8px">Si quieres conservarla, guarda antes una copia desde Resultados («Guardar copia de la partida»).</p>
+      <div class="acciones confirmar"><button class="btn btn-claro" data-c="no">Cancelar</button><button class="btn btn-azul" data-c="si">${I('reiniciar', 20)} Sí, empezar de nuevo</button></div>`, h => {
+      $('[data-c="no"]', h).addEventListener('click', cerrarHoja);
+      $('[data-c="si"]', h).addEventListener('click', () => {
+        CLAVES_PARTIDA.forEach(k => { try { localStorage.removeItem('gmp.' + k); } catch (e) { /* sin almacenamiento */ } });
+        location.hash = '#avatar'; location.reload();
+      });
+      setTimeout(() => $('[data-c="no"]', h).focus(), 50);
+    });
+  }
+
   // ---------- Buscador ----------
   function buscador() {
     abrirHoja(`<h2>¿Qué quieres cambiar?</h2><div class="buscar-campo">${I('lupa', 24)}<input type="search" placeholder="Colegios, hospitales, jubilados…" aria-label="Buscar una partida" autocomplete="off"></div><div class="res-b"></div>`, h => {
@@ -317,8 +333,9 @@
   <div class="inicio-escena"><div class="inicio-heroe">${Personaje.img(p.pj, 'contento', 'Tu personaje')}<div class="bocadillo">¿Gobernamos?</div></div></div>
   <div class="inicio-panel">
     <div class="difs-inicio" role="group" aria-label="Dificultad">${Object.keys(NOMBRE_DIF).map(k => `<button data-dif-ini="${k}" aria-pressed="${DIF === k}">${k === 'eventos' ? 'Con eventos' : NOMBRE_DIF[k]}</button>`).join('')}</div>
-    <button class="btn btn-oro btn-grande btn-ancho" data-ir="#avatar">${I('cupula', 24)} Comenzar a gobernar</button>
-    ${perfil ? `<button class="btn btn-cristal btn-ancho" data-ir="#panel">${I('flecha', 20)} Continuar partida de ${esc(perfil.nick)}</button>` : ''}
+    ${perfil ? `<button class="btn btn-oro btn-grande btn-ancho" data-ir="#panel">${I('cupula', 24)} Continuar partida de ${esc(perfil.nick)}</button>
+    <button class="btn btn-cristal btn-ancho" data-acc="nueva-partida">${I('reiniciar', 20)} Nueva partida</button>`
+      : `<button class="btn btn-oro btn-grande btn-ancho" data-ir="#avatar">${I('cupula', 24)} Comenzar a gobernar</button>`}
     <p class="privacidad">${I('candado', 16)} Esta app no guarda ni envía ningún dato personal.</p>
     <button class="creditos-link" data-acc="creditos">${AUTORIA} · Créditos y licencia</button>
   </div>
@@ -342,7 +359,7 @@
   const Crear = {
     b: null, paso: 0, expr: 'contento',
     html() {
-      this.b = { pj: { ...(perfil ? perfil.pj : Personaje.DEF) }, nick: perfil ? perfil.nick : '' };
+      this.b = { pj: { ...Personaje.DEF }, nick: '' };
       this.paso = 0; this.expr = 'contento';
       return `<div class="crear" style="min-height:calc(100dvh - var(--barra-proto))">
   <header class="crear-cab"><button class="btn-ico oscuro" data-ir="#inicio" aria-label="Volver al inicio">${I('atras', 22)}</button><h1>Crea tu personaje</h1><span class="chip oscuro" data-c="contador">1 de 5</span>${Sonido.botonHTML()}</header>
@@ -368,6 +385,7 @@
         } else if (t.dataset.c === 'sig') {
           if (this.paso < 4) this.ir(this.paso + 1); else this.terminar();
         } else if (t.dataset.c === 'ant') this.ir(this.paso - 1);
+        else if (t.dataset.c === 'azar') { this.b.pj = Personaje.azar(this.b.pj); this.expr = 'contento'; this.figura(true); this.ir(4); }
         else if (t.dataset.c === 'dado') {
           this.b.nick = NICK_A[Math.floor(Math.random() * NICK_A.length)] + ' ' + NICK_B[Math.floor(Math.random() * NICK_B.length)];
           this.hoja();
@@ -392,10 +410,12 @@
       if (p < 4) {
         const k = Personaje.ORDEN[p], [tit, ayuda] = AYUDA[k];
         const ops = Personaje.opciones(pj, k);
-        h = `<div><h2>${tit}</h2><p class="ayuda">${ayuda}</p></div>
+        h = `<button class="azar-pj" data-c="azar">${I('dado', 20)} Hazlo por mí: personaje al azar</button>
+        <div><h2>${tit}</h2><p class="ayuda">${ayuda}</p></div>
         <div class="rejilla rejilla-pj">${ops.map(([v, t]) => `<button class="opcion" data-set="${k}=${v}" aria-pressed="${pj[k] === v}"><span class="mini">${Personaje.mini(Personaje.arregla({ ...pj, [k]: v }))}</span>${esc(t)}</button>`).join('')}</div>`;
       } else {
-        h = `<div><h2>Tu nick</h2><p class="ayuda">Así te llamarán en el juego y saldrá en tu informe. De ${NICK_MIN} a ${NICK_MAX} letras.</p></div>
+        h = `<button class="azar-pj" data-c="azar">${I('dado', 20)} Otro personaje al azar</button>
+        <div><h2>Tu nick</h2><p class="ayuda">Así te llamarán en el juego y saldrá en tu informe. De ${NICK_MIN} a ${NICK_MAX} letras.</p></div>
         <div class="campo"><input maxlength="${NICK_MAX}" value="${esc(this.b.nick)}" placeholder="Por ejemplo: Lince Fiscal" aria-label="Tu nick" data-c="nick"><button class="btn-ico claro" style="width:56px;height:56px" data-c="dado" aria-label="Nick al azar">${I('dado', 24)}</button></div>
         <p class="nick-cuenta" data-c="cuenta" aria-live="polite"></p>
         <p class="aviso">${I('candado', 18)}<span>Usa un apodo, no tu nombre real. Tu nombre solo se escribe al final, si descargas el informe en PDF.</span></p>`;
@@ -1613,6 +1633,7 @@
   function pintar() {
     if (!D || !J) return; // aún se están cargando los datos: se pinta al terminar
     const [r0, p] = (location.hash.slice(1) || 'inicio').split('/');
+    if (r0 === 'avatar' && perfil) { location.replace('#panel'); return; } // el personaje no se cambia durante la partida
     const r = RUTAS[r0] ? r0 : 'inicio', S = RUTAS[r];
     cerrarHoja();
     Sonido.callar();
@@ -1679,6 +1700,7 @@
     else if (a === 'anim') { ajustes.anim = !ajustes.anim; LS.set('ajustes', ajustes); document.documentElement.classList.toggle('sin-anim', !ajustes.anim); pintar(); aviso(ajustes.anim ? 'Animaciones activadas' : 'Animaciones desactivadas', 'rayo'); }
     else if (a === 'pdf') hojaInforme();
     else if (a === 'creditos') hojaCreditos();
+    else if (a === 'nueva-partida') nuevaPartida();
     else if (a === 'exportar') exportarPartida();
     else if (a === 'importar') importarPartida();
     else if (a === 'tutorial') tutorial(0);
