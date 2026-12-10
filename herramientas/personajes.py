@@ -5,11 +5,10 @@ Uso:  python3 herramientas/personajes.py CARPETA_ORIGEN
   [estilo]-[sexo]-[piel]-[edad].jpg (por ejemplo, casual-mujer-clara-18.jpg),
   con fondo magenta y tres figuras: contento, normal y preocupado (de izquierda a derecha).
 
-Crea en assets/personajes/:
-  [id]-[expr].webp       figura entera, 600 px de alto, fondo transparente
-  [id]-cara-[expr].webp  cabeza, 160 × 160 px
-  [id]-mini.webp         figura «normal», 240 px de alto (para elegir el estilo)
-y escribe js/personajes.js con la lista de personajes que existen.
+Crea en assets/personajes/ una imagen por personaje, [id].webp, con las tres figuras
+en tres casillas iguales de 360 × 600 px (fondo transparente, figura centrada y apoyada abajo).
+Escribe js/personajes.js con los personajes que existen y, para cada figura, el cuadrado
+de la cabeza (x, y, lado en px dentro de su casilla), que el juego usa para las caras.
 """
 import json
 import os
@@ -23,7 +22,7 @@ from scipy import ndimage
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEST = os.path.join(RAIZ, 'assets', 'personajes')
 EXPR = ['contento', 'normal', 'preocupado']
-ALTO, ALTO_MINI, CARA = 600, 240, 160
+ALTO, ANCHO = 600, 360
 PATRON = re.compile(r'^(clasico|casual|deportista|creativo|urbano|elegante)-(hombre|mujer)-(clara|morena|negra)-(18|40|70)$')
 
 
@@ -79,7 +78,9 @@ def procesa(ruta, pid):
     fondo = np.median(esquinas, 0)
     rgb = quita_halo(im, a, fondo)
     lab, ids = figuras(a)
-    for expr, i in zip(EXPR, ids):
+    hoja = Image.new('RGBA', (ANCHO * 3, ALTO), (0, 0, 0, 0))
+    caras = []
+    for n, i in enumerate(ids):
         mascara = ndimage.binary_dilation(lab == i, iterations=3)
         ys, xs = np.where(mascara)
         y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
@@ -88,44 +89,44 @@ def procesa(ruta, pid):
         rgba = np.dstack([rgb[y0:y1, x0:x1], alf * 255]).round().astype(np.uint8)
         fig = Image.fromarray(rgba, 'RGBA')
         h = y1 - y0
-        # figura entera, con un pequeño margen
-        m = int(h * 0.02)
-        lienzo = Image.new('RGBA', (fig.width + 2 * m, h + 2 * m), (0, 0, 0, 0))
-        lienzo.paste(fig, (m, m))
-        esc = ALTO / lienzo.height
-        grande = lienzo.resize((round(lienzo.width * esc), ALTO), Image.LANCZOS)
-        grande.save(os.path.join(DEST, f'{pid}-{expr}.webp'), 'WEBP', quality=82, method=4)
-        if expr == 'normal':
-            esc2 = ALTO_MINI / lienzo.height
-            lienzo.resize((round(lienzo.width * esc2), ALTO_MINI), Image.LANCZOS).save(
-                os.path.join(DEST, f'{pid}-mini.webp'), 'WEBP', quality=80, method=4)
-        # cabeza
-        cx = centro_cabeza(alf, h)
-        lado = int(h * 0.47)
-        cy0 = -int(h * 0.005)
-        cara = Image.new('RGBA', (lado, lado), (0, 0, 0, 0))
-        cara.paste(fig, (int(lado / 2 - cx), -cy0))
-        cara.resize((CARA, CARA), Image.LANCZOS).save(
-            os.path.join(DEST, f'{pid}-cara-{expr}.webp'), 'WEBP', quality=82, method=4)
+        m = int(h * 0.02)                                   # pequeño margen arriba y abajo
+        esc = ALTO / (h + 2 * m)
+        w2, h2 = round(fig.width * esc), round(h * esc)
+        if w2 > ANCHO:                                      # figura muy ancha: se reduce un poco
+            esc *= ANCHO / w2; w2, h2 = ANCHO, round(h * esc)
+        fig2 = fig.resize((w2, h2), Image.LANCZOS)
+        ox, oy = n * ANCHO + (ANCHO - w2) // 2, ALTO - round(m * esc) - h2
+        hoja.alpha_composite(fig2, (ox, oy))
+        # cabeza: cuadrado del 47 % de la altura de la figura, centrado en la cabeza
+        cx = centro_cabeza(alf, h) * esc + (ANCHO - w2) // 2
+        lado = h * 0.47 * esc
+        caras.append([round(cx - lado / 2), round(oy - h * 0.005 * esc), round(lado)])
+    hoja.save(os.path.join(DEST, f'{pid}.webp'), 'WEBP', quality=82, method=4)
+    return caras
 
 
 def main():
-    origen = sys.argv[1]
+    origen = sys.argv[1] if len(sys.argv) > 1 else None
     os.makedirs(DEST, exist_ok=True)
-    lista = []
-    for nombre in sorted(os.listdir(origen)):
-        base, ext = os.path.splitext(nombre)
-        if ext.lower() not in ('.jpg', '.jpeg', '.png') or not PATRON.match(base):
-            continue
-        procesa(os.path.join(origen, nombre), base)
-        lista.append(base)
-        print('ok', base)
-    # lista de personajes que existen (los que no están no se enseñan)
-    todos = sorted(set(lista) | {os.path.basename(f)[:-len('-mini.webp')] for f in os.listdir(DEST) if f.endswith('-mini.webp')})
-    with open(os.path.join(RAIZ, 'js', 'personajes.js'), 'w', encoding='utf-8') as f:
-        f.write('/* Generado por herramientas/personajes.py: personajes que existen en assets/personajes/. */\n')
-        f.write('window.PERSONAJES = ' + json.dumps(todos) + ';\n')
-    print(len(todos), 'personajes en js/personajes.js')
+    datos_js = os.path.join(RAIZ, 'js', 'personajes.js')
+    datos = {}
+    if os.path.exists(datos_js):                      # conserva los que ya estaban
+        txt = open(datos_js, encoding='utf-8').read()
+        datos = json.loads(txt[txt.index('{'):txt.rindex('}') + 1])['caras']
+    if origen:
+        for nombre in sorted(os.listdir(origen)):
+            base, ext = os.path.splitext(nombre)
+            if ext.lower() not in ('.jpg', '.jpeg', '.png') or not PATRON.match(base):
+                continue
+            datos[base] = procesa(os.path.join(origen, nombre), base)
+            print('ok', base)
+    datos = {k: v for k, v in sorted(datos.items()) if os.path.exists(os.path.join(DEST, k + '.webp'))}
+    with open(datos_js, 'w', encoding='utf-8') as f:
+        f.write('/* Generado por herramientas/personajes.py. Personajes que existen en assets/personajes/\n'
+                '   y, para cada figura (contento, normal, preocupado), el cuadrado de la cabeza: [x, y, lado] en px\n'
+                '   dentro de su casilla de ' + f'{ANCHO} × {ALTO}' + ' px. */\n')
+        f.write('window.PERSONAJES = ' + json.dumps({'ancho': ANCHO, 'alto': ALTO, 'caras': datos}, separators=(',', ':')) + ';\n')
+    print(len(datos), 'personajes en js/personajes.js')
 
 
 if __name__ == '__main__':

@@ -411,7 +411,7 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radiu
 .res-heroe .etiqueta{color:var(--dorado);position:relative}
 .res-heroe h1{font-size:clamp(30px,8vw,46px);margin:8px 0 6px;position:relative}
 .res-heroe .lema{color:#C9D6E6;font-weight:600;position:relative;max-width:36ch;margin:0 auto}
-.res-av{position:relative;width:fit-content;margin:14px auto 12px}
+.res-av{position:relative;width:fit-content;margin:14px auto 24px}
 .res-av .pj-img{height:210px;width:auto;display:block;filter:drop-shadow(0 14px 20px rgba(0,0,0,.4))}
 .res-av svg{width:100%;height:auto;display:block;filter:drop-shadow(0 14px 20px rgba(0,0,0,.4))}
 .res-av.celebra{animation:salta 1.1s var(--rebote) .5s 2}
@@ -817,8 +817,10 @@ h1,h2,h3{overflow-wrap:break-word;hyphens:auto}
 
 /* ---------- Personajes ilustrados ---------- */
 :root{--fondo-pj:linear-gradient(160deg,#E8EFF8,#C9D8EA)}
-.pj-cara{width:100%;height:100%;display:block;object-fit:cover}
-.pj-img,.pj-cara,.pj-mini{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.pj-img,.pj-mini,.pj-cara{position:relative;display:block;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.pj-img img,.pj-mini img,.pj-cara img{position:absolute;top:0;max-width:none;height:auto;display:block;pointer-events:none}
+.pj-img img,.pj-mini img{height:100%}
+.pj-cara{width:100%;height:100%}
 .hud-av{position:relative}
 .hud-av::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px rgba(242,196,91,.85);pointer-events:none}
 /* Nicks largos (hasta 30 letras) */
