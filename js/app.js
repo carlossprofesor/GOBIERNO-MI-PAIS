@@ -1713,6 +1713,7 @@
     if (!D || !J) return; // aún se están cargando los datos: se pinta al terminar
     const [r0, p] = (location.hash.slice(1) || 'inicio').split('/');
     if (r0 === 'avatar' && perfil) { location.replace('#resumen'); return; } // el personaje no se cambia durante la partida
+    if (!perfil && r0 && !['inicio', 'avatar'].includes(r0)) { location.replace('#inicio'); return; } // sin personaje no se entra al juego
     const r = RUTAS[r0] ? r0 : 'inicio', S = RUTAS[r];
     cerrarHoja();
     $$('.tuto').forEach(x => x.remove()); // el tutorial no sigue en otra pantalla
