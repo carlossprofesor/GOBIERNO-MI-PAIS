@@ -6,5 +6,31 @@
   "resultados",
   "reto"
  ],
- "voz": []
+ "voz": [
+  "evento-E01",
+  "evento-E02",
+  "evento-E03",
+  "evento-E04",
+  "evento-E05",
+  "evento-E06",
+  "evento-E07",
+  "evento-E08",
+  "evento-E09",
+  "evento-E10",
+  "evento-E11",
+  "evento-E12",
+  "evento-E13",
+  "evento-distinto",
+  "evento-parecido",
+  "personaje",
+  "tutorial-01",
+  "tutorial-02",
+  "tutorial-03",
+  "tutorial-04",
+  "tutorial-05",
+  "tutorial-06",
+  "tutorial-07",
+  "tutorial-08",
+  "tutorial-09"
+ ]
 }
