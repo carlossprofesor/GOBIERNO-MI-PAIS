@@ -148,6 +148,9 @@
       let hueco = 0;   // caída acumulada por debajo del nivel normal, en % del PIB
       const cicatrices = [];
       const d5 = [{ anio: +d.anio, pct, deuda: D }], anios = [];
+      // g) Sociedades: las empresas que vienen o se van tardan en notarse (P_SOC_A1 … A5)
+      const socPend = J.socPendiente ? J.socPendiente() : 0;
+      const rampaSoc = [1, 2, 3, 4, 5].map(a => p['P_SOC_A' + a] ?? [.2, .4, .6, .8, 1][a - 1]);
       crec.forEach((g, a) => {
         pib *= 1 + g / 100;
         const esc = pib / d.pib;
@@ -166,10 +169,11 @@
         const empleosA = empleosDe(dPIB, personal * queda[a] * esc, pib);
         const paro = -empleosA * paroDeEmpleo * costeParado * esc;           // + si sube el paro
         const pens = a >= 1 ? pensBase * ipc / 100 * esc : 0;                  // desde el año siguiente
-        const saldo = prim * pib + t * (dPIB + (pib + dPIB) * ipcDem / 100) - interes - paro - pens;
+        const soc = socPend * (rampaSoc[a] - rampaSoc[0]) / Math.max(.01, 1 - rampaSoc[0]) * esc;   // empresas que van llegando (o yéndose)
+        const saldo = prim * pib + t * (dPIB + (pib + dPIB) * ipcDem / 100) - interes - paro - pens + soc;
         D -= saldo; pct = D / pibA * 100;
         d5.push({ anio: +d.anio + 1 + a, pct, deuda: D, saldo });
-        anios.push({ anio: +d.anio + 1 + a, dPIB, oferta, cicatriz, dPIBpct: dPIB / pib * 100, def: -saldo / pibA * 100, interes, prima: primaMarg * 100, paro, pens, empleos: empleosA });
+        anios.push({ anio: +d.anio + 1 + a, dPIB, oferta, cicatriz, dPIBpct: dPIB / pib * 100, def: -saldo / pibA * 100, interes, prima: primaMarg * 100, paro, pens, soc, empleos: empleosA });
       });
       return { efectos, bruto, politica, dPIB1, dPIBpct, ipc, ipcDem, tipoBCE, empleos1, paro1, saldo1, def1: -saldo1 / pib1 * 100, d5, anios };
     }

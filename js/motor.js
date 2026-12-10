@@ -101,14 +101,15 @@
   //  semi:  semielasticidad (beneficios de las empresas), la base cambia ε · Δpuntos / 100
   //  consumo: la base cambia ε · Δpuntos / (100 + tipo) (el precio sube 1 + tipo)
   const ELASTICIDAD = {
-    'I01.T1': ['P_ETI_BAJAS', .2, 'renta'], 'I01.T2': ['P_ETI_BAJAS', .2, 'renta'], 'I01.T3': ['P_ETI_BAJAS', .2, 'renta'],
-    'I01.T4': ['P_ETI_MEDIAS', .3, 'renta'], 'I01.T5': ['P_ETI_ALTAS', .45, 'renta'], 'I01.T6': ['P_ETI_MUY_ALTAS', .6, 'renta'],
-    'I01.TAH': ['P_ETI_AHORRO', .6, 'renta'], 'I01.IS': ['P_SEMI_SOCIEDADES', .8, 'semi'],
-    'I04.EMP': ['P_ETI_COTIZ', .15, 'renta'], 'I04.TRAB': ['P_ETI_COTIZ', .15, 'renta'], 'I04.AUT': ['P_ETI_AUTONOMOS', .45, 'renta'],
-    'I02.T21': ['P_ELAS_IVA', .3, 'consumo'], 'I02.T10': ['P_ELAS_IVA', .3, 'consumo'], 'I02.T4': ['P_ELAS_IVA', .3, 'consumo']
+    'I01.T1': ['P_ETI_BAJAS', .05, 'renta'], 'I01.T2': ['P_ETI_BAJAS', .05, 'renta'], 'I01.T3': ['P_ETI_BAJAS', .05, 'renta'],
+    'I01.T4': ['P_ETI_MEDIAS', .1, 'renta'], 'I01.T5': ['P_ETI_ALTAS', .2, 'renta'], 'I01.T6': ['P_ETI_MUY_ALTAS', .25, 'renta'],
+    'I01.TAH': ['P_ETI_AHORRO', .25, 'renta'], 'I01.IS': ['P_SEMI_SOCIEDADES', .3, 'semi'],
+    'I04.EMP': ['P_ETI_COTIZ', .05, 'renta'], 'I04.TRAB': ['P_ETI_COTIZ', .05, 'renta'], 'I04.AUT': ['P_ETI_AUTONOMOS', .2, 'renta'],
+    'I02.T21': ['P_ELAS_IVA', .1, 'consumo'], 'I02.T10': ['P_ELAS_IVA', .1, 'consumo'], 'I02.T4': ['P_ELAS_IVA', .1, 'consumo']
   };
+  // Sociedades: las empresas que vienen o se van tardan; el primer año se nota solo P_SOC_A1 (el resto, en js/economia.js)
   // Impuestos que se cambian en % de lo que recaudan: parte de la subida se pierde (patrimonio: se escapa; especiales: se consume menos)
-  const FUGA_PCT = { 'I03.PATR': ['P_ELUSION_PATR', .2, .6], 'I02.ESP': ['P_ELAS_ESPECIALES', .17, .5] };
+  const FUGA_PCT = { 'I03.PATR': ['P_ELUSION_PATR', .15, .6], 'I02.ESP': ['P_ELAS_ESPECIALES', .08, .5] };
   // Cuánto valora cada grupo que paguen más las rentas altas: más cuanto menos renta tiene (estimación de Claude)
   const JUSTICIA_TOPE = 1.5;
   // Tipos que se cambian en puntos: impuesto de sociedades y cotizaciones (el tipo sale de Desgloses cuando existe)
@@ -129,17 +130,25 @@
     const factor = id => 1 + (st.pct[id] || 0) / 100;
     const tramosDe = pid => d.tramos.filter(t => t.pid === pid);
     // En Economista e Imprevistos la base responde al tipo: si sube, se declara, se gana o se compra menos; si baja, algo más.
-    const reduccion = (pts, tipo, id) => {
+    //  Sociedades: si se baja mucho (más de P_SOC_UMBRAL puntos), cada punto de más atrae P_SOC_BAJADA_FUERTE veces más empresas.
+    const reduccion = (pts, tipo, id, entero) => {
       const e = ELASTICIDAD[id];
       if (!st.avanzado || !pts || !e) return 0;
       const eps = d.par[e[0]] ?? e[1];
-      const r = e[2] === 'semi' ? eps * pts / 100 : e[2] === 'consumo' ? eps * pts / (100 + tipo) : eps * pts / Math.max(1, 100 - tipo);
+      let r;
+      if (e[2] === 'semi') {
+        const u = d.par.P_SOC_UMBRAL ?? 5, k = d.par.P_SOC_BAJADA_FUERTE ?? 3;
+        const ef = pts > 0 ? pts : Math.max(pts, -u) + Math.min(0, pts + u) * k;
+        r = eps * ef / 100 * (entero ? 1 : (d.par.P_SOC_A1 ?? .2));
+      } else r = e[2] === 'consumo' ? eps * pts / (100 + tipo) : eps * pts / Math.max(1, 100 - tipo);
       return Math.max(-.5, Math.min(.9, r));
     };
-    const deltaBase = (base, tipo, pts, id) => base * pts / 100 - base * reduccion(pts, tipo, id) * (tipo + pts) / 100;
+    const deltaBase = (base, tipo, pts, id, entero) => base * pts / 100 - base * reduccion(pts, tipo, id, entero) * (tipo + pts) / 100;
     const deltaTramos = pid => tramosDe(pid).reduce((a, t) => a + deltaBase(t.imp, t.tipoImp, st.pts[t.id] || 0, t.id), 0);
     const deltaTramo = tid => { const t = d.tramos.find(x => x.id === tid); return t ? deltaBase(t.imp, t.tipoImp, st.pts[tid] || 0, tid) : 0; };
-    const deltaTipo = pid => tiposPartida[pid] ? deltaBase(d.P[pid].imp / tiposPartida[pid] * 100, tiposPartida[pid], st.pts[pid] || 0, pid) : 0;
+    const deltaTipo = (pid, entero) => tiposPartida[pid] ? deltaBase(d.P[pid].imp / tiposPartida[pid] * 100, tiposPartida[pid], st.pts[pid] || 0, pid, entero) : 0;
+    // Lo que todavía falta por notarse de las empresas que vienen o se van (año 5 menos año 1); + si se recauda más
+    const socPendiente = () => deltaTipo('I01.IS', true) - deltaTipo('I01.IS');
     // Patrimonio y especiales: si se cambia lo que se recauda, en Economista una parte se pierde (o se gana al bajarlo)
     const fuga = id => {
       const p = st.pct[id] || 0, f = FUGA_PCT[id];
@@ -302,7 +311,7 @@
 
     return {
       d, st, B, ef, efReal, cuentas, deuda5, apoyo, setPct, setPts, deshacer, reiniciar, de1000, esIngreso, tipoActual, tiposPartida,
-      bloqueada: id => BLOQUEADAS[id] || null, hayHist: () => hist.length > 0, limpiarHist: () => { hist.length = 0; }, foto, tramosDe, deltaTramos, deltaTramo, deltaTipo
+      bloqueada: id => BLOQUEADAS[id] || null, hayHist: () => hist.length > 0, limpiarHist: () => { hist.length = 0; }, foto, tramosDe, deltaTramos, deltaTramo, deltaTipo, socPendiente
     };
   }
 
