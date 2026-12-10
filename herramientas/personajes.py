@@ -24,6 +24,10 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEST = os.path.join(RAIZ, 'assets', 'personajes')
 EXPR = ['contento', 'normal', 'preocupado']
 ALTO, ANCHO = 600, 360
+# Grupos de población («¿Quién gana y quién pierde?»): grupo-[nombre].jpg → id del grupo en Grupos.csv
+GRUPOS = {'pensionistas': 'pensionistas', 'trabajadores': 'trabajadores_privado', 'empleados-publicos': 'empleados_publicos',
+          'autonomos': 'autonomos', 'parados': 'parados', 'estudiantes': 'estudiantes', 'otros': 'otros'}
+PATRON_G = re.compile(r'^grupo-(' + '|'.join(GRUPOS) + r')$')
 PATRON = re.compile(r'^(clasico|casual|deportista|creativo|urbano|elegante)-(hombre|mujer)-(clara|morena|negra)-(18|40|70)$')
 
 
@@ -58,9 +62,9 @@ def figuras(a):
     return lab, [i for _, i in figs]
 
 
-def centro_cabeza(alf, alto):
-    """Columna central de la cabeza: el tramo más ancho entre el 10 % y el 30 % de la altura."""
-    filas = alf[int(alto * 0.10):int(alto * 0.30)] > 0.5
+def centro_cabeza(alf, alto, de=0.10, a=0.30):
+    """Columna central de la cabeza: el tramo más ancho entre el 10 % y el 30 % de la altura (cabezón)."""
+    filas = alf[int(alto * de):int(alto * a)] > 0.5
     col = filas.mean(0) > 0.25
     lab, n = ndimage.label(col)
     if n == 0:
@@ -70,7 +74,9 @@ def centro_cabeza(alf, alto):
     return (t.start + t.stop) / 2
 
 
-def procesa(ruta, pid):
+def procesa(ruta, pid, grupo=False):
+    # Los personajes son cabezones (cabeza ≈ 1/3 del cuerpo); los grupos tienen proporciones normales
+    lado_cara, de, hasta = (0.24, 0.04, 0.13) if grupo else (0.47, 0.10, 0.30)
     src = Image.open(ruta).convert('RGB')
     src = src.resize((src.width // 2, src.height // 2), Image.LANCZOS)   # 1376 × 768: figuras de ~650 px
     im = np.asarray(src)
@@ -99,8 +105,8 @@ def procesa(ruta, pid):
         ox, oy = n * ANCHO + (ANCHO - w2) // 2, ALTO - round(m * esc) - h2
         hoja.alpha_composite(fig2, (ox, oy))
         # cabeza: cuadrado del 47 % de la altura de la figura, centrado en la cabeza
-        cx = centro_cabeza(alf, h) * esc + (ANCHO - w2) // 2
-        lado = h * 0.47 * esc
+        cx = centro_cabeza(alf, h, de, hasta) * esc + (ANCHO - w2) // 2
+        lado = h * lado_cara * esc
         caras.append([round(cx - lado / 2), round(oy - h * 0.005 * esc), round(lado)])
     hoja.save(os.path.join(DEST, f'{pid}.webp'), 'WEBP', quality=82, method=4)
     return caras
@@ -110,24 +116,33 @@ def main():
     origen = sys.argv[1] if len(sys.argv) > 1 else None
     os.makedirs(DEST, exist_ok=True)
     datos_js = os.path.join(RAIZ, 'js', 'personajes.js')
-    datos = {}
+    datos, grupos = {}, {}
     if os.path.exists(datos_js):                      # conserva los que ya estaban
         txt = open(datos_js, encoding='utf-8').read()
-        datos = json.loads(txt[txt.index('{'):txt.rindex('}') + 1])['caras']
+        viejo = json.loads(txt[txt.index('{'):txt.rindex('}') + 1])
+        datos, grupos = viejo['caras'], viejo.get('grupos', {})
     if origen:
         for nombre in sorted(os.listdir(origen)):
             base, ext = os.path.splitext(nombre)
-            if ext.lower() not in ('.jpg', '.jpeg', '.png') or not PATRON.match(base):
+            if ext.lower() not in ('.jpg', '.jpeg', '.png'):
+                continue
+            g = PATRON_G.match(base)
+            if g:
+                grupos[GRUPOS[g.group(1)]] = {'f': base, 'c': procesa(os.path.join(origen, nombre), base, True)}
+                print('ok', base)
+                continue
+            if not PATRON.match(base):
                 continue
             datos[base] = procesa(os.path.join(origen, nombre), base)
             print('ok', base)
     datos = {k: v for k, v in sorted(datos.items()) if os.path.exists(os.path.join(DEST, k + '.webp'))}
+    grupos = {k: v for k, v in sorted(grupos.items()) if os.path.exists(os.path.join(DEST, v['f'] + '.webp'))}
     with open(datos_js, 'w', encoding='utf-8') as f:
         f.write('/* © 2026 Carlos Sánchez Criado · Gobierno mi país. Generado por herramientas/personajes.py. Personajes que existen en assets/personajes/\n'
                 '   y, para cada figura (contento, normal, preocupado), el cuadrado de la cabeza: [x, y, lado] en px\n'
                 '   dentro de su casilla de ' + f'{ANCHO} × {ALTO}' + ' px. */\n')
-        f.write('window.PERSONAJES = ' + json.dumps({'ancho': ANCHO, 'alto': ALTO, 'caras': datos}, separators=(',', ':')) + ';\n')
-    print(len(datos), 'personajes en js/personajes.js')
+        f.write('window.PERSONAJES = ' + json.dumps({'ancho': ANCHO, 'alto': ALTO, 'caras': datos, 'grupos': grupos}, separators=(',', ':')) + ';\n')
+    print(len(datos), 'personajes y', len(grupos), 'grupos en js/personajes.js')
 
 
 if __name__ == '__main__':

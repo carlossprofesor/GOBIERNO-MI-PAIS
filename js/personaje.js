@@ -66,6 +66,13 @@
     return `<span class="pj-cara" aria-hidden="true"><img src="${src(p)}" alt="" decoding="async" draggable="false" style="width:${3 * W * k}%;left:${-(n * W + x) * k}%;top:${-y * k}%"></span>`;
   }
 
+  // Cara de un grupo de población (pensionistas, parados…), si ya tiene su imagen; si no, null
+  function caraGrupo(gid, expr) {
+    const g = (DATOS.grupos || {})[gid]; if (!g) return null;
+    const n = casilla(expr), [x, y, l] = g.c[n] || [W * .2, 0, W * .6], k = 100 / l;
+    return `<span class="pj-cara" aria-hidden="true"><img src="${RUTA}${g.f}.webp" alt="" decoding="async" draggable="false" style="width:${3 * W * k}%;left:${-(n * W + x) * k}%;top:${-y * k}%"></span>`;
+  }
+
   // Personaje al azar entre los que existen (distinto del actual si se puede)
   function azar(actual) {
     const ids = [...HAY].filter(x => !actual || x !== id(actual));
@@ -89,5 +96,5 @@
   // Precarga el personaje (las tres caras van en la misma imagen)
   function precarga(p) { new Image().src = src(p); }
 
-  window.Personaje = { SEXOS, EDADES, PIELES, ESTILOS, ORDEN, DEF, id, existe, valido, arregla, azar, opciones, nombre, src, img, cara, mini, aPng, precarga, total: HAY.size };
+  window.Personaje = { SEXOS, EDADES, PIELES, ESTILOS, ORDEN, DEF, id, existe, valido, arregla, azar, opciones, nombre, src, img, cara, caraGrupo, mini, aPng, precarga, total: HAY.size };
 })();

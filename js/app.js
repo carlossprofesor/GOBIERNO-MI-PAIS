@@ -96,14 +96,15 @@
   function barras(root) {
     requestAnimationFrame(() => requestAnimationFrame(() => $$('[data-w]', root).forEach(i => { i.style.width = Math.max(0, Math.min(100, +i.dataset.w)) + '%'; })));
   }
-  function aviso(txt, ico) {
+  function aviso(txt, ico, op) {
     if (ico === 'candado') Sonido.efecto('bloqueado');
     $$('.toast').forEach(t => t.remove());
     const t = document.createElement('div');
-    t.className = 'toast'; t.setAttribute('role', 'status');
-    t.innerHTML = I(ico || 'info', 20) + `<span>${esc(txt)}</span>`;
+    t.className = 'toast' + (op && op.boton ? ' con-boton' : ''); t.setAttribute('role', 'status');
+    t.innerHTML = I(ico || 'info', 20) + `<span>${esc(txt)}</span>` + (op && op.boton ? `<button class="toast-btn">${esc(op.boton)}</button>` : '');
+    if (op && op.boton) t.querySelector('button').addEventListener('click', () => { t.remove(); op.accion(); });
     document.body.appendChild(t);
-    setTimeout(() => t.remove(), 2700);
+    setTimeout(() => t.remove(), op && op.boton ? 6000 : 2700);
   }
   const pct1 = v => fmt(v, 1) + ' %';
   const pctTxt = p => (p > 0 ? '+' : p < 0 ? '−' : '') + fmt(Math.abs(p), p % 1 ? 1 : 0) + ' %';
@@ -707,12 +708,13 @@
       const id = this.id, r = $('[data-k="rango"]', el);
       if (!r) return;
       let arrastra = false;
-      r.addEventListener('input', () => { J.setPct(id, +r.value, arrastra); arrastra = true; cambio(); });
+      r.addEventListener('input', () => { editar(); J.setPct(id, +r.value, arrastra); arrastra = true; cambio(); });
       r.addEventListener('change', () => { arrastra = false; });
       el.addEventListener('click', ev => {
         const t = ev.target.closest('[data-paso]'); if (!t) return;
         const d = +t.dataset.paso;
         Sonido.efecto(d > 0 ? 'subir' : d < 0 ? 'bajar' : 'reiniciar');
+        editar();
         J.setPct(id, d === 0 ? 0 : Math.round(J.st.pct[id] || 0) + d);
         cambio();
       });
@@ -916,7 +918,7 @@
     grupo(g) {
       const eur = g.eur, col = eur > 0.5 ? 'var(--turquesa-osc)' : eur < -0.5 ? 'var(--coral-osc)' : 'var(--tinta-3)';
       const pers = g.personas >= 1e6 ? fmt(g.personas / 1e6, 1) + ' millones' : fmt(g.personas, 0);
-      return `<div class="grupo"><span class="cara">${cara(CARAS[g.id] || CFG_DEF, exprDe(g.sat))}</span>
+      return `<div class="grupo"><span class="cara">${Personaje.caraGrupo(g.id, exprDe(g.sat)) || cara(CARAS[g.id] || CFG_DEF, exprDe(g.sat))}</span>
         <div><h4>${esc(g.nombre)}</h4><p class="meta">${pers} de personas</p><div class="barra"><i data-w="${g.sat}" style="--c:${g.sat >= 52.5 ? 'var(--turquesa)' : g.sat <= 47.5 ? 'var(--coral)' : 'var(--dorado)'}"></i></div></div>
         <div class="der" style="color:${col}">${Math.abs(eur) < 0.5 ? '±0 €' : signo(eur, x => fmt(x, 0)) + ' €'}<small>al año por persona</small><small>apoyo ${fmt(g.sat, 0)}</small></div></div>`;
     },
@@ -976,6 +978,7 @@
     const b = ev.target.closest('[data-tp]'); if (!b) return;
     const tid = b.dataset.tp;
     Sonido.efecto(parseFloat(b.dataset.d) > 0 ? 'subir' : 'bajar');
+    editar();
     J.setPts(tid, (J.st.pts[tid] || 0) + parseFloat(b.dataset.d));
     cambio();
   });
@@ -1085,12 +1088,12 @@
     montar(el) {
       const r = $('[data-k="rango"]', el);
       let arrastra = false;
-      const todas = (v, sinHist) => { IDS_PENS.forEach((id, i) => J.setPct(id, v, sinHist || i > 0)); cambio(); };
+      const todas = (v, sinHist) => { editar(); IDS_PENS.forEach((id, i) => J.setPct(id, v, sinHist || i > 0)); cambio(); };
       r.addEventListener('input', () => { todas(+r.value, arrastra); arrastra = true; });
       r.addEventListener('change', () => { arrastra = false; });
       el.addEventListener('click', ev => {
         const t = ev.target.closest('[data-todas],[data-pp]'); if (!t) return;
-        if (t.dataset.pp) { const id = t.dataset.pp; Sonido.efecto(+t.dataset.d > 0 ? 'subir' : 'bajar'); J.setPct(id, Math.round(J.st.pct[id] || 0) + +t.dataset.d); cambio(); return; }
+        if (t.dataset.pp) { const id = t.dataset.pp; Sonido.efecto(+t.dataset.d > 0 ? 'subir' : 'bajar'); editar(); J.setPct(id, Math.round(J.st.pct[id] || 0) + +t.dataset.d); cambio(); return; }
         const v = t.dataset.todas;
         const actual = J.st.pct['F10.2.JUB'] || 0;
         Sonido.efecto(v === '0' ? 'reiniciar' : +v < 0 ? 'bajar' : 'subir');
@@ -1876,6 +1879,13 @@
   let actual = null;
   function pintar() {
     if (!D || !J) return; // aún se están cargando los datos: se pinta al terminar
+    if (pendiente() && location.hash !== BORRADOR.hash) { // se va de la pantalla con un cambio sin aplicar
+      const destino = location.hash || '#inicio';
+      history.replaceState(null, '', BORRADOR.hash);
+      preguntarSalida(destino);
+      return;
+    }
+    if (BORRADOR && location.hash !== BORRADOR.hash) BORRADOR = null;
     const [r0, p] = (location.hash.slice(1) || 'inicio').split('/');
     if (r0 === 'avatar' && perfil) { location.replace('#resumen'); return; } // el personaje no se cambia durante la partida
     if (!perfil && r0 && !['inicio', 'avatar'].includes(r0)) { location.replace('#inicio'); return; } // sin personaje no se entra al juego
@@ -1904,6 +1914,7 @@
     if (r === 'ficha' && J.esIngreso(Ficha.id)) $$('button', nav).forEach(b => { if (b.dataset.nav === 'ingresos') b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   }
   function refrescar() {
+    pintarAplicar();
     if (!actual) return;
     const e = estado();
     refrescarHUD(actual.el, e);
@@ -1912,7 +1923,66 @@
     const g = $('.guia-reto', actual.el);
     if (g) { const t = document.createElement('div'); t.innerHTML = guiaReto(actual.r === 'ficha' ? Ficha.id : actual.r === 'ingresos' ? 'ingresos' : null); const n = t.firstElementChild; if (n) { n.classList.remove('aparece'); g.replaceWith(n); } else g.remove(); }
   }
-  function cambio() { guardar(); refrescar(); quizasEvento(); }
+  function cambio() { guardar(); refrescar(); if (!pendiente()) quizasEvento(); }
+
+  // ---------- «Aplicar cambio» (pedido por Carlos, 10-12) ----------
+  // Lo que se cambia en la ficha, en Ingresos o en Pensiones queda pendiente hasta pulsar «Aplicar cambio».
+  // Mientras, se ve su efecto (también en la barra de arriba). Al aplicar se va al Resumen, con un aviso para volver.
+  // Si se sale sin aplicar, se pregunta: Aplicar o Descartar.
+  const EDITA = ['ficha', 'ingresos', 'pensiones'];
+  let BORRADOR = null; // { hash, foto, hist }: cómo estaba todo antes del primer cambio en esta pantalla
+  function editar() { if (!BORRADOR && actual && EDITA.includes(actual.r)) BORRADOR = { hash: location.hash, foto: J.foto(), hist: J.histLen() }; }
+  function pendiente() { return !!(BORRADOR && J.foto() !== BORRADOR.foto); }
+  function textoCambio() {
+    const a = JSON.parse(BORRADOR.foto), n = { pct: J.st.pct, pts: J.st.pts }, ids = [];
+    for (const k of ['pct', 'pts']) for (const id of new Set([...Object.keys(a[k]), ...Object.keys(n[k])])) if ((a[k][id] || 0) !== (n[k][id] || 0)) ids.push([k, id]);
+    if (ids.length === 1 && ids[0][0] === 'pct' && D.P[ids[0][1]]) { const id = ids[0][1], v = J.st.pct[id] || 0; return `${D.P[id].nombre}: ${v ? pctTxt(v) : 'como estaba'}`; }
+    if (ids.length === 1) { // un tipo o un tramo: «IRPF · Hasta 12.450 €: +1 punto»
+      const id = ids[0][1], tr = D.tramos.find(x => x.id === id), padre = D.P[tr ? tr.pid : id], v = J.st.pts[id] || 0;
+      const nom = (padre ? padre.nombre : 'Tipo') + (tr ? ' · ' + tr.nombre.replace(/ \(\d+(,\d+)? %\)$/, '') : '');
+      return `${nom}: ${v ? (v > 0 ? '+' : '−') + fmt(Math.abs(v), v % 1 ? 1 : 0) + (Math.abs(v) === 1 ? ' punto' : ' puntos') : 'como estaba'}`;
+    }
+    return `${fmt(ids.length, 0)} cambios aplicados`;
+  }
+  function fijarCambio() { // el cambio cuenta: un solo paso para la flecha de deshacer
+    if (pendiente()) J.recortarHist(BORRADOR.hist, BORRADOR.foto);
+    BORRADOR = null; guardar(); pintarAplicar();
+  }
+  function aplicarCambio() {
+    if (!pendiente()) { BORRADOR = null; pintarAplicar(); return; }
+    const volver = BORRADOR.hash, txt = textoCambio();
+    fijarCambio();
+    Sonido.efecto('acierto');
+    location.hash = '#resumen';
+    setTimeout(() => {
+      aviso(txt, 'check', { boton: 'Seguir cambiando', accion: () => { location.hash = volver; } });
+      quizasEvento();
+    }, 250);
+  }
+  function descartarCambio() {
+    if (BORRADOR) J.volverA(BORRADOR.foto, BORRADOR.hist);
+    BORRADOR = null; guardar();
+  }
+  function preguntarSalida(destino) {
+    abrirHoja(`<p class="etiqueta">${I('alerta', 16)} Sin aplicar</p><h2>Tienes un cambio sin aplicar</h2>
+      <p class="explica">${esc(textoCambio().replace(/ aplicados?$/, ''))}. ¿Lo aplicas o lo descartas?</p>
+      <div class="acciones confirmar"><button class="btn btn-claro" data-c="no">Descartar</button><button class="btn btn-azul" data-c="si">${I('check', 20)} Aplicar</button></div>`, h => {
+      $('[data-c="no"]', h).addEventListener('click', () => { cerrarHoja(); descartarCambio(); Sonido.efecto('deshacer'); aviso('Cambio descartado', 'deshacer'); location.hash = destino; });
+      $('[data-c="si"]', h).addEventListener('click', () => { const txt = textoCambio(); cerrarHoja(); fijarCambio(); Sonido.efecto('acierto'); aviso(txt, 'check'); location.hash = destino; });
+      setTimeout(() => $('[data-c="si"]', h).focus(), 50);
+    });
+  }
+  function pintarAplicar() {
+    let b = $('#aplicar');
+    const ver = pendiente() && actual && EDITA.includes(actual.r) && !$('#nav').classList.contains('oculto');
+    if (!ver) { if (b) b.remove(); document.body.classList.remove('con-aplicar'); return; }
+    if (!b) {
+      b = document.createElement('button'); b.id = 'aplicar'; b.className = 'aplicar-btn'; b.dataset.acc = 'aplicar';
+      b.innerHTML = `${I('check', 20)} Aplicar cambio`;
+      document.body.appendChild(b);
+    }
+    document.body.classList.add('con-aplicar');
+  }
 
   // Clics generales
   document.addEventListener('click', ev => {
@@ -1936,10 +2006,11 @@
       return;
     }
     const a = t.dataset.acc;
-    if (a === 'deshacer') { if (J.deshacer()) { Sonido.efecto('deshacer'); cambio(); aviso('Cambio deshecho', 'deshacer'); } else aviso('No hay nada que deshacer', 'info'); }
+    if (a === 'aplicar') aplicarCambio();
+    else if (a === 'deshacer') { if (J.deshacer()) { if (BORRADOR && J.histLen() <= BORRADOR.hist) BORRADOR = null; Sonido.efecto('deshacer'); cambio(); aviso('Cambio deshecho', 'deshacer'); } else aviso('No hay nada que deshacer', 'info'); }
     else if (a === 'reiniciar' && RETO) confirmarReinicio(true, () => { Sonido.efecto('reiniciar'); J.reiniciar(); aplicarCambiosReto(RETO.r); cambio(); aviso('Has vuelto al principio del reto', 'reiniciar'); });
     else if (a === 'reto-info') infoReto();
-    else if (a === 'reto-fin') terminarReto();
+    else if (a === 'reto-fin') { fijarCambio(); terminarReto(); }
     else if (a === 'quien') hojaQuien(Ficha.id);
     else if (a === 'reiniciar') { if (hayCambios() || EVENTO) confirmarReinicio(false, () => { Sonido.efecto('reiniciar'); J.reiniciar(); EVENTO = null; LS.set('evento', null); aplicarEvento(); cambio(); aviso('Has vuelto al presupuesto real', 'reiniciar'); if (actual.r === 'resultados') pintar(); }); else aviso('Ya estás en el presupuesto real', 'info'); }
     else if (a === 'buscar') buscador();
@@ -1984,6 +2055,7 @@
     J = Motor.nuevo(D, LS.get('juego', null));
     RETOS = Retos.preparar(D);
     instalarGuardas();
+    { const lh = J.limpiarHist, re = J.reiniciar; J.limpiarHist = () => { BORRADOR = null; lh(); }; J.reiniciar = () => { BORRADOR = null; re(); }; }
     const rg = LS.get('reto', null), rr = rg && RETOS.find(x => x.id === rg.id);
     if (rr) RETO = { r: rr, rg: Retos.reglas(D, rr), vistas: new Set(rg.vistas || []), acierto: rg.acierto, libre: rg.libre, receta: rg.receta || null };
     J.st.avanzado = DIF !== 'basico';

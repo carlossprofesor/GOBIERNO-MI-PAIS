@@ -888,3 +888,17 @@ button.hud-yo:active{background:rgba(255,255,255,.08)}
 .nota.largo-plazo{margin-top:12px}
 .nota.largo-plazo.bien{background:#E7F7F2;color:#0E6B57}
 .nota.largo-plazo.mal{background:#FDECEA;color:#9B2C24}
+
+/* ---------- «Aplicar cambio» (el cambio queda pendiente hasta pulsarlo) ---------- */
+.aplicar-btn{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:56;
+  width:min(320px,calc(100% - 128px));display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 18px;border-radius:var(--r-full);
+  font-weight:800;font-size:var(--t-s);color:var(--noche);background:linear-gradient(180deg,#F7D27A,#F2C45B);
+  box-shadow:0 10px 28px rgba(14,27,44,.35),inset 0 0 0 1px rgba(255,255,255,.35);animation:aplicar-entra .3s var(--curva) both, aplicar-pulso 2.4s 1s ease-in-out infinite}
+.aplicar-btn:active{transform:translateX(-50%) scale(.96)}
+@keyframes aplicar-entra{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes aplicar-pulso{0%,100%{box-shadow:0 10px 28px rgba(14,27,44,.35),0 0 0 0 rgba(242,196,91,.55)}50%{box-shadow:0 10px 28px rgba(14,27,44,.35),0 0 0 10px rgba(242,196,91,0)}}
+.sin-anim .aplicar-btn{animation:none}
+body.con-aplicar .con-nav{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
+body.con-aplicar .toast{bottom:calc(156px + env(safe-area-inset-bottom))}
+.toast.con-boton{animation-duration:6s}
+.toast-btn{margin-left:4px;padding:7px 12px;border-radius:var(--r-full);background:var(--dorado);color:var(--noche);font-weight:800;font-size:var(--t-xs);white-space:nowrap}

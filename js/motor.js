@@ -347,7 +347,11 @@
 
     return {
       d, st, B, ef, efReal, cuentas, cuentasSinEventos, deuda5, apoyo, setPct, setPts, deshacer, reiniciar, de1000, esIngreso, tipoActual, tiposPartida,
-      bloqueada: id => BLOQUEADAS[id] || null, hayHist: () => hist.length > 0, limpiarHist: () => { hist.length = 0; }, foto, tramosDe, deltaTramos, deltaTramo, deltaTipo, socPendiente
+      bloqueada: id => BLOQUEADAS[id] || null, hayHist: () => hist.length > 0, limpiarHist: () => { hist.length = 0; },
+      // «Aplicar cambio»: el historial guarda el cambio entero como un solo paso; «Descartar» vuelve a como estaba
+      histLen: () => hist.length,
+      recortarHist: (n, f) => { hist.length = Math.min(hist.length, n); hist.push(f); if (hist.length > 200) hist.shift(); },
+      volverA: (f, n) => { const s = JSON.parse(f); st.pct = s.pct; st.pts = s.pts; hist.length = Math.min(hist.length, n); }, foto, tramosDe, deltaTramos, deltaTramo, deltaTipo, socPendiente
     };
   }
 
