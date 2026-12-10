@@ -11,19 +11,41 @@ P_CREC_2029,Crecimiento del PIB nominal previsto para 2029,3.2,%,Cuentas,todos,S
 P_C,Propensión marginal a consumir (c),0.864,de cada 1 €,Multiplicador,avanzado,"De cada euro más de renta disponible, cuánto se gasta. El resto se ahorra (s = 1 − c)."
 P_T,Tipo impositivo medio (t),0.421743,de cada 1 €,Multiplicador,avanzado,"De cada euro más de PIB, cuánto se llevan los impuestos y las cotizaciones."
 P_M,Propensión a importar (m),0.329,de cada 1 €,Multiplicador,avanzado,"De cada euro que se gasta, cuánto va a productos de otros países."
-P_K,Multiplicador del gasto público (k),1.205711,veces,Multiplicador,avanzado,Cuánto sube el PIB por cada euro más de gasto público.
-P_K_TR,Multiplicador de las transferencias y de los impuestos,1.041734,veces,Multiplicador,avanzado,"Cuánto sube el PIB por cada euro más de pensiones, paro o ayudas, o por cada euro menos de impuestos."
+P_K,Multiplicador del gasto público de los apuntes (k),1.205711,veces,Multiplicador,avanzado,El de la fórmula de clase: k = 1 / (1 − c·(1 − t) + m). Solo se usa para explicarlo; el juego usa los multiplicadores por tipo (P_KM_* y P_KT_*).
+P_K_TR,Multiplicador de las transferencias y los impuestos de los apuntes (c·k),1.041734,veces,Multiplicador,avanzado,El de la fórmula de clase. Solo se usa para explicarlo; el juego usa los multiplicadores por tipo.
+P_KM_CONSUMO,"Multiplicador del consumo público (sanidad, seguridad, administración, cultura, medio ambiente)",0.8,veces el 1.er año,Multiplicador por tipo,avanzado,"Sueldos y compras dentro de España. Banco de España (De Castro y Hernández de Cos, 2006): alrededor de 0,5 al principio y algo más de 1 al año; modelos del Eurosistema (Kilponen y otros, 2015): cerca de 0,5 para España el primer año."
+P_KM_EDUCACION,Multiplicador del gasto en educación,0.8,veces el 1.er año,Multiplicador por tipo,avanzado,Casi todo son sueldos de profesores: como el consumo público.
+P_KM_PARO,Multiplicador del paro y las ayudas contra la pobreza,0.8,veces el 1.er año,Multiplicador por tipo,avanzado,"Quien lo recibe lo gasta casi todo. Las transferencias a quien más las necesita tienen multiplicadores grandes (Coenen y otros, 2012)."
+P_KM_PENSIONES,"Multiplicador de las pensiones, las bajas y las ayudas a familias",0.5,veces el 1.er año,Multiplicador por tipo,avanzado,"Una parte se ahorra. Los impuestos y transferencias mueven unas 0,3-0,4 unidades menos que el gasto (Gechert, 2015)."
+P_KM_INVERSION,"Multiplicador de la inversión pública (obras e infraestructuras), primer año",0.5,veces el 1.er año,Multiplicador por tipo,avanzado,"FMI (2014): 1 punto del PIB más de inversión sube el PIB un 0,4 % el mismo año. Luego crece (ver efectos a 5 años)."
+P_KM_IDI,"Multiplicador de la investigación (I+D), primer año",0.6,veces el 1.er año,Multiplicador por tipo,avanzado,"Estimación de Claude: sueldos de investigadores y equipos, parte importados."
+P_KM_EMPRESAS,"Multiplicador de las ayudas a empresas, energía y agricultura",0.6,veces el 1.er año,Multiplicador por tipo,avanzado,Estimación de Claude: parte se queda en beneficios o ahorro.
+P_KM_DEFENSA,Multiplicador del gasto en defensa,0.5,veces el 1.er año,Multiplicador por tipo,avanzado,Estimación de Claude: mucho material militar se compra fuera.
+P_KM_EXTERIOR,Multiplicador de los pagos a la UE y la ayuda a otros países,0.1,veces el 1.er año,Multiplicador por tipo,avanzado,Estimación de Claude: el dinero sale de España.
+P_KT_CONSUMO,Multiplicador del IVA y los impuestos especiales,0.5,veces el 1.er año,Multiplicador por tipo,avanzado,"Por cada euro que se sube, el PIB baja 0,5 €. Los impuestos mueven unas 0,3-0,4 unidades menos que el gasto (Gechert, 2015)."
+P_KT_RENTA,Multiplicador del IRPF y las cotizaciones,0.4,veces el 1.er año,Multiplicador por tipo,avanzado,"Una parte del impuesto sale del ahorro (Gechert, 2015)."
+P_KT_SOCIEDADES,Multiplicador del impuesto de sociedades,0.3,veces el 1.er año,Multiplicador por tipo,avanzado,A corto plazo afecta poco al consumo; más a la inversión de las empresas (estimación de Claude).
+P_KT_RICOS,"Multiplicador de los impuestos de los que más tienen (tramo alto, ahorro, patrimonio, herencias)",0.15,veces el 1.er año,Multiplicador por tipo,avanzado,Estimación de Claude: ahorran mucho de lo que ganan.
+P_KT_OTROS,Multiplicador del resto de impuestos,0.3,veces el 1.er año,Multiplicador por tipo,avanzado,Estimación de Claude.
 P_EFECTO_A1,Efecto que queda el año 1,1,parte del efecto,Multiplicador,avanzado,El primer año el multiplicador actúa entero.
 P_EFECTO_A2,Efecto que queda el año 2,0.6,parte del efecto,Multiplicador,avanzado,El segundo año queda el 60 % del efecto.
 P_EFECTO_A3,Efecto que queda el año 3,0.3,parte del efecto,Multiplicador,avanzado,El tercer año queda el 30 %.
 P_EFECTO_A4,Efecto que queda el año 4,0.1,parte del efecto,Multiplicador,avanzado,El cuarto año queda el 10 %.
 P_EFECTO_A5,Efecto que queda el año 5,0,parte del efecto,Multiplicador,avanzado,El quinto año ya no queda efecto.
-P_K_RECESION,Multiplicador en una recesión,1.5,veces,Multiplicador,avanzado,En una crisis el gasto público mueve más la economía.
-P_K_ESTRES,Multiplicador con la deuda disparada,0.5,veces,Multiplicador,avanzado,"Si la deuda es muy alta, gastar más mueve menos la economía."
-P_DEUDA_ESTRES,Deuda a partir de la cual hay estrés fiscal,120,% del PIB,Multiplicador,avanzado,Por encima de esta deuda se usa el multiplicador con la deuda disparada.
+P_K_RECESION,Multiplicador en una recesión,1.5,veces,Multiplicador,avanzado,"En una crisis el gasto público mueve más la economía; los impuestos, igual (Gechert y Rannenberg, 2018: el gasto sube 0,7-0,9 unidades en las recesiones y los impuestos no cambian)."
+P_K_ESTRES,Multiplicador con la deuda disparada,0.5,veces,Multiplicador,avanzado,"Si la deuda es muy alta, gastar más mueve menos la economía (Hernández de Cos y Moral-Benito, Banco de España: multiplicadores menores, incluso negativos, con estrés fiscal)."
+P_DEUDA_ESTRES,Deuda a partir de la cual empieza el estrés fiscal,110,% del PIB,Multiplicador,avanzado,"Desde aquí el gasto mueve cada vez menos la economía, poco a poco (estimación de Claude)."
+P_DEUDA_ESTRES_MAX,Deuda con estrés fiscal completo,130,% del PIB,Multiplicador,avanzado,Aquí el gasto ya mueve solo P_K_ESTRES veces lo normal (estimación de Claude).
+P_REND_UMBRAL,Tamaño a partir del cual los cambios rinden menos,1,% del PIB,Multiplicador,avanzado,"Hasta este tamaño, cada euro rinde entero (estimación de Claude)."
+P_REND_EXTRA,Lo que rinde cada euro por encima de ese tamaño,0.5,parte,Multiplicador,avanzado,"Si se empuja mucho la economía faltan trabajadores, materiales y proyectos: cada euro más rinde la mitad. Los recortes grandes no se suavizan (estimación de Claude)."
+P_PRIMA_PB,Subida del tipo de interés por cada punto más de deuda,3,puntos básicos,Deuda,avanzado,"Comisión Europea (Pamies y otros, 2021): cada punto de deuda sobre el PIB sube el diferencial unos 3 puntos básicos (0,03 %). Se cuenta la deuda por encima de la del presupuesto real."
+P_PRIMA_UMBRAL,Deuda a partir de la cual la prima sube el doble,120,% del PIB,Deuda,avanzado,"El efecto de la deuda en los tipos aumenta con el nivel de deuda (Comisión Europea, 2021); el umbral es estimación de Claude."
+P_RENUEVA,Parte de la deuda que se renueva cada año,0.12,parte,Deuda,avanzado,La deuda española dura de media unos 8 años: cada año se renueva más o menos 1/8 y solo esa parte paga el tipo nuevo (dato aproximado del Tesoro).
 P_OKUN,Cuánto sube el empleo por cada 1 % que sube el PIB,0.8,% de empleo,Empleo y precios,avanzado,"Ley de Okun: si el PIB crece un 1 %, el empleo crece un 0,8 %."
 P_TRASLADO_IMP,Parte de una subida de IVA o especiales que pasa a los precios,1,parte,Empleo y precios,avanzado,"Si sube el IVA, las tiendas suben los precios."
-P_PRECIOS_DEMANDA,Subida de precios por cada 1 % de PIB de demanda nueva,0.3,puntos de IPC,Empleo y precios,avanzado,"Si el Estado gasta mucho más, una parte se va a precios."
+P_PRECIOS_DEMANDA,Subida de precios por cada 1 % de PIB de demanda nueva (parte lineal),0.2,puntos de IPC,Empleo y precios,avanzado,"Con el paro aún alto, la demanda nueva sube poco los precios (estimación de Claude)."
+P_PRECIOS_CURVA,Subida extra de precios cuando la economía se calienta,0.05,puntos de IPC por (% de PIB)²,Empleo y precios,avanzado,"Curva de Phillips: cuanto más se empuja la economía, más suben los precios. Con +1 % de PIB, +0,25 puntos; con +3 %, +1,05 (estimación de Claude)."
+P_PRECIOS_BAJA,Bajada de precios por cada 1 % que cae el PIB,0.1,puntos de IPC,Empleo y precios,avanzado,"Si la demanda cae, los precios bajan un poco (estimación de Claude)."
 P_BASE_UMBRAL,Subida de un impuesto a partir de la cual se reduce la base,3,puntos,Empleo y precios,avanzado,"Si un impuesto sube mucho, la gente compra o declara menos y la base baja."
 P_BASE_REDUCCION,Cuánto baja la base por cada punto por encima del umbral,1,% de la base,Empleo y precios,avanzado,"Por cada punto de subida por encima del umbral, la base baja un 1 %."
 P_ELUSION_RICOS,Cuánto se escapa al subir los impuestos de las rentas altas,0.4,elasticidad,Empleo y precios,avanzado,"Si suben los impuestos de los que más ganan, una parte de lo que declaran se va a otros países o se esconde: por cada 1 % que baja lo que les queda, lo declarado baja un 0,4 % (estimación de Claude)."
