@@ -1752,22 +1752,32 @@
     const e = estado(), x = e.eco, p = D.par;
     if (!x) { hojaDificultad(); return; }
     const s2 = v => (v >= 0 ? '+' : '−') + fmt(Math.abs(v), 2);
+    const cts = v => fmt(Math.round(v * 100), 0);
+    const eurCts = k => { const e = Math.floor(k), c = Math.round((k - e) * 100); return c ? `${e} € y ${c} céntimos` : `${e} €`; };
     abrirHoja(`<p class="etiqueta">Modo Economista · estimación simplificada</p><h2>Efectos en la economía</h2>
       <div class="grid2">
         <div class="dato"><b class="num">${s2(x.dPIBpct)} %</b><small>PIB el primer año (${millones(x.dPIB1, true)})</small></div>
-        <div class="dato"><b class="num">${x.empleos >= 0 ? '+' : '−'}${fmt(Math.abs(x.empleos), 0)}</b><small>empleos (ley de Okun)</small></div>
+        <div class="dato"><b class="num">${x.empleos >= 0 ? '+' : '−'}${fmt(Math.abs(x.empleos), 0)}</b><small>empleos (directos y por el PIB)</small></div>
         <div class="dato"><b class="num">${s2(x.ipc)}</b><small>puntos de subida de precios (IPC)</small></div>
         <div class="dato"><b class="num">${millones(x.segunda, true)}</b><small>recaudación extra por el cambio del PIB</small></div>
       </div>
       <p class="nota">${I('info', 16)}<span>Según los estudios, el efecto en el PIB podría ir de ${s2(x.rangoPct[0])} % a ${s2(x.rangoPct[1])} %.</span></p>
       <h3 class="sub-h">¿Cómo se calcula?</h3>
-      <div class="formula">C = C₀ + c·Yd &nbsp;·&nbsp; Yd = Y − T + Tr &nbsp;·&nbsp; PIB = C + I + G + X − M<br>k = 1 / (1 − c·(1 − t) + m) = <b>${fmt(x.kBase, 2)}</b></div>
-      <p class="explica">Con c = ${fmt(p.P_C, 3)} (de cada euro que se gana, cuánto se gasta), t = ${fmt(p.P_T, 2)} (impuestos) y m = ${fmt(p.P_M, 2)} (importaciones).
-      Si el Estado gasta 1 € más, el PIB sube ${fmt(x.kBase, 2)} €. Las pensiones y ayudas (transferencias) y los impuestos mueven el PIB c·k = ${fmt(p.P_C * x.kBase, 2)} € por euro, porque la gente no gasta todo lo que recibe.
-      La c media es ${fmt(p.P_C, 2)}, pero de un dinero extra, como un premio, se gasta menos (unos 0,40 según el Banco de España). Los estudios dan multiplicadores entre 0,6 y 2,5.</p>
-      <p class="explica" style="margin-top:8px">El efecto se va apagando: queda el ${fmt((p.P_EFECTO_A2 || 0) * 100, 0)} % el segundo año, el ${fmt((p.P_EFECTO_A3 || 0) * 100, 0)} % el tercero… Es mayor en una recesión (×${fmt(p.P_K_RECESION, 1)}) y menor con la deuda por encima del ${fmt(p.P_DEUDA_ESTRES, 0)} % (×${fmt(p.P_K_ESTRES, 1)}).
-      Por cada 1 % que sube el PIB, el empleo sube un ${fmt(p.P_OKUN, 1)} %. Las subidas de IVA y especiales pasan a los precios, y si sube mucho un impuesto, su base baja un poco.</p>
-      <p class="explica" style="margin-top:8px">Con los impuestos de los que más tienen (tramo más alto del IRPF, IRPF del ahorro, sociedades y patrimonio), una parte se escapa desde el primer punto: se declara menos, se lleva a otros países o se busca la forma de pagar menos. Por eso recaudan algo menos de lo que parece.</p>
+      <p class="explica">El punto de partida es la fórmula de los apuntes, el <b>multiplicador</b>:</p>
+      <div class="formula">PIB = C + I + G + X − M<br>k = 1 / (1 − c·(1 − t) + m)</div>
+      <p class="explica">De cada euro que gana una familia se gastan unos <b>${cts(p.P_C)} céntimos</b> (<i>c</i>), unos <b>${cts(p.P_T)}</b> vuelven al Estado en impuestos (<i>t</i>) y unos <b>${cts(p.P_M)}</b> se van en cosas compradas fuera (<i>m</i>).
+      Con eso, <b>1 € más de gasto público hace crecer el PIB en ${eurCts(x.kBase)}</b>. Las pensiones, las ayudas y los impuestos mueven algo menos, porque la gente no gasta todo lo que recibe.</p>
+      <p class="explica" style="margin-top:8px"><b>El juego lo afina por detrás</b>, como hacen los economistas, para que los resultados se parezcan más a la realidad.</p>
+      <details class="afina"><summary>Ver qué afina</summary><ul>
+        <li><b>Cada gasto y cada impuesto mueve distinto la economía.</b> La sanidad, la educación o el paro mueven más, porque ese dinero se gasta aquí; las pensiones, la defensa o las obras, algo menos el primer año; lo que se paga a la UE o a otros países, casi nada. El primer año cada euro mueve entre 10 y 80 céntimos: menos que la fórmula, porque la fórmula supone que todo pasa enseguida y sin pérdidas.</li>
+        <li><b>No todo es lineal.</b> En una crisis el gasto mueve más; con la deuda muy alta, menos; y los cambios muy grandes rinden menos.</li>
+        <li><b>Efectos a 5 años.</b> El empujón se va apagando, pero la inversión, la investigación y la educación hacen crecer al país poco a poco.</li>
+        <li><b>Empleo.</b> Los sueldos públicos crean empleo directo; el resto llega por lo que sube o baja el PIB. Con más empleo se paga menos en paro.</li>
+        <li><b>Precios.</b> Si la economía se calienta, suben los precios; con ellos suben las pensiones, y el BCE sube un poco los tipos de interés.</li>
+        <li><b>Deuda.</b> Si la deuda sube mucho, los inversores piden más interés (prima de riesgo).</li>
+        <li><b>Cicatrices.</b> Si la economía cae, una parte no se recupera nunca (paro de larga duración, empresas que cierran), sobre todo en una crisis.</li>
+        <li><b>Cada impuesto tiene su escape.</b> Al subirlo se declara, se gana o se compra algo menos: más en las grandes fortunas y las grandes empresas, casi nada en los sueldos normales.</li>
+      </ul></details>
       <h3 class="sub-h">Año a año</h3>
       <div class="anios">${x.anios.map((a, i) => `<div><small>Año ${i + 1}</small><b class="num">${s2(a.dPIBpct)} %</b><small>déficit ${fmt(a.def, 1)} %</small></div>`).join('')}</div>
       ${largoPlazo(x)}`);
