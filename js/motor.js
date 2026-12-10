@@ -110,6 +110,9 @@
   // Sociedades: las empresas que vienen o se van tardan; el primer año se nota solo P_SOC_A1 (el resto, en js/economia.js)
   // Impuestos que se cambian en % de lo que recaudan: parte de la subida se pierde (patrimonio: se escapa; especiales: se consume menos)
   const FUGA_PCT = { 'I03.PATR': ['P_ELUSION_PATR', .15, .6], 'I02.ESP': ['P_ELAS_ESPECIALES', .08, .5] };
+  // Lo visible que es cada impuesto para quien lo paga (apoyo): en la nómina o en la declaración se nota más; dentro del precio, menos
+  const VISIBLE = { 'I01.IRPF': 'P_VISIBLE_ALTA', 'I04.TRAB': 'P_VISIBLE_ALTA', 'I04.AUT': 'P_VISIBLE_ALTA',
+    'I02.IVA': 'P_VISIBLE_BAJA', 'I01.IS': 'P_VISIBLE_BAJA', 'I04.EMP': 'P_VISIBLE_BAJA' };
   // Cuánto valora cada grupo que paguen más las rentas altas: más cuanto menos renta tiene (estimación de Claude)
   const JUSTICIA_TOPE = 1.5;
   // Tipos que se cambian en puntos: impuesto de sociedades y cotizaciones (el tipo sale de Desgloses cuando existe)
@@ -224,7 +227,10 @@
     }
     function apoyo() {
       // El dinero de los impuestos y el de los gastos se cuentan por separado: perder duele más que ganar
-      const accI = { prin: {}, capa: {} }, accG = { prin: {}, capa: {} };
+      // accV: lo mismo que accI pero pesado por lo visible que es cada impuesto (solo para la satisfacción, no para los euros)
+      const accI = { prin: {}, capa: {} }, accG = { prin: {}, capa: {} }, accV = { prin: {}, capa: {} };
+      const vis = id => { let x = id; while (x) { if (VISIBLE[x]) return d.par[VISIBLE[x]] ?? 1; x = d.P[x] && d.P[x].padre; } return 1; };
+      const imp = (delta, txt, id) => { repartir(delta, txt, accI); repartir(delta * vis(id), txt, accV); };
       for (const id in d.P) {
         if (d.hijos[id] && d.hijos[id].length) continue;
         const ing = esIngreso(id);
@@ -232,34 +238,39 @@
         let anc = 1, x = d.P[id].padre;
         while (x) { anc *= factor(x); x = d.P[x].padre; }
         const dPct = (base * factor(id) - base - fuga(id)) * anc + base * (anc - 1);
-        if (Math.abs(dPct) > 1e-9) repartir(ing ? -dPct : dPct, d.P[id].grupos, ing ? accI : accG);
-        if (ing && deltaTipo(id)) repartir(-deltaTipo(id) * anc, d.P[id].grupos, accI);
+        if (Math.abs(dPct) > 1e-9) { if (ing) imp(-dPct, d.P[id].grupos, id); else repartir(dPct, d.P[id].grupos, accG); }
+        if (ing && deltaTipo(id)) imp(-deltaTipo(id) * anc, d.P[id].grupos, id);
       }
       for (const t of d.tramos) {
         let anc = 1, x = t.pid;
         while (x) { anc *= factor(x); x = d.P[x].padre; }
         const dt = deltaBase(t.imp, t.tipoImp, st.pts[t.id] || 0, t.id) * anc;
-        if (dt) repartir(-dt, GRUPOS_TRAMO[t.id] || d.P[t.pid].grupos, accI);
+        if (dt) imp(-dt, GRUPOS_TRAMO[t.id] || d.P[t.pid].grupos, t.pid);
       }
       const sens = d.par.P_SENSIB ?? 5, ini = d.par.P_APOYO_INICIO ?? 50;
       // Apoyo no lineal (en los tres modos):
       //  · pagar más impuestos cuenta P_APOYO_IMPUESTOS veces y recibir menos gasto P_APOYO_RECORTES veces (lo que se gana cuenta 1)
+      //  · el castigo extra crece con el tamaño de la pérdida (P_APOYO_PERDIDA_GRANDE)
       //  · los cambios muy pequeños casi no se notan: por debajo de P_APOYO_UMBRAL % del ingreso cuentan poco
+      //  · cada impuesto pesa según lo visible que es (VISIBLE)
       //  · los muy grandes se saturan: un grupo se aleja como mucho P_APOYO_TOPE puntos de la satisfacción inicial
       const kImp = d.par.P_APOYO_IMPUESTOS ?? 1.5, kRec = d.par.P_APOYO_RECORTES ?? 1.25;
-      const u = d.par.P_APOYO_UMBRAL ?? .1, tope = d.par.P_APOYO_TOPE ?? 40;
-      const fila = (g, mI, mG) => {
+      const u = d.par.P_APOYO_UMBRAL ?? .5, tope = d.par.P_APOYO_TOPE ?? 40, v = d.par.P_APOYO_PERDIDA_GRANDE ?? 1.5;
+      const fila = (g, mI, mG, mV) => {
         const pp = m => (m || 0) * 1e6 / g.personas;
         const eurI = pp(mI), eurG = pp(mG), eur = eurI + eurG;
         const relI = eurI / g.ingreso * 100, relG = eurG / g.ingreso * 100, rel = relI + relG;
-        const x = relI * (relI < 0 ? kImp : 1) + relG * (relG < 0 ? kRec : 1);
+        const relV = pp(mV) / g.ingreso * 100;   // impuestos tal como se sienten (pesados por lo visibles que son)
+        // El castigo extra crece con el tamaño de la pérdida: casi nada si es pequeña, entero si es grande (P_APOYO_PERDIDA_GRANDE)
+        const extra = (r, k) => r >= 0 ? 1 : (v > 0 ? 1 + (k - 1) * r * r / (r * r + v * v) : k);
+        const x = relV * extra(relV, kImp) + relG * extra(relG, kRec);
         const xs = u > 0 ? x * x * x / (x * x + u * u) : x;
         const z = sens * xs;   // puntos sin saturar
         return { id: g.id, nombre: g.nombre, tipo: g.tipo, personas: g.personas, eur, rel, relI, relG, z, sat: satDe(z) };
       };
       const satDe = z => Math.max(0, Math.min(100, ini + (tope > 0 ? tope * Math.tanh(z / tope) : z)));
-      const prin = principales.map(g => fila(g, accI.prin[g.id], accG.prin[g.id]));
-      const capas = d.grupos.filter(g => g.tipo === 'capa').map(g => fila(g, accI.capa[g.id], accG.capa[g.id]));
+      const prin = principales.map(g => fila(g, accI.prin[g.id], accG.prin[g.id], accV.prin[g.id]));
+      const capas = d.grupos.filter(g => g.tipo === 'capa').map(g => fila(g, accI.capa[g.id], accG.capa[g.id], accV.capa[g.id]));
       // Cada capa mueve la satisfacción de los grupos principales solo en la parte de personas que tiene en ellos
       for (const c of capas) {
         if (!c.z) continue;
