@@ -440,7 +440,6 @@
   <nav class="pasos" aria-label="Pasos">${PASOS.map((p, i) => `<button data-paso="${i}"><i></i>${p}</button>`).join('')}</nav>
   <div class="crear-cuerpo">
     <div class="escenario"><div class="rayos"></div><div class="peana"></div><div class="figura" data-c="figura"></div>
-      <div class="caras" role="group" aria-label="Prueba sus caras">${[['contento', 'Contento'], ['normal', 'Normal'], ['preocupado', 'Preocupado']].map(([k, t]) => `<button data-expr="${k}">${t}</button>`).join('')}</div>
     </div>
     <div class="hoja-crear" data-c="hoja"></div>
   </div>
@@ -451,7 +450,6 @@
       el.addEventListener('click', ev => {
         const t = ev.target.closest('button'); if (!t) return;
         if (t.dataset.paso != null) { this.ir(+t.dataset.paso); }
-        else if (t.dataset.expr) { this.expr = t.dataset.expr; this.figura(); }
         else if (t.dataset.set) {
           const [k, v] = t.dataset.set.split('=');
           this.b.pj = Personaje.arregla({ ...this.b.pj, [k]: k === 'edad' ? +v : v });
@@ -466,6 +464,15 @@
         }
       });
       this.figura(); this.ir(0);
+      // La cara va cambiando sola (contento → normal → preocupado): en el juego cambia según cómo lo haga el alumno
+      clearInterval(this.reloj);
+      this.reloj = setInterval(() => {
+        if (!document.body.contains(this.el)) { clearInterval(this.reloj); return; }
+        const orden = ['contento', 'normal', 'preocupado'];
+        this.expr = orden[(orden.indexOf(this.expr) + 1) % 3];
+        const im = $('[data-c="figura"] img', this.el);
+        if (im) im.style.left = -100 * orden.indexOf(this.expr) + '%';
+      }, 2500);
       if (!perfil) setTimeout(() => { if (actual && actual.r === 'avatar') Sonido.voz('personaje'); }, 400);
     },
     ir(p) { this.paso = Math.max(0, Math.min(4, p)); this.hoja(); },
@@ -474,7 +481,6 @@
       f.innerHTML = Personaje.img(this.b.pj, this.expr, 'Vista previa de tu personaje: ' + Personaje.nombre(this.b.pj));
       Personaje.precarga(this.b.pj);
       if (salto && !reducido()) { f.classList.remove('cambia'); void f.offsetWidth; f.classList.add('cambia'); }
-      $$('[data-expr]', this.el).forEach(b => b.setAttribute('aria-pressed', b.dataset.expr === this.expr));
     },
     hoja() {
       const pj = this.b.pj, p = this.paso;
