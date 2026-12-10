@@ -16,9 +16,9 @@
     set(k, v) { try { localStorage.setItem('gmp.' + k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } }
   };
   const CFG_DEF = { estilo: 6, piel: 2, pelo: null, cabeza: 'nada', gafas: false };
-  const limpiaCfg = c => (c && c.cabeza === 'hiyab' ? { ...c, cabeza: 'nada' } : c);
+  // perfil = { pj: personaje ilustrado (ver personaje.js), nick }
   let perfil = LS.get('perfil', null);
-  if (perfil) perfil.cfg = limpiaCfg(perfil.cfg);
+  if (perfil) perfil = { pj: Personaje.arregla(perfil.pj), nick: String(perfil.nick || 'Ministerio').slice(0, 30) };
   const ajustes = LS.get('ajustes', { anim: true });
   const visitas = new Set(LS.get('visitas', []));
   let D, J, RETOS = [], RETO = null, BASE_RETO, EVENTO = LS.get('evento', null);
@@ -27,7 +27,7 @@
   const progreso = LS.get('progreso', {});
   const app = $('#app');
   const reducido = () => !ajustes.anim || matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const yo = () => perfil || { cfg: CFG_DEF, nick: 'Ministerio' };
+  const yo = () => perfil || { pj: Personaje.DEF, nick: 'Ministerio' };
 
   // ---------- Ilustraciones (Google Flow) ----------
   // Cuando una ilustración esté en assets/ilustraciones/, se añade su nombre a ILUS_LISTAS.
@@ -64,6 +64,7 @@
     estudiantes: { estilo: 10, piel: 2 },
     otros: { estilo: 7, piel: 5, cabeza: 'sombrero' }
   };
+  // Caras dibujadas en SVG: solo para los grupos de población (hasta que tengan sus ilustraciones)
   const cara = (cfg, expr) => Avatar.svg(cfg, expr, { anim: false }).replace('viewBox="0 0 200 222"', 'viewBox="40 22 120 124"');
   const exprDe = sat => sat >= 52.5 ? 'contento' : sat <= 47.5 ? 'preocupado' : 'normal';
 
@@ -142,7 +143,7 @@
     return `<header class="hud"><div class="contenedor">
   <div class="hud-fila">
     <button class="hud-yo" data-ir="#avatar" aria-label="Cambiar tu personaje">
-      <span class="hud-av" data-hud="av">${cara(p.cfg, 'normal')}</span>
+      <span class="hud-av" data-hud="av">${Personaje.cara(p.pj, 'normal')}</span>
       <span><small>Ministerio de Hacienda</small><b>${esc(p.nick)}</b></span>
     </button>
     <div class="hud-botones">
@@ -198,7 +199,7 @@
     if (est && RETO) { const sR = estrellasReto(); $$('svg', est).forEach((x, i) => x.classList.toggle('on', !!sR[i])); }
     limitesSonido(e);
     const a = animo(e);
-    if (a !== ultimoAnimo || !q('av').dataset.expr) { q('av').innerHTML = cara(yo().cfg, a); q('av').dataset.expr = a; ultimoAnimo = a; }
+    if (a !== ultimoAnimo || !q('av').dataset.expr) { q('av').innerHTML = Personaje.cara(yo().pj, a); q('av').dataset.expr = a; ultimoAnimo = a; }
   }
   // Suena una alerta al pasar del 3 % de déficit o bajar de 50 de apoyo, y un acierto al volver
   let limPrev = null;
@@ -295,7 +296,7 @@
     <h1 class="logo">Gobierno<span>mi país</span></h1>
     <p class="inicio-frase">Tienes <b>${fmt(BASE.c.G, 0)} millones de euros</b>. Tú decides en qué se gastan y de dónde salen.</p>
   </div>
-  <div class="inicio-escena"><div class="inicio-heroe">${Avatar.svg(p.cfg, 'contento', { label: 'Tu personaje' })}<div class="bocadillo">¿Gobernamos?</div></div></div>
+  <div class="inicio-escena"><div class="inicio-heroe">${Personaje.img(p.pj, 'contento', 'Tu personaje')}<div class="bocadillo">¿Gobernamos?</div></div></div>
   <div class="inicio-panel">
     <div class="difs-inicio" role="group" aria-label="Dificultad">${Object.keys(NOMBRE_DIF).map(k => `<button data-dif-ini="${k}" aria-pressed="${DIF === k}">${k === 'eventos' ? 'Con eventos' : NOMBRE_DIF[k]}</button>`).join('')}</div>
     <button class="btn btn-oro btn-grande btn-ancho" data-ir="#avatar">${I('cupula', 24)} Comenzar a gobernar</button>
@@ -311,12 +312,18 @@
   // =====================================================================
   const NICK_A = ['Lince', 'Halcón', 'Búho', 'Delfín', 'Zorro', 'Cometa', 'Faro', 'Rayo', 'Lobo', 'Cóndor', 'Tigre', 'Ancla'];
   const NICK_B = ['Fiscal', 'Contable', 'Prudente', 'Audaz', 'Veloz', 'Brillante', 'del Superávit', 'de las Cuentas', 'del Presupuesto', 'Estratega'];
-  const PASOS = ['Estilo', 'Piel', 'Cabeza', 'Gafas', 'Nick'];
-  const CABEZAS = [['nada', 'Al descubierto'], ['gorra', 'Gorra'], ['sombrero', 'Sombrero']];
+  const PASOS = ['Sexo', 'Edad', 'Piel', 'Estilo', 'Nick'];
+  const NICK_MIN = 3, NICK_MAX = 30;
+  const AYUDA = {
+    sexo: ['¿Mujer u hombre?', 'Elige cómo es tu personaje.'],
+    edad: ['¿Qué edad tiene?', 'Gobernar no tiene edad.'],
+    piel: ['Tono de piel', 'Para que tu personaje se parezca a ti… o no.'],
+    estilo: ['Elige tu estilo', 'Cómo viste tu personaje.']
+  };
   const Crear = {
     b: null, paso: 0, expr: 'contento',
     html() {
-      this.b = { cfg: { ...CFG_DEF, ...(perfil ? perfil.cfg : {}) }, nick: perfil ? perfil.nick : '' };
+      this.b = { pj: { ...(perfil ? perfil.pj : Personaje.DEF) }, nick: perfil ? perfil.nick : '' };
       this.paso = 0; this.expr = 'contento';
       return `<div class="crear" style="min-height:calc(100dvh - var(--barra-proto))">
   <header class="crear-cab"><button class="btn-ico oscuro" data-ir="#inicio" aria-label="Volver al inicio">${I('atras', 22)}</button><h1>Crea tu personaje</h1><span class="chip oscuro" data-c="contador">1 de 5</span>${Sonido.botonHTML()}</header>
@@ -337,7 +344,7 @@
         else if (t.dataset.expr) { this.expr = t.dataset.expr; this.figura(); }
         else if (t.dataset.set) {
           const [k, v] = t.dataset.set.split('=');
-          this.b.cfg[k] = v === 'null' ? null : v === 'true' ? true : v === 'false' ? false : isNaN(+v) ? v : +v;
+          this.b.pj = Personaje.arregla({ ...this.b.pj, [k]: k === 'edad' ? +v : v });
           this.figura(true); this.hoja();
         } else if (t.dataset.c === 'sig') {
           if (this.paso < 4) this.ir(this.paso + 1); else this.terminar();
@@ -353,45 +360,48 @@
     ir(p) { this.paso = Math.max(0, Math.min(4, p)); this.hoja(); },
     figura(salto) {
       const f = $('[data-c="figura"]', this.el);
-      f.innerHTML = Avatar.svg(this.b.cfg, this.expr, { label: 'Vista previa de tu personaje' });
+      f.innerHTML = Personaje.img(this.b.pj, this.expr, 'Vista previa de tu personaje: ' + Personaje.nombre(this.b.pj));
+      Personaje.precarga(this.b.pj);
       if (salto && !reducido()) { f.classList.remove('cambia'); void f.offsetWidth; f.classList.add('cambia'); }
       $$('[data-expr]', this.el).forEach(b => b.setAttribute('aria-pressed', b.dataset.expr === this.expr));
     },
     hoja() {
-      const c = this.b.cfg, p = this.paso;
+      const pj = this.b.pj, p = this.paso;
       $$('[data-paso]', this.el).forEach((b, i) => { b.classList.toggle('hecho', i < p); if (i === p) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
       $('[data-c="contador"]', this.el).textContent = `${p + 1} de 5`;
-      const mini = extra => `<span class="mini">${cara({ ...c, ...extra }, 'contento')}</span>`;
-      const pres = (k, v) => `data-set="${k}=${v}" aria-pressed="${String(c[k]) === String(v)}"`;
       let h = '';
-      if (p === 0) h = `<div><h2>Elige tu estilo</h2><p class="ayuda">Sin etiquetas: combina como quieras en los pasos siguientes.</p></div>
-        <div class="rejilla">${Avatar.ESTILOS.map((e, i) => `<button class="opcion" ${pres('estilo', i)}>${mini({ estilo: i, pelo: null })}${esc(e.nombre)}</button>`).join('')}</div>`;
-      else if (p === 1) h = `<div><h2>Tono de piel</h2><p class="ayuda">Seis tonos para que tu personaje se parezca a ti… o no.</p></div>
-        <div class="muestras">${Avatar.PIEL.map((t, i) => `<button class="muestra" style="background:radial-gradient(circle at 35% 30%,${t[0]},${t[1]})" ${pres('piel', i)} aria-label="Tono ${i + 1}"></button>`).join('')}</div>`;
-      else if (p === 2) h = `<div><h2>Pelo y complementos</h2><p class="ayuda">Elige qué llevas en la cabeza y el color del pelo.</p></div>
-        <div class="rejilla">${CABEZAS.map(([k, t]) => `<button class="opcion" ${pres('cabeza', k)}>${mini({ cabeza: k })}${t}</button>`).join('')}</div>
-        <div><h3 style="font-size:var(--t-m);margin-bottom:10px">Color del pelo</h3><div class="muestras">
-          <button class="muestra estilo" ${pres('pelo', 'null')}>Estilo</button>
-          ${Avatar.PELO.map((col, i) => `<button class="muestra" style="background:${col}" ${pres('pelo', i)} aria-label="Color de pelo ${i + 1}"></button>`).join('')}</div></div>`;
-      else if (p === 3) h = `<div><h2>¿Gafas?</h2><p class="ayuda">Para leer bien la letra pequeña de los presupuestos.</p></div>
-        <div class="rejilla" style="grid-template-columns:repeat(2,minmax(0,150px))">${[[false, 'Sin gafas'], [true, 'Con gafas']].map(([v, t]) => `<button class="opcion" ${pres('gafas', v)}>${mini({ gafas: v })}${t}</button>`).join('')}</div>`;
-      else h = `<div><h2>Tu nick</h2><p class="ayuda">Así te llamarán en el juego y saldrá en tu informe.</p></div>
-        <div class="campo"><input maxlength="20" value="${esc(this.b.nick)}" placeholder="Por ejemplo: Lince Fiscal" aria-label="Tu nick" data-c="nick"><button class="btn-ico claro" style="width:56px;height:56px" data-c="dado" aria-label="Nick al azar">${I('dado', 24)}</button></div>
+      if (p < 4) {
+        const k = Personaje.ORDEN[p], [tit, ayuda] = AYUDA[k];
+        const ops = Personaje.opciones(pj, k);
+        h = `<div><h2>${tit}</h2><p class="ayuda">${ayuda}</p></div>
+        <div class="rejilla rejilla-pj">${ops.map(([v, t]) => `<button class="opcion" data-set="${k}=${v}" aria-pressed="${pj[k] === v}"><span class="mini">${Personaje.mini(Personaje.arregla({ ...pj, [k]: v }))}</span>${esc(t)}</button>`).join('')}</div>`;
+      } else {
+        h = `<div><h2>Tu nick</h2><p class="ayuda">Así te llamarán en el juego y saldrá en tu informe. De ${NICK_MIN} a ${NICK_MAX} letras.</p></div>
+        <div class="campo"><input maxlength="${NICK_MAX}" value="${esc(this.b.nick)}" placeholder="Por ejemplo: Lince Fiscal" aria-label="Tu nick" data-c="nick"><button class="btn-ico claro" style="width:56px;height:56px" data-c="dado" aria-label="Nick al azar">${I('dado', 24)}</button></div>
+        <p class="nick-cuenta" data-c="cuenta" aria-live="polite"></p>
         <p class="aviso">${I('candado', 18)}<span>Usa un apodo, no tu nombre real. Tu nombre solo se escribe al final, si descargas el informe en PDF.</span></p>`;
+      }
       const ultimo = p === 4;
       h += `<div class="pie-crear">${p ? `<button class="btn btn-claro" data-c="ant">${I('atras', 20)} Atrás</button>` : ''}<button class="btn ${ultimo ? 'btn-oro' : 'btn-azul'}" data-c="sig">${ultimo ? I('cupula', 22) + ' ¡A gobernar!' : 'Siguiente ' + I('flecha', 20)}</button></div>`;
       const hj = $('[data-c="hoja"]', this.el);
       hj.innerHTML = h;
       const inp = $('[data-c="nick"]', hj);
       if (inp) {
-        const val = () => { this.b.nick = inp.value.replace(/\s+/g, ' ').slice(0, 20); $('[data-c="sig"]', hj).disabled = this.b.nick.trim().length < 2; };
+        const val = () => {
+          this.b.nick = inp.value.replace(/\s+/g, ' ').slice(0, NICK_MAX);
+          const n = this.b.nick.trim().length, ok = n >= NICK_MIN;
+          $('[data-c="sig"]', hj).disabled = !ok;
+          const c = $('[data-c="cuenta"]', hj);
+          c.textContent = ok ? `${n} de ${NICK_MAX} letras` : (NICK_MIN - n === 1 ? 'Falta 1 letra' : `Faltan ${NICK_MIN - n} letras`) + ` (mínimo ${NICK_MIN})`;
+          c.classList.toggle('falta', !ok);
+        };
         inp.addEventListener('input', val); val();
-        inp.addEventListener('keydown', ev => { if (ev.key === 'Enter' && this.b.nick.trim().length >= 2) this.terminar(); });
+        inp.addEventListener('keydown', ev => { if (ev.key === 'Enter' && this.b.nick.trim().length >= NICK_MIN) this.terminar(); });
       }
     },
     terminar() {
-      if (this.b.nick.trim().length < 2) { this.ir(4); return; }
-      perfil = { cfg: this.b.cfg, nick: this.b.nick.trim() };
+      if (this.b.nick.trim().length < NICK_MIN) { this.ir(4); return; }
+      perfil = { pj: Personaje.arregla(this.b.pj), nick: this.b.nick.trim() };
       LS.set('perfil', perfil);
       location.hash = '#panel';
     }
@@ -412,7 +422,7 @@
       const f10 = D.P.F10, sh = J.de1000(f10.imp).v / 1000;
       return `${hudHTML()}
 <div class="contenedor con-nav">
-  <div class="saludo aparece"><div><p class="etiqueta">Presupuesto real de España</p><h1>Hola, ${esc(p.nick)}</h1><p>Cada decisión cambia las cuentas al momento.</p></div><button class="btn btn-claro btn-tuto" data-acc="tutorial">${I('info', 18)} Tutorial</button></div>
+  <div class="saludo aparece"><div><p class="etiqueta">Presupuesto real de España</p><h1${p.nick.length > 16 ? ' class="nick-largo"' : ''}>Hola, ${esc(p.nick)}</h1><p>Cada decisión cambia las cuentas al momento.</p></div><button class="btn btn-claro btn-tuto" data-acc="tutorial">${I('info', 18)} Tutorial</button></div>
   ${guiaReto(null)}
   <section class="tarjeta balanza aparece" style="--i:1">
     <div class="cab"><div><h3>La balanza del dinero</h3><p class="etiqueta" style="margin-top:4px">Todas las administraciones públicas</p></div><span class="chip" data-k="cambios">Sin cambios</span></div>
@@ -685,7 +695,7 @@
   <div class="confeti">${conf}</div>
   <p class="etiqueta">${cambios ? 'Tu propuesta de presupuesto' : 'Resultados'}</p>
   <h1>${tit}</h1><p class="lema">${lema}</p>
-  <div class="res-av ${n === 3 ? 'celebra' : ''}">${Avatar.svg(yo().cfg, expr, { label: 'Tu personaje' })}</div>
+  <div class="res-av ${n === 3 ? 'celebra' : ''}">${Personaje.img(yo().pj, expr, 'Tu personaje')}</div>
   <div class="estrellas-res">${est}</div>
   <div class="criterios">${crit.map(([t, ok]) => `<div class="${cambios && ok ? 'ok' : ''}">${I(cambios && ok ? 'estrella' : 'check', 18)}<span>${t}</span></div>`).join('')}</div>
 </div>
@@ -1295,7 +1305,7 @@
     const fuentes = [...new Set(Object.keys(J.st.pct).concat(Object.keys(J.st.pts).map(t => (D.tramos.find(x => x.id === t) || { pid: t }).pid)).map(id => D.P[id] && D.P[id].fuente).filter(Boolean))];
     let reto = null;
     if (RETO) reto = { nombre: `${RETO.r.orden}. ${RETO.r.nombre}`, estrellas: estrellasReto().filter(Boolean).length };
-    const avatar = await Informe.svgAPng(Avatar.svg(yo().cfg, 'contento', { anim: false }), 340, 378);
+    const avatar = await Personaje.aPng(yo().pj, 'contento', 340, 378);
     const hoy = new Date();
     return {
       nick: yo().nick, nombres, fecha: hoy.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }), anio: D.anio,
@@ -1316,7 +1326,7 @@
       try {
         const x = JSON.parse(await f.text());
         if (x.app !== 'gobierno-mi-pais') throw new Error('no es una partida');
-        if (x.perfil && x.perfil.nick) { perfil = { cfg: limpiaCfg(x.perfil.cfg || CFG_DEF), nick: String(x.perfil.nick).slice(0, 20) }; LS.set('perfil', perfil); }
+        if (x.perfil && x.perfil.nick) { perfil = { pj: Personaje.arregla(x.perfil.pj), nick: String(x.perfil.nick).slice(0, 30) }; LS.set('perfil', perfil); }
         J.st.pct = {}; J.st.pts = {};
         for (const k in (x.juego && x.juego.pct) || {}) if (D.P[k]) J.st.pct[k] = +x.juego.pct[k] || 0;
         for (const k in (x.juego && x.juego.pts) || {}) if (D.tramos.some(t => t.id === k) || J.tiposPartida[k] != null) J.st.pts[k] = +x.juego.pts[k] || 0;
@@ -1365,7 +1375,7 @@
         arriba = r.top > innerHeight / 2;
       }
       t.innerHTML = `${hueco || '<div class="tuto-velo"></div>'}<div class="tuto-burbuja ${objetivo ? (arriba ? 'arriba' : 'abajo') : 'centro'}" role="dialog" aria-live="polite">
-        <span class="tuto-cara">${cara(yo().cfg, i === PASOS_TUTO.length - 1 ? 'contento' : 'normal')}</span>
+        <span class="tuto-cara">${Personaje.cara(yo().pj, i === PASOS_TUTO.length - 1 ? 'contento' : 'normal')}</span>
         <div><p>${esc(paso.t(yo().nick))}</p><div class="tuto-pie"><span>${i + 1} de ${PASOS_TUTO.length}</span><button class="btn btn-claro" data-tuto="fin">Saltar</button><button class="btn btn-oro" data-tuto="sig">${i === PASOS_TUTO.length - 1 ? '¡Vamos!' : 'Siguiente'}</button></div></div></div>`;
       document.body.appendChild(t);
       Sonido.voz('tutorial-' + String(i + 1).padStart(2, '0'));

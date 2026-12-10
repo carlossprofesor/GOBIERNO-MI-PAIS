@@ -90,7 +90,7 @@
     // ---- Cabecera ----
     color(C.noche, true); doc.rect(0, 0, W, 58, 'F');
     color(C.petroleo, true); doc.rect(0, 50, W, 8, 'F');
-    if (x.avatar) { color([42, 78, 113], true); doc.roundedRect(M, 10, 36, 40, 4, 4, 'F'); doc.addImage(x.avatar, 'PNG', M + 1, 11, 34, 38); }
+    if (x.avatar) { color([232, 239, 248], true); doc.roundedRect(M, 10, 36, 40, 4, 4, 'F'); doc.addImage(x.avatar, 'PNG', M + 1, 11, 34, 38); }
     const tx = x.avatar ? M + 44 : M;
     doc.setFont('helvetica', 'bold'); doc.setFontSize(9); color(C.dorado); texto('GOBIERNO MI PAÍS · PROPUESTA DE PRESUPUESTO', tx, 17);
     doc.setFontSize(20); color([255, 255, 255]); texto(x.nick, tx, 27);
