@@ -2070,6 +2070,22 @@
     BASE_RETO = { c: BASE.c };
     $('#carga').style.opacity = 0; setTimeout(() => $('#carga').remove(), 300);
     pintar();
+    // Solo para la prueba automática (herramientas/prueba_cuadra.py): index.html?prueba deja ver el estado del juego
+    if (/[?&]prueba(&|$)/.test(location.search)) window.__prueba = {
+      J: () => J, D: () => D, BASE: () => BASE, estado: () => estado(), dif: () => DIF, evento: () => EVENTO,
+      modo: m => elegirDificultad(m),
+      ir(h) { cerrarHoja(); if (location.hash !== h) history.replaceState(null, '', h); pintar(); return actual && actual.r; },
+      deltaDe: tid => deltaDe(tid), idsPens: () => IDS_PENS.slice(), bloqueada: id => J.bloqueada(id) || null,
+      retos: () => RETOS.map(r => ({ id: r.id, orden: r.orden, nombre: r.nombre, cambios: r.cambios, avanzado: r.avanzado })), reto: () => RETO && RETO.r.id,
+      poner(pct, pts) { J.st.pct = { ...(pct || {}) }; J.st.pts = { ...(pts || {}) }; J.limpiarHist(); guardar(); },
+      ponerEvento(ev) { EVENTO = ev; LS.set('evento', ev); aplicarEvento(); },
+      async pdf() {
+        const x = await datosInforme(['Prueba'], 'Texto de prueba.');
+        const b = new Uint8Array(await Informe.generar(x));
+        let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+        return { datos: Object.assign({}, x, { avatar: null }), b64: btoa(s) };
+      }
+    };
   }
   arrancar();
 })();

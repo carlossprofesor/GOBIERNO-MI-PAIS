@@ -126,7 +126,8 @@
     // el IRPF recauda P_ELAS_IRPF_INFLACION veces más; la parte «1 vez» ya va en t · PIB nominal, aquí va solo el extra.
     const irpf = d.P['I01.IRPF'] ? J.efReal('I01.IRPF') : 0;
     const enFrio = irpf * ((p.P_ELAS_IRPF_INFLACION ?? 1.85) - 1);
-    const empleosDe = (dPIB, pers, pibRef) => directos * (pers / (personal || 1)) + okun * (dPIB - pers) / pibRef * ocupados;
+    // pers va en euros de ese año (× esc); los empleos directos no crecen porque suban los precios y los sueldos: se quita esc
+    const empleosDe = (dPIB, pers, pibRef, esc = 1) => directos * (pers / esc / (personal || 1)) + okun * (dPIB - pers) / pibRef * ocupados;
     // Lo que mueve el PIB el dinero de las noticias (eventos): si son de un año, ese empujón no sigue los años siguientes
     const IMP_EV = { 'I01.IRPF': 'renta', 'I01': 'renta', 'I02.IVA': 'consumo_imp', 'I02.ESP': 'consumo_imp', 'I02': 'otros_imp', 'I03': 'otros_imp', 'I04': 'renta', 'I01.IS': 'sociedades' };
     const evPorTipo = {};
@@ -196,7 +197,7 @@
         const bce = perfilBCE.slice(0, a + 1).reduce((x, f) => x + f * tipoBCE * (p.P_RENUEVA ?? .12), 0);
         const i = i0 + primaMarg * renueva + bce;
         const interes = i * D;
-        const empleosA = empleosDe(dPIB - oferta, (a ? persFijo + personalEv * wEv[a] : personal) * esc, pib);   // la oferta sube la productividad, no el empleo (Okun es para la demanda)
+        const empleosA = empleosDe(dPIB - oferta, (a ? persFijo + personalEv * wEv[a] : personal) * esc, pib, esc);   // la oferta sube la productividad, no el empleo (Okun es para la demanda)
         const paro = -empleosA * paroDeEmpleo * costeParado * esc;           // + si sube el paro
         const pens = a >= 1 ? pensBase * ipc / 100 * esc : 0;                  // desde el año siguiente
         const soc = socPend * (rampaSoc[a] - rampaSoc[0]) / Math.max(.01, 1 - rampaSoc[0]) * esc;   // empresas que van llegando (o yéndose)
