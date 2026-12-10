@@ -80,6 +80,7 @@
     requestAnimationFrame(() => requestAnimationFrame(() => $$('[data-w]', root).forEach(i => { i.style.width = Math.max(0, Math.min(100, +i.dataset.w)) + '%'; })));
   }
   function aviso(txt, ico) {
+    if (ico === 'candado') Sonido.efecto('bloqueado');
     $$('.toast').forEach(t => t.remove());
     const t = document.createElement('div');
     t.className = 'toast'; t.setAttribute('role', 'status');
@@ -195,8 +196,20 @@
     if (q('tarea')) q('tarea').textContent = textoTarea(e);
     const est = q('est');
     if (est && RETO) { const sR = estrellasReto(); $$('svg', est).forEach((x, i) => x.classList.toggle('on', !!sR[i])); }
+    limitesSonido(e);
     const a = animo(e);
     if (a !== ultimoAnimo || !q('av').dataset.expr) { q('av').innerHTML = cara(yo().cfg, a); q('av').dataset.expr = a; ultimoAnimo = a; }
+  }
+  // Suena una alerta al pasar del 3 % de déficit o bajar de 50 de apoyo, y un acierto al volver
+  let limPrev = null;
+  function limitesSonido(e) {
+    const ahora = { def: e.c.def <= 3, apo: e.ap.total >= 50 - 1e-9 };
+    if (limPrev) {
+      const peor = (limPrev.def && !ahora.def) || (limPrev.apo && !ahora.apo);
+      const mejor = (!limPrev.def && ahora.def) || (!limPrev.apo && ahora.apo);
+      if (peor) Sonido.efecto('alerta'); else if (mejor) Sonido.efecto('logro');
+    }
+    limPrev = ahora;
   }
   function metroInfo(k) {
     const e = estado();
@@ -227,9 +240,10 @@
     h.innerHTML = `<div class="asa"></div>${fija ? '' : `<button class="btn-ico claro cerrar-hoja" data-acc="cerrar-hoja" aria-label="Cerrar">${I('cerrar', 20)}</button>`}${html}`;
     if (!fija) { v.addEventListener('click', cerrarHoja); h.querySelector('.cerrar-hoja').addEventListener('click', cerrarHoja); } else h.dataset.fija = '1';
     document.body.append(v, h);
+    Sonido.efecto('hoja');
     if (alAbrir) alAbrir(h);
   }
-  function cerrarHoja() { $$('.velo,.hoja').forEach(x => x.remove()); }
+  function cerrarHoja() { if ($('.hoja')) Sonido.callar(); $$('.velo,.hoja').forEach(x => x.remove()); }
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('.hoja[data-fija]')) cerrarHoja(); });
 
   // ---------- Buscador ----------
@@ -274,7 +288,7 @@
   <div class="inicio-ciudad"><picture><source media="(orientation: portrait)" srcset="assets/ilustraciones/ciudad-vertical-1080.webp"><img src="assets/ilustraciones/ciudad-horizontal-1280.webp" srcset="assets/ilustraciones/ciudad-horizontal-1280.webp 1280w, assets/ilustraciones/ciudad-horizontal-2048.webp 2048w" sizes="(min-width: 860px) 100vw, 180vh" alt="Una ciudad con el palacio del Gobierno en el centro, junto al mar" decoding="async"></picture></div>
   <header class="inicio-cab">
     <div class="sello">${I('cupula', 30, '#F2C45B')}<span>Datos oficiales</span></div>
-    <button class="btn-ico oscuro" data-acc="anim" aria-pressed="${!ajustes.anim}" title="Animaciones" aria-label="Activar o desactivar las animaciones">${I(ajustes.anim ? 'rayo' : 'ojo', 20)}</button>
+    <div class="cab-botones">${Sonido.botonHTML()}<button class="btn-ico oscuro" data-acc="anim" aria-pressed="${!ajustes.anim}" title="Animaciones" aria-label="Activar o desactivar las animaciones">${I(ajustes.anim ? 'rayo' : 'ojo', 20)}</button></div>
   </header>
   <div class="inicio-titulo">
     <span class="sup">Simulador de presupuestos públicos</span>
@@ -305,7 +319,7 @@
       this.b = { cfg: { ...CFG_DEF, ...(perfil ? perfil.cfg : {}) }, nick: perfil ? perfil.nick : '' };
       this.paso = 0; this.expr = 'contento';
       return `<div class="crear" style="min-height:calc(100dvh - var(--barra-proto))">
-  <header class="crear-cab"><button class="btn-ico oscuro" data-ir="#inicio" aria-label="Volver al inicio">${I('atras', 22)}</button><h1>Crea tu personaje</h1><span class="chip oscuro" data-c="contador">1 de 5</span></header>
+  <header class="crear-cab"><button class="btn-ico oscuro" data-ir="#inicio" aria-label="Volver al inicio">${I('atras', 22)}</button><h1>Crea tu personaje</h1><span class="chip oscuro" data-c="contador">1 de 5</span>${Sonido.botonHTML()}</header>
   <nav class="pasos" aria-label="Pasos">${PASOS.map((p, i) => `<button data-paso="${i}"><i></i>${p}</button>`).join('')}</nav>
   <div class="crear-cuerpo">
     <div class="escenario"><div class="rayos"></div><div class="peana"></div><div class="figura" data-c="figura"></div>
@@ -334,6 +348,7 @@
         }
       });
       this.figura(); this.ir(0);
+      if (!perfil) setTimeout(() => { if (actual && actual.r === 'avatar') Sonido.voz('personaje'); }, 400);
     },
     ir(p) { this.paso = Math.max(0, Math.min(4, p)); this.hoja(); },
     figura(salto) {
@@ -546,6 +561,7 @@
       el.addEventListener('click', ev => {
         const t = ev.target.closest('[data-paso]'); if (!t) return;
         const d = +t.dataset.paso;
+        Sonido.efecto(d > 0 ? 'subir' : d < 0 ? 'bajar' : 'reiniciar');
         J.setPct(id, d === 0 ? 0 : Math.round(J.st.pct[id] || 0) + d);
         cambio();
       });
@@ -657,6 +673,10 @@
         : okA ? 'La gente está contenta, pero el déficit ha subido. ¿Puedes pagarlo sin perder apoyo?'
         : 'Cumples la regla europea, pero el déficit ha subido y la gente no está contenta.';
       const expr = !cambios ? 'normal' : n >= 2 ? 'contento' : n === 1 ? 'normal' : 'preocupado';
+      // Voz que lee el título y la frase (mismo orden de casos que «lema»)
+      this.voz = !cambios ? 'sin-cambios' : n === 3 ? 'matricula' : n === 0 ? 'no-cuadran' : okD && okR ? 'falta-apoyo' : okD && okA ? 'bajar-del-3'
+        : okR && okA ? 'deficit-sube-poco' : okD ? 'mas-apoyo' : okA ? 'pagarlo' : 'regla-sin-apoyo';
+      this.n = n; this.cambios = cambios;
       let conf = '';
       if (n === 3 && !reducido()) for (let i = 0; i < 40; i++) conf += `<i style="left:${(i * 47) % 100}%;background:${['#F2C45B', '#20B99A', '#3986F6', '#EF716B', '#F49B48'][i % 5]};--d:${(i % 10) * .12 + .6}s"></i>`;
       const est = [0, 1, 2].map(i => Medallas.estrella(i < n).replace('<svg ', `<svg style="--i:${i}" `)).join('');
@@ -744,8 +764,14 @@
         <div><h4>${esc(g.nombre)}</h4><p class="meta">${pers} de personas</p><div class="barra"><i data-w="${g.sat}" style="--c:${g.sat >= 52.5 ? 'var(--turquesa)' : g.sat <= 47.5 ? 'var(--coral)' : 'var(--dorado)'}"></i></div></div>
         <div class="der" style="color:${col}">${Math.abs(eur) < 0.5 ? '±0 €' : signo(eur, x => fmt(x, 0)) + ' €'}<small>al año por persona</small><small>apoyo ${fmt(g.sat, 0)}</small></div></div>`;
     },
-    montar(el) { barras(el); }
+    montar(el) {
+      barras(el);
+      if (this.cambios) { Sonido.estrellas(this.n); if (this.n === 3) setTimeout(() => Sonido.efecto('fanfarria'), 1500); }
+      // La voz solo se repite si el resultado ha cambiado desde la última vez que se oyó
+      if (this.voz !== vozResultados) setTimeout(() => { if (actual && actual.r === 'resultados' && Sonido.voz('resultados-' + this.voz)) vozResultados = this.voz; }, this.cambios ? 1900 : 400);
+    }
   };
+  let vozResultados = null;
 
 
   // =====================================================================
@@ -792,6 +818,7 @@
   document.addEventListener('click', ev => {
     const b = ev.target.closest('[data-tp]'); if (!b) return;
     const tid = b.dataset.tp;
+    Sonido.efecto(parseFloat(b.dataset.d) > 0 ? 'subir' : 'bajar');
     J.setPts(tid, (J.st.pts[tid] || 0) + parseFloat(b.dataset.d));
     cambio();
   });
@@ -906,9 +933,10 @@
       r.addEventListener('change', () => { arrastra = false; });
       el.addEventListener('click', ev => {
         const t = ev.target.closest('[data-todas],[data-pp]'); if (!t) return;
-        if (t.dataset.pp) { const id = t.dataset.pp; J.setPct(id, Math.round(J.st.pct[id] || 0) + +t.dataset.d); cambio(); return; }
+        if (t.dataset.pp) { const id = t.dataset.pp; Sonido.efecto(+t.dataset.d > 0 ? 'subir' : 'bajar'); J.setPct(id, Math.round(J.st.pct[id] || 0) + +t.dataset.d); cambio(); return; }
         const v = t.dataset.todas;
         const actual = J.st.pct['F10.2.JUB'] || 0;
+        Sonido.efecto(v === '0' ? 'reiniciar' : +v < 0 ? 'bajar' : 'subir');
         todas(v === 'ipc' ? D.par.P_IPC_PENSIONES : v === '0' ? 0 : Math.round(actual) + +v);
         if (v === 'ipc') aviso(`Todas las pensiones suben un ${fmt(D.par.P_IPC_PENSIONES, 1)} %, como el IPC`, 'subida');
       });
@@ -1052,6 +1080,7 @@
         const b = ev.target.closest('[data-op]'); if (!b) return;
         const ok = b.dataset.op === r.pregunta.correcta;
         if (primera === null) primera = ok;
+        Sonido.efecto(ok ? 'acierto' : 'fallo');
         if (ok) { b.classList.add('acierto'); setTimeout(() => empezarReto(r, primera), 700); }
         else { b.classList.add('fallo'); b.disabled = true; aviso('No es esa. Prueba otra vez.', 'info'); }
       });
@@ -1066,6 +1095,7 @@
     aviso(`Reto ${r.orden}: ${r.nombre}`, 'retos');
     J.limpiarHist();
     irA(destinoReto(r));
+    setTimeout(() => Sonido.voz('reto-' + r.id), 500);
   }
   function salirReto() {
     if (!RETO) return;
@@ -1113,6 +1143,9 @@
       });
     });
     if (n === 3 && !reducido()) confeti();
+    Sonido.efecto(n === 3 ? 'fanfarria' : n ? 'superado' : 'intentar');
+    Sonido.estrellas(n);
+    setTimeout(() => Sonido.voz(n === 3 ? 'reto-final-perfecto' : n ? 'reto-final-superado' : 'reto-final-intentar'), 1700);
   }
   function confeti() {
     const c = document.createElement('div'); c.className = 'confeti'; c.style.cssText = 'position:fixed;inset:0;z-index:72';
@@ -1318,7 +1351,7 @@
     i = i || 0;
     $$('.tuto').forEach(x => x.remove());
     const paso = PASOS_TUTO[i];
-    if (!paso) { LS.set('tutorial', true); return; }
+    if (!paso) { LS.set('tutorial', true); Sonido.callar(); return; }
     const objetivo = paso.sel ? $(paso.sel, actual && actual.el) : null;
     if (paso.sel && !objetivo) { tutorial(i + 1); return; }
     if (objetivo) objetivo.scrollIntoView({ block: 'center', behavior: reducido() ? 'auto' : 'smooth' });
@@ -1335,9 +1368,10 @@
         <span class="tuto-cara">${cara(yo().cfg, i === PASOS_TUTO.length - 1 ? 'contento' : 'normal')}</span>
         <div><p>${esc(paso.t(yo().nick))}</p><div class="tuto-pie"><span>${i + 1} de ${PASOS_TUTO.length}</span><button class="btn btn-claro" data-tuto="fin">Saltar</button><button class="btn btn-oro" data-tuto="sig">${i === PASOS_TUTO.length - 1 ? '¡Vamos!' : 'Siguiente'}</button></div></div></div>`;
       document.body.appendChild(t);
+      Sonido.voz('tutorial-' + String(i + 1).padStart(2, '0'));
       t.addEventListener('click', ev => {
         const b = ev.target.closest('[data-tuto]'); if (!b) return;
-        if (b.dataset.tuto === 'sig') tutorial(i + 1); else { t.remove(); LS.set('tutorial', true); }
+        if (b.dataset.tuto === 'sig') tutorial(i + 1); else { t.remove(); LS.set('tutorial', true); Sonido.callar(); }
       });
     }, objetivo ? 450 : 0);
   }
@@ -1411,6 +1445,8 @@
   }
   function noticia() {
     const ev = evDato(EVENTO.id);
+    Sonido.musica('evento');
+    setTimeout(() => { Sonido.efecto('ultimaHora'); setTimeout(() => Sonido.voz('evento-' + ev.id), 1100); }, 60);
     const ops = [1, 2, 3].filter(n => ev['opcion_' + n]);
     abrirHoja(`<div class="noticia">
       <p class="etiqueta noticia-sup">${I('alerta', 14)} Última hora</p>
@@ -1431,6 +1467,8 @@
   }
   function verdad() {
     const ev = evDato(EVENTO.id), real = +ev.opcion_real;
+    Sonido.musica(ambienteDe(actual && actual.r));
+    setTimeout(() => { Sonido.efecto(EVENTO.opcion === real ? 'acierto' : 'logro'); Sonido.voz(EVENTO.opcion === real ? 'evento-parecido' : 'evento-distinto'); }, 80);
     abrirHoja(`<div class="noticia">
       <p class="etiqueta noticia-sup" style="color:var(--turquesa-osc)">${I('check', 14)} Esto pasó de verdad (${esc(ev.cuando)})</p>
       <h2>${esc(ev.nombre)}</h2>
@@ -1507,6 +1545,13 @@
   // =====================================================================
   //  Navegación entre pantallas
   // =====================================================================
+  // Música de fondo según la pantalla (archivos de assets/sonido/musica/)
+  function ambienteDe(r) {
+    if (r === 'inicio' || r === 'avatar') return 'inicio';
+    if (r === 'resultados') return 'resultados';
+    if (RETO && r !== 'retos') return 'reto';
+    return 'gobierno';
+  }
   const RUTAS = { inicio: Inicio, avatar: Crear, panel: Panel, ficha: Ficha, resultados: Resultados, ingresos: Ingresos, pensiones: Pensiones, retos: MapaRetos, mitos: Mitos, mito: Mito };
   const CON_NAV = { panel: 'gastos', ficha: 'gastos', resultados: 'resultados', ingresos: 'ingresos', pensiones: 'gastos', retos: 'retos', mitos: 'gastos', mito: 'gastos' };
   let actual = null;
@@ -1515,6 +1560,8 @@
     const [r0, p] = (location.hash.slice(1) || 'inicio').split('/');
     const r = RUTAS[r0] ? r0 : 'inicio', S = RUTAS[r];
     cerrarHoja();
+    Sonido.callar();
+    if (!(EVENTO && !EVENTO.opcion && Sonido.ambiente() === 'evento')) Sonido.musica(ambienteDe(r));
     const viejo = app.firstElementChild;
     const nuevo = document.createElement('section');
     nuevo.className = 'pantalla ' + r;
@@ -1567,12 +1614,12 @@
       return;
     }
     const a = t.dataset.acc;
-    if (a === 'deshacer') { if (J.deshacer()) { cambio(); aviso('Cambio deshecho', 'deshacer'); } else aviso('No hay nada que deshacer', 'info'); }
-    else if (a === 'reiniciar' && RETO) { J.reiniciar(); aplicarCambiosReto(RETO.r); cambio(); aviso('Has vuelto al principio del reto', 'reiniciar'); }
+    if (a === 'deshacer') { if (J.deshacer()) { Sonido.efecto('deshacer'); cambio(); aviso('Cambio deshecho', 'deshacer'); } else aviso('No hay nada que deshacer', 'info'); }
+    else if (a === 'reiniciar' && RETO) { Sonido.efecto('reiniciar'); J.reiniciar(); aplicarCambiosReto(RETO.r); cambio(); aviso('Has vuelto al principio del reto', 'reiniciar'); }
     else if (a === 'reto-info') infoReto();
     else if (a === 'reto-fin') terminarReto();
     else if (a === 'quien') hojaQuien(Ficha.id);
-    else if (a === 'reiniciar') { if (hayCambios() || EVENTO) { J.reiniciar(); EVENTO = null; LS.set('evento', null); aplicarEvento(); cambio(); aviso('Has vuelto al presupuesto real', 'reiniciar'); if (actual.r === 'resultados') pintar(); } else aviso('Ya estás en el presupuesto real', 'info'); }
+    else if (a === 'reiniciar') { if (hayCambios() || EVENTO) { Sonido.efecto('reiniciar'); J.reiniciar(); EVENTO = null; LS.set('evento', null); aplicarEvento(); cambio(); aviso('Has vuelto al presupuesto real', 'reiniciar'); if (actual.r === 'resultados') pintar(); } else aviso('Ya estás en el presupuesto real', 'info'); }
     else if (a === 'buscar') buscador();
     else if (a === 'anim') { ajustes.anim = !ajustes.anim; LS.set('ajustes', ajustes); document.documentElement.classList.toggle('sin-anim', !ajustes.anim); pintar(); aviso(ajustes.anim ? 'Animaciones activadas' : 'Animaciones desactivadas', 'rayo'); }
     else if (a === 'pdf') hojaInforme();

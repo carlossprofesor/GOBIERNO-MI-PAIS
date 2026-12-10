@@ -1,0 +1,53 @@
+archivo,momento,texto
+personaje.mp3,"Pantalla del personaje, la primera vez que se entra","¡Te damos la bienvenida al Ministerio de Hacienda! Primero, elige cómo es tu personaje y ponle un apodo. Luego, a gobernar."
+tutorial-01.mp3,"Tutorial, paso 1 de 9",¡Hola! Desde hoy llevas el Ministerio de Hacienda. Tienes el presupuesto real de España. Te enseño lo básico en un minuto.
+tutorial-02.mp3,"Tutorial, paso 2 de 9","Lo que entra son los ingresos: impuestos y cotizaciones. Lo que sale son los gastos. Si sale más de lo que entra, hay un hueco: el déficit."
+tutorial-03.mp3,"Tutorial, paso 3 de 9","El déficit es lo que falta cada año, comparado con todo lo que produce el país, el PIB. La Unión Europea pide no pasar del 3 por ciento."
+tutorial-04.mp3,"Tutorial, paso 4 de 9","La deuda es todo lo que se debe. Si cada año hay déficit, la deuda sigue alta y hay que pagar más intereses."
+tutorial-05.mp3,"Tutorial, paso 5 de 9","El apoyo ciudadano dice, más o menos, cuánta gente está contenta con tus decisiones. ¡Cuidado con enfadar a todo el mundo!"
+tutorial-06.mp3,"Tutorial, paso 6 de 9","¿Buscas algo concreto? Toca la lupa y escribe lo que quieras: colegios, paro, IVA, Casa Real… Te lleva directo a esa partida."
+tutorial-07.mp3,"Tutorial, paso 7 de 9","Si te equivocas, esta flecha deshace el último cambio. El botón de al lado vuelve al presupuesto real, y también se puede deshacer."
+tutorial-08.mp3,"Tutorial, paso 8 de 9","Tu partida se guarda sola en este dispositivo: si cierras y vuelves, sigue donde la dejaste. Para seguirla en otro ordenador o entregarla, en Resultados tienes «Guardar copia de la partida», «Cargar una copia» y el informe en PDF."
+tutorial-09.mp3,"Tutorial, paso 9 de 9","Toca cualquier partida para verla y cambiarla con los botones o la barra. Abajo tienes los ingresos, los retos y tus resultados. ¡A gobernar!"
+evento-E01.mp3,"Evento «Guerra de Ucrania: suben la luz, la gasolina y la comida», al salir la noticia","¡Estalla una guerra en Europa! Se disparan la luz, la gasolina y la comida"
+evento-E02.mp3,"Evento «Guerra de Irán: suben el petróleo y la luz», al salir la noticia",¡Guerra en Oriente Medio! El petróleo se dispara
+evento-E03.mp3,"Evento «Aranceles de Estados Unidos», al salir la noticia",Estados Unidos sube los aranceles a los productos europeos
+evento-E04.mp3,"Evento «El BCE sube los tipos de interés», al salir la noticia",El Banco Central Europeo sube los tipos de interés
+evento-E05.mp3,"Evento «Crisis financiera y rescate de bancos», al salir la noticia",¡Crisis financiera! Varios bancos están a punto de quebrar
+evento-E06.mp3,"Evento «Pandemia de COVID-19», al salir la noticia",¡Pandemia mundial! Hay que cerrar comercios y colegios
+evento-E07.mp3,"Evento «DANA de Valencia», al salir la noticia",¡Una DANA arrasa varios pueblos!
+evento-E08.mp3,"Evento «Volcán de La Palma», al salir la noticia",¡Entra en erupción un volcán en Canarias!
+evento-E09.mp3,"Evento «Llegada de cayucos a Canarias», al salir la noticia",Llegan miles de cayucos a Canarias
+evento-E10.mp3,"Evento «Fondos europeos Next Generation», al salir la noticia",¡Europa aprueba un gran fondo de ayuda para España!
+evento-E11.mp3,"Evento «Año de récord de recaudación», al salir la noticia",¡Récord de recaudación!
+evento-E12.mp3,"Evento «Faltan chips y materias primas», al salir la noticia",Faltan chips y piezas: las fábricas se paran
+evento-E13.mp3,"Evento «Crisis en nuestro principal cliente», al salir la noticia",Nuestro principal cliente entra en crisis
+evento-parecido.mp3,"Evento: «Esto pasó de verdad», si tu respuesta se parece a la real",Esto pasó de verdad. Tu respuesta se parece a lo que hizo el Gobierno.
+evento-distinto.mp3,"Evento: «Esto pasó de verdad», si tu respuesta no se parece a la real",Esto pasó de verdad. El Gobierno eligió otra opción. Mira qué hizo y por qué.
+reto-N01.mp3,"Reto 1 «Cazabulos», al empezar","Reto 1: Cazabulos. Dicen que, si se quitaran la Casa Real, los sueldos de los políticos y el dinero a partidos y sindicatos, se arreglarían las cuentas. Elimínalos y comprueba cuánto baja de verdad el déficit."
+reto-N02.mp3,"Reto 2 «Más para educación», al empezar",Reto 2: Más para educación. Sube la educación un 10 por ciento sin que aumente el déficit. Tendrás que sacar el dinero de otro sitio.
+reto-N03.mp3,"Reto 3 «Sanidad sin esperas», al empezar","Reto 3: Sanidad sin esperas. Sube la sanidad un 10 por ciento para tener más médicos y menos listas de espera, sin que aumente el déficit."
+reto-N04.mp3,"Reto 4 «Vivienda joven», al empezar","Reto 4: Vivienda joven. Duplica el Bono Alquiler Joven, 250 euros al mes para jóvenes que alquilan, sin que aumente el déficit."
+reto-N05.mp3,"Reto 5 «Pensiones con el IPC», al empezar","Reto 5: Pensiones con el IPC. Sube todas las pensiones lo mismo que los precios, para que los pensionistas no pierdan poder de compra, sin que aumente el déficit."
+reto-N06.mp3,"Reto 6 «Que paguen más quienes más tienen», al empezar","Reto 6: Que paguen más quienes más tienen. Sube el IRPF solo a quienes más ganan: el tramo de más de 300.000 euros al año y el IRPF del ahorro, intereses, dividendos y lo que se gana al vender acciones o casas. ¿Cuánto se recauda de verdad?"
+reto-N07.mp3,"Reto 7 «Bajar el IRPF a todos», al empezar",Reto 7: Bajar el IRPF a todos. Baja 1 punto todos los tramos del IRPF sin que aumente el déficit.
+reto-N08.mp3,"Reto 8 «Bajar el IVA», al empezar",Reto 8: Bajar el IVA. Baja el IVA general del 21 por ciento al 19 por ciento sin que aumente el déficit.
+reto-N09.mp3,"Reto 9 «Déficit al 1 % sin subir impuestos», al empezar",Reto 9: Déficit al 1 por ciento sin subir impuestos. Baja el déficit al 1 por ciento del PIB sin subir ningún impuesto: solo puedes recortar gastos.
+reto-N10.mp3,"Reto 10 «Déficit al 1 % sin tocar lo básico», al empezar","Reto 10: Déficit al 1 por ciento sin tocar lo básico. Baja el déficit al 1 por ciento del PIB sin bajar la sanidad, la educación ni las pensiones."
+reto-N11.mp3,"Reto 11 «Como la media europea», al empezar",Reto 11: Como la media europea. En España se paga menos en impuestos y cotizaciones que la media de la Unión Europea. Sube la presión fiscal hasta la media europea eligiendo qué impuestos subir.
+reto-N12.mp3,"Reto 12 «Defensa al 5 %», al empezar",Reto 12: Defensa al 5 por ciento. La OTAN pide gastar el 5 por ciento del PIB en defensa y seguridad en 2035. Sube el gasto en defensa sin que aumente el déficit.
+reto-N13.mp3,"Reto 13 «Superávit», al empezar","Reto 13: Superávit. Consigue que entre más dinero del que sale, superávit, con un apoyo ciudadano de 45 o más."
+reto-N14.mp3,"Reto 14 «Bajar la deuda», al empezar",Reto 14: Bajar la deuda. Baja la deuda al 90 por ciento del PIB en 5 años sin que el apoyo ciudadano baje de 40 ningún año.
+reto-N15.mp3,"Reto 15 «Crisis», al empezar","Reto 15: Crisis. ¡Llega una crisis! El PIB cae un 3 por ciento, sube el paro y se recauda menos. Elige tu receta: recortar y ahorrar, neoliberal, o gastar más para reactivar la economía, neokeynesiana."
+reto-final-perfecto.mp3,Al terminar un reto con 3 estrellas,¡Reto perfecto! Tres estrellas. Lee lo que has aprendido y sigue con el siguiente reto.
+reto-final-superado.mp3,Al terminar un reto con 1 o 2 estrellas,¡Reto superado! Mira qué te falta para conseguir las tres estrellas.
+reto-final-intentar.mp3,Al terminar un reto sin estrellas,Todavía no lo has conseguido. Mira qué pide cada estrella y vuelve a intentarlo.
+resultados-sin-cambios.mp3,Resultados (Sin cambios todavía),Todavía no has gobernado. Este es el presupuesto real. Cambia algo y vuelve a ver cómo te va.
+resultados-matricula.mp3,Resultados (3 objetivos),¡Presupuesto de matrícula! Cuentas en regla y la gente contenta. ¡Así se gobierna!
+resultados-no-cuadran.mp3,Resultados (Ningún objetivo),Las cuentas no cuadran. El déficit ha subido y la gente no está contenta. Prueba otra combinación.
+resultados-falta-apoyo.mp3,Resultados (2 objetivos: el déficit no sube y cumple el 3 %),Buen presupuesto. Cumples la regla europea del déficit. Falta convencer a más gente.
+resultados-bajar-del-3.mp3,Resultados (2 objetivos: el déficit no sube y hay apoyo),Buen presupuesto. Has evitado que suba el déficit y la gente está contenta. ¿Puedes bajarlo del 3 por ciento?
+resultados-deficit-sube-poco.mp3,Resultados (2 objetivos: cumple el 3 % y hay apoyo),"Buen presupuesto. Cumples la regla europea y la gente está contenta, aunque el déficit ha subido un poco."
+resultados-mas-apoyo.mp3,Resultados (1 objetivo: el déficit no sube),"Presupuesto mejorable. Has evitado que suba el déficit, pero la gente no está contenta. ¿Puedes conseguir más apoyo?"
+resultados-pagarlo.mp3,Resultados (1 objetivo: hay apoyo),"Presupuesto mejorable. La gente está contenta, pero el déficit ha subido. ¿Puedes pagarlo sin perder apoyo?"
+resultados-regla-sin-apoyo.mp3,Resultados (1 objetivo: cumple el 3 %),"Presupuesto mejorable. Cumples la regla europea, pero el déficit ha subido y la gente no está contenta."
