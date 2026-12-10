@@ -48,8 +48,8 @@ def guion():
         'El apoyo ciudadano dice, más o menos, cuánta gente está contenta con tus decisiones. ¡Cuidado con enfadar a todo el mundo!',
         '¿Buscas algo concreto? Toca la lupa y escribe lo que quieras: colegios, paro, IVA, Casa Real… Te lleva directo a esa partida.',
         'Si te equivocas, esta flecha deshace el último cambio. El botón de al lado vuelve al presupuesto real, y también se puede deshacer.',
-        'Tu partida se guarda sola en este dispositivo: si cierras y vuelves, sigue donde la dejaste. Para seguirla en otro ordenador o entregarla, en Resultados tienes «Guardar copia de la partida», «Cargar una copia» y el informe en PDF.',
-        'Toca cualquier partida para verla y cambiarla con los botones o la barra. Abajo tienes los ingresos, los retos y tus resultados. ¡A gobernar!',
+        'Tu partida se guarda sola en este dispositivo. Si tocas tu personaje, abres el menú: guardar una copia para otro ordenador o para entregarla, cargar una copia, empezar de nuevo o salir.',
+        'Toca «Lo que sale» para ver y cambiar los gastos, o «Lo que entra» para los impuestos. Abajo tienes también los retos y tus resultados. ¡A gobernar!',
     ]
     for i, t in enumerate(tuto, 1):
         add(f'tutorial-{i:02d}', f'Tutorial, paso {i} de {len(tuto)}', t)
