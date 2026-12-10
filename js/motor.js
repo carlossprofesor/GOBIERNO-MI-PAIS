@@ -96,9 +96,19 @@
     familias_hijos: { trabajadores_privado: .6, empleados_publicos: .2, autonomos: .1, otros: .1 },
     rentas_altas: { trabajadores_privado: .4, empleados_publicos: .2, autonomos: .3, pensionistas: .1 }
   };
-  // Impuestos que pagan sobre todo las rentas altas: en avanzado, al subirlos una parte se escapa (estimación de Claude)
-  const RICOS = new Set(['I01.T6', 'I01.TAH', 'I01.IS']);
-  const RICOS_PCT = new Set(['I03.PATR']);
+  // Cómo responde la base de cada impuesto a su tipo (solo en Economista e Imprevistos). [parámetro, valor si falta, forma]
+  //  renta: elasticidad de la renta declarada al tipo neto, la base cambia ε · Δpuntos / (100 − tipo)
+  //  semi:  semielasticidad (beneficios de las empresas), la base cambia ε · Δpuntos / 100
+  //  consumo: la base cambia ε · Δpuntos / (100 + tipo) (el precio sube 1 + tipo)
+  const ELASTICIDAD = {
+    'I01.T1': ['P_ETI_BAJAS', .2, 'renta'], 'I01.T2': ['P_ETI_BAJAS', .2, 'renta'], 'I01.T3': ['P_ETI_BAJAS', .2, 'renta'],
+    'I01.T4': ['P_ETI_MEDIAS', .3, 'renta'], 'I01.T5': ['P_ETI_ALTAS', .45, 'renta'], 'I01.T6': ['P_ETI_MUY_ALTAS', .6, 'renta'],
+    'I01.TAH': ['P_ETI_AHORRO', .6, 'renta'], 'I01.IS': ['P_SEMI_SOCIEDADES', .8, 'semi'],
+    'I04.EMP': ['P_ETI_COTIZ', .15, 'renta'], 'I04.TRAB': ['P_ETI_COTIZ', .15, 'renta'], 'I04.AUT': ['P_ETI_AUTONOMOS', .45, 'renta'],
+    'I02.T21': ['P_ELAS_IVA', .3, 'consumo'], 'I02.T10': ['P_ELAS_IVA', .3, 'consumo'], 'I02.T4': ['P_ELAS_IVA', .3, 'consumo']
+  };
+  // Impuestos que se cambian en % de lo que recaudan: parte de la subida se pierde (patrimonio: se escapa; especiales: se consume menos)
+  const FUGA_PCT = { 'I03.PATR': ['P_ELUSION_PATR', .2, .6], 'I02.ESP': ['P_ELAS_ESPECIALES', .17, .5] };
   // Cuánto valora cada grupo que paguen más las rentas altas: más cuanto menos renta tiene (estimación de Claude)
   const JUSTICIA_TOPE = 1.5;
   // Tipos que se cambian en puntos: impuesto de sociedades y cotizaciones (el tipo sale de Desgloses cuando existe)
@@ -118,25 +128,24 @@
     const esIngreso = id => d.raizDe[id] === 'INGRESO';
     const factor = id => 1 + (st.pct[id] || 0) / 100;
     const tramosDe = pid => d.tramos.filter(t => t.pid === pid);
-    // En modo avanzado, subir mucho un impuesto reduce un poco su base (P_BASE_UMBRAL y P_BASE_REDUCCION).
-    // En los impuestos de las rentas altas la base baja desde el primer punto (elusión y deslocalización):
-    // baja P_ELUSION_RICOS × puntos / (100 − tipo), que es la elasticidad de la renta declarada (estimación de Claude)
+    // En Economista e Imprevistos la base responde al tipo: si sube, se declara, se gana o se compra menos; si baja, algo más.
     const reduccion = (pts, tipo, id) => {
-      if (!st.avanzado || pts <= 0) return 0;
-      const umb = d.par.P_BASE_UMBRAL ?? 3;
-      const gen = pts > umb ? (pts - umb) * (d.par.P_BASE_REDUCCION ?? 1) / 100 : 0;
-      const ric = RICOS.has(id) ? (d.par.P_ELUSION_RICOS ?? 0) * pts / Math.max(1, 100 - tipo) : 0;
-      return Math.min(.9, Math.max(gen, ric));
+      const e = ELASTICIDAD[id];
+      if (!st.avanzado || !pts || !e) return 0;
+      const eps = d.par[e[0]] ?? e[1];
+      const r = e[2] === 'semi' ? eps * pts / 100 : e[2] === 'consumo' ? eps * pts / (100 + tipo) : eps * pts / Math.max(1, 100 - tipo);
+      return Math.max(-.5, Math.min(.9, r));
     };
     const deltaBase = (base, tipo, pts, id) => base * pts / 100 - base * reduccion(pts, tipo, id) * (tipo + pts) / 100;
     const deltaTramos = pid => tramosDe(pid).reduce((a, t) => a + deltaBase(t.imp, t.tipoImp, st.pts[t.id] || 0, t.id), 0);
     const deltaTramo = tid => { const t = d.tramos.find(x => x.id === tid); return t ? deltaBase(t.imp, t.tipoImp, st.pts[tid] || 0, tid) : 0; };
     const deltaTipo = pid => tiposPartida[pid] ? deltaBase(d.P[pid].imp / tiposPartida[pid] * 100, tiposPartida[pid], st.pts[pid] || 0, pid) : 0;
-    // Patrimonio: si se sube lo que se recauda, en avanzado una parte se escapa (como mucho el 60 %)
+    // Patrimonio y especiales: si se cambia lo que se recauda, en Economista una parte se pierde (o se gana al bajarlo)
     const fuga = id => {
-      const p = st.pct[id] || 0;
-      if (!st.avanzado || p <= 0 || !RICOS_PCT.has(id)) return 0;
-      return d.P[id].imp * p / 100 * Math.min(.6, (d.par.P_ELUSION_RICOS ?? 0) * p / 100);
+      const p = st.pct[id] || 0, f = FUGA_PCT[id];
+      if (!st.avanzado || !p || !f) return 0;
+      const eps = d.par[f[0]] ?? f[1];
+      return d.P[id].imp * (1 + p / 100) * Math.max(-f[2], Math.min(f[2], eps * p / 100));
     };
 
     function ef(id) {
