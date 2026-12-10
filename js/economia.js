@@ -90,7 +90,10 @@
     };
     // ---- 3. Efectos a 5 años: la inversión, la I+D y la educación hacen al país más productivo ----
     //    Por cada euro, el PIB acaba subiendo P_LP_* euros más el año 5, poco a poco (P_LP_A1 … A5). No es demanda: no sube precios.
-    const LP = { inversion: ['P_LP_INVERSION', 1], idi: ['P_LP_IDI', .5], educacion: ['P_LP_EDUCACION', .3] };
+    const LP = { inversion: ['P_LP_INVERSION', 1], idi: ['P_LP_IDI', 1], educacion: ['P_LP_EDUCACION', .6] };
+    // A largo plazo (10-20 años): estimación orientativa, fuera de las cuentas de 5 años
+    const LP10 = { inversion: ['P_LP10_INVERSION', 1.5], idi: ['P_LP10_IDI', 2], educacion: ['P_LP10_EDUCACION', 2] };
+    const largo = Object.entries(LP10).reduce((a, [tipo, [par, def]]) => a + (porTipo[tipo] || 0) * (p[par] ?? def), 0);
     const rampa = [1, 2, 3, 4, 5].map(a => p['P_LP_A' + a] ?? [0, .25, .5, .75, 1][a - 1]);
     const ofertaBase = Object.entries(LP).reduce((a, [tipo, [par, def]]) => a + (porTipo[tipo] || 0) * (p[par] ?? def), 0);
     function simular(kEst) {
@@ -149,7 +152,7 @@
       pen.push(apoyoPen);
     }
     return {
-      dG, dTr, dT, k, kTr, kBase, kRec, kEst, ofertaBase, efectos, bruto: sim.bruto, politica, shock, dPIB1, dPIBpct, rango, rangoPct: rango.map(v => v / d.pib * 100),
+      dG, dTr, dT, k, kTr, kBase, kRec, kEst, ofertaBase, largo, largoPct: largo / d.pib * 100, efectos, bruto: sim.bruto, politica, shock, dPIB1, dPIBpct, rango, rangoPct: rango.map(v => v / d.pib * 100),
       saldo1, def1, d5, anios, def5: anios[anios.length - 1].def,
       ocupados, empleoPct, empleos, ipc: ipcImp + ipcDem, ipcImp, ipcDem, pen, segunda: t * dPIB1
     };

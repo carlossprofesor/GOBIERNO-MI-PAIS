@@ -838,6 +838,7 @@
     <div class="datos3"><div class="dato"><b class="num">${(e.eco.dPIBpct >= 0 ? '+' : '−') + fmt(Math.abs(e.eco.dPIBpct), 2)} %</b><small>PIB</small></div>
       <div class="dato"><b class="num">${(e.eco.empleos >= 0 ? '+' : '−') + fmt(Math.abs(e.eco.empleos), 0)}</b><small>empleos</small></div>
       <div class="dato"><b class="num">${(e.eco.ipc >= 0 ? '+' : '−') + fmt(Math.abs(e.eco.ipc), 1)}</b><small>puntos de IPC</small></div></div>
+    ${largoPlazo(e.eco)}
     <button class="btn btn-claro btn-ancho" style="margin-top:12px" data-acc="eco">${I('info', 18)} ¿Cómo se calcula?</button></section>` : ''}
   ${EVENTO && EVENTO.opcion ? (() => { const ev = evDato(EVENTO.id); return `<section class="tarjeta aparece" style="--i:4;margin-top:12px"><h3>Evento del año</h3><p class="etiqueta" style="margin:4px 0 10px">Gravedad ${(GRAV_TXT[EVENTO.grav] || EVENTO.grav)} · ${millones(EVENTO.impacto)}</p>
     <p style="font-weight:800">${esc(ev.titular_en_el_juego)}</p><p class="nota">${I('check', 16)}<span>Tu respuesta: ${esc(ev['opcion_' + EVENTO.opcion])}</span></p>
@@ -1741,6 +1742,12 @@
       h.addEventListener('click', ev => { const b = ev.target.closest('[data-dif]'); if (b) { cerrarHoja(); setTimeout(() => hojaModo(b.dataset.dif), 260); } });
     });
   }
+  // A largo plazo (10-20 años): lo que aportan (o quitan) la educación, la I+D y las obras. Orientativo.
+  function largoPlazo(x) {
+    if (!x || Math.abs(x.largoPct) < 0.005) return '';
+    const sube = x.largoPct > 0;
+    return `<p class="nota largo-plazo ${sube ? 'bien' : 'mal'}">${I(sube ? 'subida' : 'bajada', 16)}<span><b>A largo plazo (10-20 años):</b> por lo que cambias en educación, investigación y obras, el PIB podría ser un ${fmt(Math.abs(x.largoPct), 2)} % ${sube ? 'mayor' : 'menor'}. Es una estimación orientativa: estos efectos tardan, pero son los que hacen crecer a un país.</span></p>`;
+  }
   function hojaEconomia() {
     const e = estado(), x = e.eco, p = D.par;
     if (!x) { hojaDificultad(); return; }
@@ -1762,7 +1769,8 @@
       Por cada 1 % que sube el PIB, el empleo sube un ${fmt(p.P_OKUN, 1)} %. Las subidas de IVA y especiales pasan a los precios, y si sube mucho un impuesto, su base baja un poco.</p>
       <p class="explica" style="margin-top:8px">Con los impuestos de los que más tienen (tramo más alto del IRPF, IRPF del ahorro, sociedades y patrimonio), una parte se escapa desde el primer punto: se declara menos, se lleva a otros países o se busca la forma de pagar menos. Por eso recaudan algo menos de lo que parece.</p>
       <h3 class="sub-h">Año a año</h3>
-      <div class="anios">${x.anios.map((a, i) => `<div><small>Año ${i + 1}</small><b class="num">${s2(a.dPIBpct)} %</b><small>déficit ${fmt(a.def, 1)} %</small></div>`).join('')}</div>`);
+      <div class="anios">${x.anios.map((a, i) => `<div><small>Año ${i + 1}</small><b class="num">${s2(a.dPIBpct)} %</b><small>déficit ${fmt(a.def, 1)} %</small></div>`).join('')}</div>
+      ${largoPlazo(x)}`);
   }
 
   // =====================================================================

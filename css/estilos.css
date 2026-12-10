@@ -887,3 +887,6 @@ button.hud-yo:active{background:rgba(255,255,255,.08)}
 .opcion-dif{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;color:var(--tinta-3)}
 .opcion-dif .modo-ic{width:40px;height:40px;border-radius:12px;box-shadow:none}
 .opcion-dif b{color:var(--tinta)}
+.nota.largo-plazo{margin-top:12px}
+.nota.largo-plazo.bien{background:#E7F7F2;color:#0E6B57}
+.nota.largo-plazo.mal{background:#FDECEA;color:#9B2C24}
