@@ -10,7 +10,7 @@
   // Multiplicador de cada tipo de gasto e impuesto: [parámetro de la hoja, valor si falta]
   const MULT = {
     consumo: ['P_KM_CONSUMO', .8], inversion: ['P_KM_INVERSION', .5], idi: ['P_KM_IDI', .6], educacion: ['P_KM_EDUCACION', .8],
-    pensiones: ['P_KM_PENSIONES', .5], paro: ['P_KM_PARO', .8], empresas: ['P_KM_EMPRESAS', .6], defensa: ['P_KM_DEFENSA', .5], exterior: ['P_KM_EXTERIOR', .1],
+    pensiones: ['P_KM_PENSIONES', .5], paro: ['P_KM_PARO', .8], empresas: ['P_KM_EMPRESAS', .6], defensa: ['P_KM_DEFENSA', .5], exterior: ['P_KM_EXTERIOR', .1], mixto: ['P_KM_MIXTO', .25],
     consumo_imp: ['P_KT_CONSUMO', .5], renta: ['P_KT_RENTA', .4], sociedades: ['P_KT_SOCIEDADES', .3], ricos: ['P_KT_RICOS', .15], otros_imp: ['P_KT_OTROS', .3]
   };
   // Tipo de cada partida de gasto (gana el prefijo más largo); lo que no está aquí es consumo público
@@ -22,7 +22,7 @@
     F04: 'empresas', 'F04.5': 'consumo', 'F04.5.INV': 'inversion', 'F04.5.SUBV': 'empresas', 'F04.6': 'inversion', 'F04.8': 'idi',
     'F06.1': 'inversion', 'F06.2': 'inversion', 'F05.2': 'inversion',
     'F01.4': 'idi', 'F07.5': 'idi', 'F05.5': 'idi', 'F08.5': 'idi',
-    'F01.1.UE': 'exterior', 'F01.OTROS': 'exterior'
+    'F01.1.UE': 'exterior', 'F01.OTROS': 'mixto'
   };
   const tipoGasto = id => { let x = id; while (x) { if (TIPO_GASTO[x]) return TIPO_GASTO[x]; const i = x.lastIndexOf('.'); x = i > 0 ? x.slice(0, i) : null; } return 'consumo'; };
   const TRAMOS_RICOS = ['I01.T6', 'I01.TAH'];

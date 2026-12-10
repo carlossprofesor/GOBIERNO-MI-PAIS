@@ -22,6 +22,7 @@ P_KM_IDI,"Multiplicador de la investigación (I+D), primer año",0.6,veces el 1.
 P_KM_EMPRESAS,"Multiplicador de las ayudas a empresas, energía y agricultura",0.6,veces el 1.er año,Multiplicador por tipo,avanzado,Estimación de Claude: parte se queda en beneficios o ahorro.
 P_KM_DEFENSA,Multiplicador del gasto en defensa,0.5,veces el 1.er año,Multiplicador por tipo,avanzado,Estimación de Claude: mucho material militar se compra fuera.
 P_KM_EXTERIOR,Multiplicador de los pagos a la UE y la ayuda a otros países,0.1,veces el 1.er año,Multiplicador por tipo,avanzado,Estimación de Claude: el dinero sale de España.
+P_KM_MIXTO,Multiplicador de «Otros (ayuda a otros países y otros gastos generales)»,0.25,veces el 1.er año,Multiplicador por tipo,avanzado,Las cuentas oficiales mezclan ayuda al desarrollo (se gasta fuera) y gastos generales de aquí; valor elegido por Carlos.
 P_KT_CONSUMO,Multiplicador del IVA y los impuestos especiales,0.5,veces el 1.er año,Multiplicador por tipo,avanzado,"Por cada euro que se sube, el PIB baja 0,5 €. Los impuestos mueven unas 0,3-0,4 unidades menos que el gasto (Gechert, 2015)."
 P_KT_RENTA,Multiplicador del IRPF y las cotizaciones,0.4,veces el 1.er año,Multiplicador por tipo,avanzado,"Una parte del impuesto sale del ahorro (Gechert, 2015)."
 P_KT_SOCIEDADES,Multiplicador del impuesto de sociedades,0.3,veces el 1.er año,Multiplicador por tipo,avanzado,A corto plazo afecta poco al consumo; más a la inversión de las empresas (estimación de Claude).
