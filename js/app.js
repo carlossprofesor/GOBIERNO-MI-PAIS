@@ -1794,8 +1794,6 @@
     const e = estado(), x = e.eco, p = D.par;
     if (!x) { hojaDificultad(); return; }
     const s2 = v => (v >= 0 ? '+' : '−') + fmt(Math.abs(v), 2);
-    const cts = v => fmt(Math.round(v * 100), 0);
-    const eurCts = k => { const e = Math.floor(k), c = Math.round((k - e) * 100); return c ? `${e} € y ${c} céntimos` : `${e} €`; };
     abrirHoja(`<p class="etiqueta">Modo Economista · estimación simplificada</p><h2>Efectos en la economía</h2>
       <div class="grid2">
         <div class="dato"><b class="num">${s2(x.dPIBpct)} %</b><small>PIB el primer año (${millones(x.dPIB1, true)})</small></div>
@@ -1807,11 +1805,10 @@
       <h3 class="sub-h">¿Cómo se calcula?</h3>
       <p class="explica">El punto de partida es la fórmula de los apuntes, el <b>multiplicador</b>:</p>
       <div class="formula">PIB = C + I + G + X − M<br>k = 1 / (1 − c·(1 − t) + m)</div>
-      <p class="explica">De cada euro que gana una familia se gastan unos <b>${cts(p.P_C)} céntimos</b> (<i>c</i>), unos <b>${cts(p.P_T)}</b> vuelven al Estado en impuestos (<i>t</i>) y unos <b>${cts(p.P_M)}</b> se van en cosas compradas fuera (<i>m</i>).
-      Con eso, <b>1 € más de gasto público hace crecer el PIB en ${eurCts(x.kBase)}</b>. Las pensiones, las ayudas y los impuestos mueven algo menos, porque la gente no gasta todo lo que recibe.</p>
-      <p class="explica" style="margin-top:8px"><b>El juego lo afina por detrás</b>, como hacen los economistas, para que los resultados se parezcan más a la realidad.</p>
+      <p class="explica"><i>c</i> es lo que se gasta de cada euro que se gana, <i>t</i> lo que se va en impuestos y <i>m</i> lo que se compra fuera.
+      <b>El juego la afina por detrás</b>, como hacen los economistas, para que los resultados se parezcan más a la realidad.</p>
       <details class="afina"><summary>Ver qué afina</summary><ul>
-        <li><b>Cada gasto y cada impuesto mueve distinto la economía.</b> La sanidad, la educación o el paro mueven más, porque ese dinero se gasta aquí; las pensiones, la defensa o las obras, algo menos el primer año; lo que se paga a la UE o a otros países, casi nada. El primer año cada euro mueve entre 10 y 80 céntimos: menos que la fórmula, porque la fórmula supone que todo pasa enseguida y sin pérdidas.</li>
+        <li><b>Cada gasto y cada impuesto mueve distinto la economía.</b> La sanidad, la educación o el paro mueven más, porque ese dinero se gasta aquí; las pensiones, la defensa o las obras, algo menos el primer año; lo que se paga a la UE o a otros países, casi nada.</li>
         <li><b>No todo es lineal.</b> En una crisis el gasto mueve más; con la deuda muy alta, menos; y los cambios muy grandes rinden menos.</li>
         <li><b>Efectos a 5 años.</b> El empujón se va apagando, pero la inversión, la investigación y la educación hacen crecer al país poco a poco.</li>
         <li><b>Empleo.</b> Los sueldos públicos crean empleo directo; el resto llega por lo que sube o baja el PIB. Con más empleo se paga menos en paro.</li>
