@@ -1,0 +1,108 @@
+Prueba automática de «Gobierno mi país» · 11/12/2026 02:16 · completa · 4 casos · 620 s
+
+RESULTADO: TODO CUADRA (3442 comprobaciones bien)
+
+OK    Apoyo entre 0 y 100: 90 bien
+OK    Apoyo total ≤ media de los grupos (el castigo por déficit solo resta): 10 bien
+OK    Balanza (modelo): ingresos − gastos + efecto en la economía = saldo: 90 bien
+OK    Barra de arriba = modelo (apoyo): 80 bien
+OK    Barra de arriba = modelo (deuda): 80 bien
+OK    Barra de arriba = modelo (déficit): 80 bien
+OK    Barra de arriba: flechas de cambio respecto al presupuesto real: 80 bien
+OK    Barra de arriba: texto de la deuda: 80 bien
+OK    Barra de arriba: texto del apoyo: 80 bien
+OK    Barra de arriba: texto del déficit: 80 bien
+OK    Barra de arriba: «Déficit» o «Superávit» bien puesto: 80 bien
+OK    Cargar copia: vuelve el personaje: 4 bien
+OK    Cargar copia: vuelven las mismas cuentas: 4 bien
+OK    Cargar copia: vuelven los mismos cambios: 4 bien
+OK    Cifras finitas (sin NaN ni infinitos): 90 bien
+OK    Copia: el archivo es una partida con los cambios: 4 bien
+OK    Deuda en 5 años = último año de la proyección: 90 bien
+OK    Déficit (% del PIB) = −saldo ÷ PIB: 90 bien
+OK    Ficha e Ingresos: lo que recauda cada tramo = modelo: 140 bien
+OK    Ficha: cada subpartida = modelo: 86 bien
+OK    Ficha: importe = modelo: 26 bien
+OK    Ficha: las subpartidas suman la partida: 14 bien
+OK    Ficha: «Apoyo» del cuadro = barra de arriba: 26 bien
+OK    Ficha: «Déficit» del cuadro = barra de arriba: 26 bien
+OK    Fila de economía = modelo (PIB, empleo, IPC): 12 bien
+OK    Gastos: cada tarjeta = modelo: 88 bien
+OK    Gastos: las tarjetas suman el total: 8 bien
+OK    Gastos: total = gastos: 8 bien
+OK    Imprevistos: Resultados enseña la noticia: 2 bien
+OK    Imprevistos: tras tres cambios llega la noticia: 2 bien
+OK    Ingresos (lo que se lee): los tramos suman el cambio del impuesto: 40 bien
+OK    Ingresos: cada «otro impuesto» = modelo: 220 bien
+OK    Ingresos: lo que recauda cada impuesto = modelo: 40 bien
+OK    Ingresos: los tramos suman el cambio del impuesto (modelo): 40 bien
+OK    Ingresos: total = ingresos: 10 bien
+OK    Interfaz: la página no se ensancha (móvil sin zoom): 90 bien
+OK    Interfaz: nada tapado por la barra de abajo: 224 bien
+OK    Interfaz: se abre la hoja: 74 bien
+OK    Interfaz: sin fallos: 300 bien
+OK    Nueva partida: empieza sin cambios: 4 bien
+OK    Nueva partida: vuelve a crear el personaje: 4 bien
+OK    PDF = pantalla (cada fila de Resultados): 52 bien
+OK    PDF = pantalla (cada grupo): 56 bien
+OK    PDF: lleva el anexo del profesor sin nombres: 8 bien
+OK    PDF: lleva el modo: 8 bien
+OK    PDF: lleva el nombre real escrito: 8 bien
+OK    PDF: sin NaN ni textos raros: 8 bien
+OK    Partida: al aplicar se va al Resumen: 32 bien
+OK    Partida: deshacer quita solo el último cambio: 4 bien
+OK    Partida: el tutorial de Economista tiene 9 + 4 pasos: 2 bien
+OK    Partida: el tutorial de Imprevistos tiene 9 + 4 + 3 pasos: 2 bien
+OK    Partida: el tutorial tiene sus 9 pasos: 4 bien
+OK    Partida: sale «Aplicar cambio»: 32 bien
+OK    Partida: salir lleva a la portada: 4 bien
+OK    Partida: se juega entera sin atascarse: 10 bien
+OK    Partida: tras el personaje se va al Resumen: 4 bien
+OK    Pensiones: cada tarjeta = modelo: 56 bien
+OK    Pensiones: gasto total = modelo: 8 bien
+OK    Resultados (lo que se lee): ingresos − gastos + efecto = saldo: 10 bien
+OK    Resultados: apoyo = modelo: 10 bien
+OK    Resultados: apoyo de cada grupo = modelo: 70 bien
+OK    Resultados: cada grupo existe en el modelo: 70 bien
+OK    Resultados: deuda = barra de arriba: 10 bien
+OK    Resultados: déficit (% PIB) = barra de arriba: 10 bien
+OK    Resultados: efectos en la economía = barra de arriba: 4 bien
+OK    Resultados: fila del efecto en la economía cuando lo hay: 10 bien
+OK    Resultados: filas de ingresos, gastos y saldo: 10 bien
+OK    Resultados: gastos = modelo: 10 bien
+OK    Resultados: ingresos = modelo: 10 bien
+OK    Resultados: los tres objetivos (estrellas) = cifras: 10 bien
+OK    Resultados: saldo = modelo: 10 bien
+OK    Resultados: € por persona de cada grupo = modelo: 70 bien
+OK    Resumen (lo que se lee): entra − sale + efecto = hueco: 28 bien
+OK    Resumen: hueco = saldo: 28 bien
+OK    Resumen: nota del efecto en la economía cuando lo hay: 4 bien
+OK    Resumen: «Lo que entra» = ingresos: 28 bien
+OK    Resumen: «Lo que sale» = gastos: 28 bien
+OK    Reto 1: con todo eliminado y las fichas abiertas, al menos 2 estrellas: 2 bien
+OK    Reto 1: el déficit baja, pero menos de 0,1 puntos (es el mensaje del reto): 2 bien
+OK    Reto 2: Educación está fijada (no se puede mover): 2 bien
+OK    Reto 2: la primera estrella = el déficit no sube: 2 bien
+OK    Reto 2: la segunda estrella = y apoyo 50 o más: 2 bien
+OK    Reto Crisis: la economía cae (PIB en negativo): 2 bien
+OK    Retos: empieza el reto 1: 2 bien
+OK    Sin errores en la consola ni archivos que falten: 10 bien
+OK    Textos sin NaN, undefined ni «−0»: 90 bien
+
+Aviso · Interfaz: botones pequeños para el dedo (197):
+   [movil-pequeno Básico] portada: botón pequeño (307×30): .creditos-link «© 2026 Carlos Sánchez Criado · Créditos »
+   [movil-pequeno Básico] tarjeta del modo Básico: botón pequeño (307×30): .creditos-link «© 2026 Carlos Sánchez Criado · Créditos »
+   [movil-pequeno Básico] crea tu personaje: botón pequeño (61×28): BUTTON «SEXO»
+   [movil-pequeno Básico] crea tu personaje: botón pequeño (61×28): BUTTON «EDAD»
+   [movil-pequeno Básico] crea tu personaje: botón pequeño (61×28): BUTTON «PIEL»
+   [movil-pequeno Básico] crea tu personaje: botón pequeño (61×28): BUTTON «ESTILO»
+   [movil-pequeno Básico] crea tu personaje: botón pequeño (61×28): BUTTON «NICK»
+   [movil-pequeno Básico] nick: botón pequeño (61×28): .hecho «SEXO»
+   [movil-pequeno Básico] nick: botón pequeño (61×28): .hecho «EDAD»
+   [movil-pequeno Básico] nick: botón pequeño (61×28): .hecho «PIEL»
+   [movil-pequeno Básico] nick: botón pequeño (61×28): .hecho «ESTILO»
+   [movil-pequeno Básico] nick: botón pequeño (61×28): BUTTON «NICK»
+   [movil-pequeno Básico] resultados: botón pequeño (307×30): .creditos-link «© 2026 Carlos Sánchez Criado · Créditos »
+   [movil-pequeno Básico] hoja del informe PDF: botón pequeño (307×30): .creditos-link «© 2026 Carlos Sánchez Criado · Créditos »
+   [movil-pequeno Básico] mito de los sueldos de los políticos: botón pequeño (141×17): A «ver el documento oficial»
+   … y 182 más

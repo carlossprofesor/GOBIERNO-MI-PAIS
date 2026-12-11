@@ -260,6 +260,7 @@
   // ---------- Hoja emergente ----------
   function abrirHoja(html, alAbrir, fija) {
     cerrarHoja();
+    $$('.toast').forEach(t => t.remove()); // un aviso de antes no tapa la hoja
     const v = document.createElement('div'); v.className = 'velo';
     const h = document.createElement('section'); h.className = 'hoja'; h.setAttribute('role', 'dialog'); h.setAttribute('aria-modal', 'true');
     h.innerHTML = `<div class="asa"></div>${fija ? '' : `<button class="btn-ico claro cerrar-hoja" data-acc="cerrar-hoja" aria-label="Cerrar">${I('cerrar', 20)}</button>`}${html}`;
@@ -267,6 +268,7 @@
     document.body.append(v, h);
     Sonido.efecto('hoja');
     if (alAbrir) alAbrir(h);
+    requestAnimationFrame(() => encajar(h)); setTimeout(() => encajar(h), 750);
   }
   function cerrarHoja() { if ($('.hoja')) Sonido.callar(); $$('.velo,.hoja').forEach(x => x.remove()); }
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('.hoja[data-fija]')) cerrarHoja(); });
@@ -842,7 +844,7 @@
   <h1>${tit}</h1><p class="lema">${lema}</p>
   <div class="res-av ${n === 3 ? 'celebra' : ''}">${Personaje.img(yo().pj, expr, 'Tu personaje')}</div>
   <div class="estrellas-res">${est}</div>
-  <div class="criterios">${crit.map(([t, ok]) => `<div class="${cambios && ok ? 'ok' : ''}">${I(cambios && ok ? 'estrella' : 'check', 18)}<span>${t}</span></div>`).join('')}</div>
+  <div class="criterios">${crit.map(([t, ok]) => `<div class="${cambios && ok ? 'ok' : ''}">${I('estrella', 18)}<span>${t}</span></div>`).join('')}</div>
 </div>
 <div class="contenedor con-nav res-cuerpo">
   ${!cambios ? `<section class="tarjeta ejemplo aparece"><span class="tile" style="width:48px;height:48px">${I('dado', 24, '#fff')}</span><p>¿Quieres ver cómo quedaría? Prueba una propuesta de ejemplo: más sanidad y educación, menos gasto en administración, 1 punto más de IVA general y 2 de impuesto de sociedades.</p><button class="btn btn-oro" data-acc="ejemplo">Probar</button></section>` : ''}
@@ -1166,7 +1168,7 @@
     return `<section class="tarjeta guia-reto aparece">
       <div class="cab"><span class="chip oro">${I('retos', 14)} Reto ${RETO.r.orden}</span><b>Lo que tienes que cambiar · ${n} de ${ps.length} ${n === 1 ? "hecho" : "hechos"}</b></div>
       <div class="guia-lista">${ps.map(p => `<button class="guia-p ${p.hecha ? 'hecha' : ''} ${p.id === actual ? 'actual' : ''}" data-ir="${p.ir}"${p.ir === '#ingresos' ? ` data-ancla="${p.id}"` : ''}>${p.hecha ? I('check', 14) : '<i></i>'}<span>${esc(p.nombre)}</span></button>`).join('')}</div>
-      ${sig && !(sig.ir === '#ingresos' && actual === 'ingresos') ? `<button class="btn btn-azul btn-ancho" data-ir="${sig.ir}">Siguiente: ${esc(sig.nombre)} ${I('flecha', 18)}</button>` : sig ? `<p class="nota">${I('info', 16)}<span>Cambia estos tipos aquí abajo, con los botones + y −.</span></p>` : `<button class="btn btn-oro btn-ancho" data-acc="reto-fin">${I('retos', 18)} Terminar y ver estrellas</button>`}
+      ${sig && !(sig.ir === '#ingresos' && actual === 'ingresos') ? `<button class="btn btn-azul btn-ancho btn-varias" data-ir="${sig.ir}">Siguiente: ${esc(sig.nombre)} ${I('flecha', 18)}</button>` : sig ? `<p class="nota">${I('info', 16)}<span>Cambia estos tipos aquí abajo, con los botones + y −.</span></p>` : `<button class="btn btn-oro btn-ancho" data-acc="reto-fin">${I('retos', 18)} Terminar y ver estrellas</button>`}
     </section>`;
   }
   function guardarReto() {
@@ -1316,25 +1318,25 @@
   const MapaRetos = {
     html() {
       const total = RETOS.filter(r => !r.avanzado || DIF !== 'basico').length * 3, tengo = RETOS.reduce((a, r) => a + (progreso[r.id] || 0), 0);
-      const pos = i => [50, 74, 60, 30, 24, 44][i % 6];
+      const pos = i => [50, 74, 60, 30, 24, 44][i % 6], PASO = 150;  // PASO: alto de cada reto en el mapa (círculo, estrellas y nombre de 2 líneas)
       return `<div class="mapa-cab"><div class="contenedor">
         <p class="etiqueta" style="color:var(--dorado)">Modo retos</p><h1>Retos del Gobierno</h1>
         <p>Supera cada reto para desbloquear el siguiente. Cuantas más estrellas, mejor.</p>
         <button class="chip-dif" data-acc="dif" style="margin-top:10px">Modo: ${NOMBRE_DIF[DIF]} · cambiar</button>
         <div class="mapa-total"><span class="tile" style="width:44px;height:44px;--a:#FFD978;--b:#D9A23A">${I('estrella', 24, '#fff')}</span><div><b class="num">${tengo} / ${total}</b><small>estrellas conseguidas</small></div>
-        ${RETO ? `<button class="btn btn-cristal" data-acc="reto-info" style="margin-left:auto;min-height:44px;font-size:var(--t-s)">Reto en curso: ${esc(RETO.r.nombre)}</button>` : ''}</div>
+        ${RETO ? `<button class="btn btn-cristal btn-varias" data-acc="reto-info" style="margin-left:auto;min-height:44px;font-size:var(--t-s)">Reto en curso: ${esc(RETO.r.nombre)}</button>` : ''}</div>
       </div></div>
       <div class="contenedor con-nav"><div class="mapa">
-        <svg class="camino" viewBox="0 0 100 ${RETOS.length * 120}" preserveAspectRatio="none" aria-hidden="true"><path d="${RETOS.map((r, i) => (i ? 'L' : 'M') + pos(i) + ' ' + (i * 120 + 50)).join(' ')}" fill="none" stroke="#C9D6E6" stroke-width="1.2" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/></svg>
+        <svg class="camino" viewBox="0 0 100 ${RETOS.length * PASO}" preserveAspectRatio="none" aria-hidden="true"><path d="${RETOS.map((r, i) => (i ? 'L' : 'M') + pos(i) + ' ' + (i * PASO + 38)).join(' ')}" fill="none" stroke="#C9D6E6" stroke-width="1.2" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/></svg>
         ${RETOS.map((r, i) => {
           const ok = desbloqueado(r, i), e = progreso[r.id] || 0, actual = RETO && RETO.r.id === r.id;
           const estado = r.avanzado && DIF === 'basico' ? 'avanzado' : !ok ? 'bloqueado' : e ? 'hecho' : 'libre';
-          return `<button class="nivel ${estado} ${actual ? 'actual' : ''} aparece" style="--i:${i};top:${i * 120}px;left:${pos(i)}%" data-reto="${r.id}" aria-label="Reto ${r.orden}: ${esc(r.nombre)}">
+          return `<button class="nivel ${estado} ${actual ? 'actual' : ''} aparece" style="--i:${i};top:${i * PASO}px;left:${pos(i)}%" data-reto="${r.id}" aria-label="Reto ${r.orden}: ${esc(r.nombre)}">
             <span class="disco">${estado === 'bloqueado' || estado === 'avanzado' ? I('candado', 26) : `<b>${r.orden}</b>`}</span>
             <span class="est-n">${[0, 1, 2].map(k => `<i class="${k < e ? 'on' : ''}">${I('estrella', 14)}</i>`).join('')}</span>
             <span class="nombre-n">${esc(r.nombre)}${r.avanzado ? '<small>Economista o Imprevistos</small>' : ''}</span></button>`;
         }).join('')}
-        <div style="height:${RETOS.length * 120}px"></div>
+        <div style="height:${(RETOS.length - 1) * PASO + 190}px"></div>
       </div></div>`;
     },
     montar(el) { el.addEventListener('click', ev => { const b = ev.target.closest('[data-reto]'); if (b) abrirReto(b.dataset.reto); }); }
@@ -1857,8 +1859,8 @@
   function recetaCrisis(r) {
     abrirHoja(`<p class="etiqueta">Reto ${r.orden} · ${esc(r.nombre)}</p><h2>Elige tu receta</h2><p class="explica">${esc(r.texto)}</p>
       <div class="difs">
-        <button class="opcion-dif" data-receta="neoliberal"><b>Neoliberal: recortar y ahorrar</b><small>Bajar el gasto para que la deuda no se dispare y vuelva la confianza.</small></button>
-        <button class="opcion-dif" data-receta="neokeynesiana"><b>Neokeynesiana: gastar más</b><small>Subir el gasto para que la economía se recupere antes, aunque suba la deuda.</small></button>
+        <button class="opcion-dif" data-receta="neoliberal"><span class="modo-ic m-eventos">${I('bajada', 20, '#fff')}</span><span><b>Neoliberal: recortar y ahorrar</b><small>Bajar el gasto para que la deuda no se dispare y vuelva la confianza.</small></span>${I('flecha', 16)}</button>
+        <button class="opcion-dif" data-receta="neokeynesiana"><span class="modo-ic m-avanzado">${I('subida', 20, '#fff')}</span><span><b>Neokeynesiana: gastar más</b><small>Subir el gasto para que la economía se recupere antes, aunque suba la deuda.</small></span>${I('flecha', 16)}</button>
       </div>`, h => {
       h.addEventListener('click', ev => { const b = ev.target.closest('[data-receta]'); if (b) { empezarReto(r, null); RETO.receta = b.dataset.receta; guardarReto(); refrescar(); } });
     });
@@ -1913,12 +1915,30 @@
     document.title = { inicio: 'Gobierno mi país', avatar: 'Crea tu personaje · Gobierno mi país', resumen: 'Resumen · Gobierno mi país', panel: 'Gastos · Gobierno mi país', ficha: (D.P[Ficha.id] || {}).nombre + ' · Gobierno mi país', resultados: 'Resultados · Gobierno mi país', ingresos: 'Ingresos · Gobierno mi país', pensiones: 'Pensiones · Gobierno mi país', retos: 'Retos · Gobierno mi país', mitos: 'Cazabulos · Gobierno mi país', mito: 'Mito y realidad · Gobierno mi país' }[r];
     if (r === 'ficha' && J.esIngreso(Ficha.id)) $$('button', nav).forEach(b => { if (b.dataset.nav === 'ingresos') b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   }
+  // Cifras grandes en casillas estrechas (móvil, tarjetas de pensiones en el ordenador): si no caben, la letra se hace
+  // un poco más pequeña, para que nunca se salgan de su casilla
+  const CIFRAS = '.dato b, .pens-cifras b, .anios b, .destacada .gran';
+  let relojEnc = 0;
+  function encajar(root) {
+    $$(CIFRAS, root || document).forEach(el => {
+      el.style.fontSize = '';
+      if (!el.clientWidth) return;
+      let fs = parseFloat(getComputedStyle(el).fontSize), n = 0;
+      while (el.scrollWidth > el.clientWidth + 1 && fs > 11 && n++ < 14) { fs -= 1; el.style.fontSize = fs + 'px'; }
+    });
+  }
+  function encajarLuego(root) { // tras los números que cuentan hasta la cifra nueva (0,65 s)
+    requestAnimationFrame(() => encajar(root));
+    clearTimeout(relojEnc); relojEnc = setTimeout(() => encajar(root), 750);
+  }
+  addEventListener('resize', () => { clearTimeout(relojEnc); relojEnc = setTimeout(() => encajar(document), 200); });
   function refrescar() {
     pintarAplicar();
     if (!actual) return;
     const e = estado();
     refrescarHUD(actual.el, e);
     if (actual.S.refrescar) actual.S.refrescar(actual.el, e);
+    encajarLuego(actual.el);
     // La guía del reto marca al momento las partidas que ya has cambiado
     const g = $('.guia-reto', actual.el);
     if (g) { const t = document.createElement('div'); t.innerHTML = guiaReto(actual.r === 'ficha' ? Ficha.id : actual.r === 'ingresos' ? 'ingresos' : null); const n = t.firstElementChild; if (n) { n.classList.remove('aparece'); g.replaceWith(n); } else g.remove(); }
@@ -1942,6 +1962,9 @@
       const nom = (padre ? padre.nombre : 'Tipo') + (tr ? ' · ' + tr.nombre.replace(/ \(\d+(,\d+)? %\)$/, '') : '');
       return `${nom}: ${v ? (v > 0 ? '+' : '−') + fmt(Math.abs(v), v % 1 ? 1 : 0) + (Math.abs(v) === 1 ? ' punto' : ' puntos') : 'como estaba'}`;
     }
+    // Todas las pensiones a la vez (botones de arriba de Pensiones): «Pensiones: +2,8 %»
+    const vs = new Set(ids.map(([k, id]) => J.st[k][id] || 0));
+    if (ids.every(([k, id]) => k === 'pct' && IDS_PENS.includes(id)) && vs.size === 1) { const v = [...vs][0]; return `Pensiones: ${v ? pctTxt(v) : 'como estaban'}`; }
     return `${fmt(ids.length, 0)} cambios aplicados`;
   }
   function fijarCambio() { // el cambio cuenta: un solo paso para la flecha de deshacer
