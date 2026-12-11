@@ -46,7 +46,7 @@
   const yo = () => perfil || { pj: Personaje.DEF, nick: 'Ministerio' };
 
   // ---------- Ilustraciones (Google Flow) ----------
-  // Cuando una ilustración esté en assets/ilustraciones/, se añade su nombre a ILUS_LISTAS.
+  // Cuando una ilustración esté en assets/ilustraciones/, se añade su nombre a ILUS_LISTAS (desde el 11-12-2026 están todas).
   // Qué ilustración lleva cada partida (las hijas usan la de su madre si no tienen una propia; decidido por Claude)
   const ILUS = { F10: 'cat-proteccion-social', 'F10.2': 'cat-pensiones', 'F10.2.CLPAS': 'cat-pensionistas', 'F10.3': 'cat-pensionistas',
     'F10.1': 'cat-trabajadores', 'F10.5': 'cat-trabajadores', 'F10.4': 'cat-familias', 'F10.6': 'cat-vivienda',
@@ -55,7 +55,10 @@
     INT: 'cat-deuda', F03: 'cat-seguridad', F08: 'cat-cultura', F05: 'cat-medio-ambiente', F02: 'cat-defensa', F06: 'cat-vivienda',
     I01: 'cat-impuestos', 'I01.IS': 'cat-empresas', I02: 'cat-impuestos', I03: 'cat-impuestos', I04: 'cat-trabajadores', 'I04.EMP': 'cat-empresas', 'I04.AUT': 'cat-empresas', I05: 'cat-impuestos' };
   const ILUS_LISTAS = new Set(['cat-educacion', 'cat-estudiantes', 'cat-familias', 'cat-trabajadores', 'cat-empresas', 'cat-economia', 'cat-medio-ambiente',
-    'cat-cultura', 'cat-transporte', 'cat-vivienda', 'cat-seguridad', 'cat-defensa', 'cat-proteccion-social', 'cat-pensionistas', 'cat-pensiones', 'cat-sanidad']);
+    'cat-cultura', 'cat-transporte', 'cat-vivienda', 'cat-seguridad', 'cat-defensa', 'cat-proteccion-social', 'cat-pensionistas', 'cat-pensiones', 'cat-sanidad',
+    'cat-impuestos', 'cat-gobierno', 'cat-deuda',
+    'evento-ucrania', 'evento-crisis-petroleo', 'evento-aranceles', 'evento-bce', 'evento-crisis-financiera', 'evento-covid', 'evento-dana',
+    'evento-volcan', 'evento-cayucos', 'evento-fondos-europeos', 'evento-recaudacion', 'evento-chips', 'evento-cliente']);
   // Sube por el árbol hasta encontrar una ilustración que ya esté hecha
   function ilustracion(id) {
     for (let x = id; x; x = D.P[x] && D.P[x].padre) if (ILUS[x] && ILUS_LISTAS.has(ILUS[x])) return `assets/ilustraciones/${ILUS[x]}.webp`;
