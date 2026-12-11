@@ -1,0 +1,12 @@
+IRPF tramo 1 −2 pts      Básico     -1538 M | Economista     -1538 M | se escapa   0.0 %
+IRPF tramo 3 +2 pts      Básico     +2131 M | Economista     +2131 M | se escapa   0.0 %
+IRPF tramo 5 +3 pts      Básico     +1261 M | Economista     +1261 M | se escapa   0.0 %
+IRPF tramo 6 +5 pts      Básico      +334 M | Economista      +203 M | se escapa  39.2 %
+IRPF ahorro +5 pts       Básico     +2114 M | Economista     +1821 M | se escapa  13.8 %
+Sociedades +5 pts        Básico     +9494 M | Economista     +7975 M | se escapa  16.0 %
+Sociedades −5 pts        Básico     -9494 M | Economista     -9494 M | se escapa   0.0 %
+IVA general +2 pts       Básico     +7368 M | Economista     +7368 M | se escapa   0.0 %
+Cotiz. empresa +1 pt     Básico     +4972 M | Economista     +4972 M | se escapa   0.0 %
+Cuota autónomos +1 pt    Básico      +404 M | Economista      +404 M | se escapa   0.0 %
+Especiales +20 %         Básico     +5342 M | Economista     +5342 M | se escapa   0.0 %
+Patrimonio +50 %         Básico     +1594 M | Economista     +1275 M | se escapa  20.0 %

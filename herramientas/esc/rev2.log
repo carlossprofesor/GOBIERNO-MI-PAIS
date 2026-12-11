@@ -1,0 +1,36 @@
+N02 Educación ★★                              basico     ok=True  apoyo= 56.3 min= 56.3 def= 3.16 pasos=7
+N02 Educación ★★                              economista ok=True  apoyo= 55.1 min= 55.1 def= 3.14 pasos=4
+N02 Educación ★★★ (sin subir impuestos)       basico     ok=True  apoyo= 52.7 min= 52.7 def= 3.14 pasos=11
+N02 Educación ★★★ (sin subir impuestos)       economista ok=True  apoyo= 53.1 min= 53.1 def= 3.12 pasos=5
+N03 Sanidad ★★                                basico     ok=True  apoyo= 56.6 min= 56.6 def= 3.17 pasos=14
+N03 Sanidad ★★                                economista ok=True  apoyo= 56.1 min= 56.1 def= 3.17 pasos=6
+N03 Sanidad ★★★                               basico     ok=True  apoyo= 52.1 min= 52.1 def= 3.12 pasos=14
+N03 Sanidad ★★★                               economista ok=True  apoyo= 53.6 min= 53.6 def= 3.17 pasos=9
+N04 Vivienda ★★                               basico     ok=True  apoyo= 51.1 min= 51.1 def= 3.13 pasos=1
+N04 Vivienda ★★                               economista ok=True  apoyo= 50.6 min= 50.6 def= 3.13 pasos=1
+N04 Vivienda ★★★                              basico     ok=True  apoyo= 50.0 min= 50.0 def= 3.15 pasos=1
+N04 Vivienda ★★★                              economista ok=True  apoyo= 50.0 min= 50.0 def= 3.16 pasos=1
+N05 Pensiones IPC ★★                          basico     ok=True  apoyo= 54.7 min= 54.7 def= 3.16 pasos=6
+N05 Pensiones IPC ★★                          economista ok=True  apoyo= 54.3 min= 54.3 def= 3.16 pasos=5
+N05 Pensiones IPC ★★★                         basico     ok=True  apoyo= 51.2 min= 51.2 def= 3.12 pasos=9
+N05 Pensiones IPC ★★★                         economista ok=True  apoyo= 50.9 min= 50.9 def= 3.12 pasos=9
+N07 Bajar IRPF ★★                             basico     ok=True  apoyo= 53.0 min= 53.0 def= 3.17 pasos=4
+N07 Bajar IRPF ★★                             economista ok=True  apoyo= 52.2 min= 52.2 def= 3.14 pasos=4
+N07 Bajar IRPF ★★★ (sin tocar lo básico)      basico     ok=True  apoyo= 53.1 min= 53.1 def= 3.17 pasos=4
+N07 Bajar IRPF ★★★ (sin tocar lo básico)      economista ok=True  apoyo= 52.2 min= 52.2 def= 3.14 pasos=4
+N08 Bajar IVA ★★                              basico     ok=True  apoyo= 54.1 min= 54.1 def= 3.17 pasos=11
+N08 Bajar IVA ★★                              economista ok=True  apoyo= 53.3 min= 53.3 def= 3.18 pasos=6
+N08 Bajar IVA ★★★                             basico     ok=True  apoyo= 54.1 min= 54.1 def= 3.17 pasos=11
+N08 Bajar IVA ★★★                             economista ok=True  apoyo= 53.3 min= 53.3 def= 3.18 pasos=6
+N09 Déficit 1 % sin subir impuestos           basico     ok=True  apoyo= 39.0 min= 39.0 def= 0.98 pasos=47
+N09 Déficit 1 % sin subir impuestos           economista ok=True  apoyo= 28.7 min= 28.7 def= 0.98 pasos=62
+N10 Déficit 1 % sin tocar lo básico           basico     ok=True  apoyo= 45.6 min= 45.6 def= 0.95 pasos=53
+N10 Déficit 1 % sin tocar lo básico           economista ok=True  apoyo= 42.1 min= 42.1 def= 1.00 pasos=59
+N11 Presión UE                                basico     ok=True  apoyo= 37.0 min= 37.0 def=-0.36 pasos=80
+N11 Presión UE                                economista ok=True  apoyo= 37.0 min= 37.0 def= 0.26 pasos=79
+N13 Superávit                                 basico     ok=True  apoyo= 41.1 min= 41.1 def=-0.01 pasos=70
+N13 Superávit                                 economista ok=True  apoyo= 34.3 min= 34.3 def=-0.02 pasos=88
+N14 Deuda 90 %                                basico     ok=True  apoyo= 48.9 min= 48.9 def= 1.45 pasos=44
+N14 Deuda 90 %                                economista ok=True  apoyo= 47.0 min= 47.0 def= 1.53 pasos=45
+N14 Deuda 85 %                                basico     ok=True  apoyo= 43.0 min= 43.0 def= 0.43 pasos=63
+N14 Deuda 85 %                                economista ok=True  apoyo= 39.9 min= 39.9 def= 0.75 pasos=68
