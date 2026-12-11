@@ -1442,11 +1442,11 @@
       <p class="explica">Saldrá con tu personaje, tu nick <b>${esc(yo().nick)}</b>, tus cambios y los resultados.</p>
       <label class="campo-txt"><span>Nombre real (si es un trabajo en grupo, uno por línea)</span><textarea rows="2" data-c="nombres" placeholder="Nombre y apellidos"></textarea></label>
       <p class="nota" style="margin-top:4px">${I('candado', 16)}<span>Los nombres solo van al PDF: la app no los guarda ni los envía.</span></p>
-      <label class="campo-txt"><span>Justifica tu propuesta (mínimo 50 palabras)</span><textarea rows="6" data-c="just" placeholder="¿Por qué has hecho estos cambios? ¿A quién beneficias y a quién perjudicas?">${esc(just)}</textarea></label>
-      <p class="contador" data-c="cont">0 / 50 palabras</p>
+      <label class="campo-txt"><span>Justifica tu propuesta (mínimo 10 palabras)</span><textarea rows="6" data-c="just" placeholder="¿Por qué has hecho estos cambios? ¿A quién beneficias y a quién perjudicas?">${esc(just)}</textarea></label>
+      <p class="contador" data-c="cont">0 / 10 palabras</p>
       <button class="btn btn-oro btn-ancho" data-c="pdf" disabled>${I('pdf', 20)} Descargar el PDF</button>`, h => {
       const j = $('[data-c="just"]', h), cont = $('[data-c="cont"]', h), b = $('[data-c="pdf"]', h);
-      const val = () => { const n = palabras(j.value); cont.textContent = `${n} / 50 palabras`; cont.classList.toggle('ok', n >= 50); b.disabled = n < 50; LS.set('justif', j.value); };
+      const val = () => { const n = palabras(j.value); cont.textContent = `${n} / 10 palabras`; cont.classList.toggle('ok', n >= 10); b.disabled = n < 10; LS.set('justif', j.value); };
       j.addEventListener('input', val); val();
       b.addEventListener('click', async () => {
         b.disabled = true; b.innerHTML = 'Preparando el PDF…';
