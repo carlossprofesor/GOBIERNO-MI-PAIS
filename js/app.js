@@ -407,7 +407,7 @@
   <div class="inicio-titulo">
     <span class="sup">Simulador de presupuestos públicos</span>
     <h1 class="logo">Gobierno<span>mi país</span></h1>
-    <p class="inicio-frase">Tienes <b>${fmt(BASE.c.G, 0)} millones de euros</b>. Tú decides en qué se gastan y de dónde salen.</p>
+    <p class="inicio-frase">Tienes <b>${fmt(Math.round(BASE.c.G / 1000) * 1000, 0)} millones de euros</b>. Tú decides en qué se gastan y de dónde salen.</p>
   </div>
   <div class="inicio-escena"><div class="inicio-heroe">${Personaje.img(p.pj, 'contento', 'Tu personaje')}<div class="bocadillo">¿Gobernamos?</div></div></div>
   <div class="inicio-panel">
