@@ -1,0 +1,11 @@
+--- /home/claude/gobierno-mi-pais/js/motor.js	2026-12-11 06:55:11.283548427 +0100
++++ js/motor.js	2026-12-11 11:42:05.090115052 +0100
+@@ -249,6 +249,8 @@
+         while (x) { anc *= factor(x); x = d.P[x].padre; }
+         const dPct = (base * factor(id) - base - fuga(id)) * anc + base * (anc - 1);
+         if (Math.abs(dPct) > 1e-9) { if (ing) imp(-dPct, d.P[id].grupos, id); else repartir(dPct, d.P[id].grupos, accG); }
++        // Servicios que dejan de funcionar: lo que se recorta de una partida de gasto por encima de P_FUNC_UMBRAL lo nota todo el mundo (P_FUNC_MULT veces)
++        if (!ing && base > 0) { const corte = 1 - factor(id) * anc, uF = d.par.P_FUNC_UMBRAL ?? .25, kF = d.par.P_FUNC_MULT ?? 0; if (kF && corte > uF) repartir(-base * (corte - uF) * kF, 'todos:alta', accG); }
+         if (ing && deltaTipo(id)) imp(-deltaTipo(id) * anc, d.P[id].grupos, id);
+       }
+       for (const t of d.tramos) {
