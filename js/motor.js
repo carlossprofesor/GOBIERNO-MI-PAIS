@@ -73,12 +73,13 @@
         ['benef_pnc', 'Cobran una pensión no contributiva', 457380, 7251],
         ['benef_dependencia', 'Personas con prestación de dependencia', 1494311, Math.round(gi('pensionistas') * .75)],
         ['benef_imv', 'Cobran el Ingreso Mínimo Vital (16 o más)', 1300000, 6000],
+        ['benef_rmi', 'Cobran una renta mínima de su comunidad', 532070, 6000],
         ['benef_bono_joven', 'Cobran el Bono Alquiler Joven', 70000, gi('jovenes')],
         ['benef_orfandad', 'Cobran pensión de orfandad (16 o más)', 200000, 10000],
         ['benef_nacimiento', 'Permiso por nacimiento este año', 471644, gi('trabajadores_privado')]];
       for (const [id, nombre, personas, ingreso] of nuevas) d.grupos.push({ id, nombre, tipo: 'capa', personas, ingreso, que: '', oculta: true });
       const GA = { 'F10.2.NOCONT': 'benef_pnc:alta', 'F10.1.NOCONT': 'benef_pnc:alta', 'F10.1.OTROS': 'benef_dependencia:alta; familias_hijos:baja',
-        'F10.7.IMV': 'benef_imv:alta', 'F10.6.BAJ': 'benef_bono_joven:alta', 'F10.3.ORF': 'benef_orfandad:alta', 'F10.4.NAC': 'benef_nacimiento:alta' };
+        'F10.7.IMV': 'benef_imv:alta', 'F10.7.RMI': 'benef_rmi:alta', 'F10.6.BAJ': 'benef_bono_joven:alta', 'F10.3.ORF': 'benef_orfandad:alta', 'F10.4.NAC': 'benef_nacimiento:alta' };
       for (const [id, g] of Object.entries(GA)) if (d.P[id]) d.P[id].grupos = g; }
     for (const r of raw.General) d.G[r.id] = num(r[String(d.anio)]);
     d.pib = d.G.G_PIB; d.pob = d.G.G_POB; d.deuda0 = d.G.G_DEUDA;
@@ -102,7 +103,7 @@
     'I01.TAH': 'rentas_altas:alta; pensionistas:media; todos:baja',
     'I02.T21': 'todos:alta', 'I02.T10': 'todos:alta', 'I02.T4': 'todos:alta; pensionistas:media; otros:media'
   };
-  const SOLID = new Set(['F10.2.NOCONT', 'F10.1.NOCONT', 'F10.1.OTROS', 'F10.7.IMV', 'F10.7.OTROS']);
+  const SOLID = new Set(['F10.2.NOCONT', 'F10.1.NOCONT', 'F10.1.OTROS', 'F10.7.IMV', 'F10.7.RMI', 'F10.7.OTROS']);
   // Cómo se reparten las capas entre los grupos principales para el apoyo total
   const CAPAS = {
     jovenes: { estudiantes: .4, trabajadores_privado: .4, parados: .2 },
@@ -113,6 +114,7 @@
     benef_pnc: { pensionistas: .63, otros: .37 },
     benef_dependencia: { pensionistas: .73, otros: .27 },
     benef_imv: { otros: .4, parados: .4, trabajadores_privado: .2 },
+    benef_rmi: { otros: .4, parados: .4, trabajadores_privado: .2 },
     benef_bono_joven: { trabajadores_privado: .7, estudiantes: .2, parados: .1 },
     benef_orfandad: { estudiantes: .6, otros: .4 },
     benef_nacimiento: { trabajadores_privado: .7, empleados_publicos: .15, autonomos: .15 }

@@ -490,15 +490,15 @@ async def partida_retos(p):
     inf.check('Retos: empieza el reto 1', r1 == 'N01', f'[{V}] reto 1', str(r1))
     await p.pantalla('reto 1 en marcha')
     h1 = await pg.evaluate('() => location.hash')
-    inf.check('Reto 1: las 7 partidas salen en una sola pantalla', h1 == '#reto-lista' and await pg.locator('[data-lp]').count() == 7, f'[{V}] reto 1', h1)
-    for k in range(7):                                         # «Eliminar» en cada una, en la misma pantalla
+    inf.check('Reto 1: las 13 partidas salen en una sola pantalla', h1 == '#reto-lista' and await pg.locator('[data-lp]').count() == 13, f'[{V}] reto 1', h1)
+    for k in range(13):                                        # «Eliminar» en cada una, en la misma pantalla
         await pg.locator('[data-lp-elim]').nth(k).click(); await p.esperar(200)
-    for pid in ['F01.1.CASAREY', 'F01.1.ALTOSCARGOS', 'F01.1.PARTIDOS', 'F01.1.ELECT', 'F04.1.SIND', 'F04.1.SINDFP', 'F04.1.ORGCONS']:
+    for pid in ['F01.1.CASAREY', 'F01.1.ALTOSCARGOS', 'F01.1.PARTIDOS', 'F01.1.ELECT', 'F04.1.SIND', 'F04.1.SINDFP', 'F04.1.ORGCONS', 'F01.1.CORTES.CONGRESO', 'F01.1.CORTES.SENADO', 'F01.1.PARLAUT', 'F01.1.GOBAUT', 'F01.1.AYTOS', 'F01.1.DIPUT']:
         await pg.evaluate('h => { location.hash = h; }', f'#ficha/{pid}'); await p.esperar(500)   # abrir su ficha (2.ª estrella)
     await pg.evaluate('h => { location.hash = h; }', '#reto-lista'); await p.esperar(600)
     d = await p.pantalla('reto 1 con todo eliminado')
     baja = d['base']['def'] - d['m']['def']
-    inf.check('Reto 1: el déficit baja, pero menos de 0,1 puntos (es el mensaje del reto)', 0 < baja < 0.1, f'[{V}] reto 1', f'{baja:.4f}')
+    inf.check('Reto 1: el déficit baja, pero menos de 0,2 puntos (es el mensaje del reto)', 0 < baja < 0.2, f'[{V}] reto 1', f'{baja:.4f}')
     await p.toque('[data-acc="reto-fin"]', esperar=1800); await p.hoja('final del reto 1')
     txt = await pg.locator('.hoja').inner_text()
     inf.check('Reto 1: con todo eliminado y las fichas abiertas, al menos 2 estrellas', 'superado' in txt or 'perfecto' in txt, f'[{V}] reto 1', txt[:120])

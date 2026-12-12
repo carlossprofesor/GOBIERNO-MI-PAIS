@@ -512,7 +512,7 @@ def datos_fijos(inf):
         inf.cerca('Datos: cada partida = suma de sus subpartidas', s, P[pid]['imp'], 0.5, pid)
     for r in P.values():
         inf.check('Datos: cada partida cuelga de una que existe', not r['id_padre'] or r['id_padre'] in P, r['id'], r['id_padre'])
-        calculada = r['fuente'].startswith('Diferencia calculada')      # «Otros»: lo que queda al restar, sin enlace propio
+        calculada = r['fuente'].startswith('Diferencia calculada') or 'suma calculada' in r['fuente']   # «Otros» (lo que queda al restar) o sumas de varias fuentes: sin enlace único
         inf.check('Datos: cada partida tiene fuente y enlace', bool(r['fuente'].strip()) and (calculada or r['enlace'].startswith('http')), r['id'], '')
         inf.check('Datos: cada partida explica qué es', bool(r['que_es'].strip()), r['id'], '')
     gen = {r['id']: r for r in leer_csv('General.csv')}
