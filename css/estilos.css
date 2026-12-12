@@ -710,7 +710,7 @@ html.sin-anim *,html.sin-anim *::before,html.sin-anim *::after{animation-duratio
 .tuto-velo{position:absolute;inset:0;background:rgba(10,20,34,.62)}
 .tuto-hueco{position:fixed;border-radius:18px;box-shadow:0 0 0 9999px rgba(10,20,34,.62),0 0 0 3px var(--dorado);transition:all var(--medio) var(--curva);pointer-events:none}
 .tuto-burbuja{position:fixed;left:12px;right:12px;margin:0 auto;max-width:440px;display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:start;background:#fff;border-radius:var(--r-l);padding:14px;box-shadow:var(--sombra-3);animation:aparece .35s var(--curva) both}
-.tuto-burbuja.centro{top:0;bottom:0;height:fit-content;margin:auto}
+.tuto-burbuja.centro{top:50%;bottom:auto;translate:0 -50%;max-height:calc(100% - 24px);overflow:auto}
 .tuto-burbuja.arriba{top:calc(var(--barra-proto) + 14px)}
 .tuto-burbuja.abajo{bottom:calc(16px + env(safe-area-inset-bottom))}
 .tuto-cara{width:64px;height:64px;border-radius:18px;overflow:hidden;background:var(--fondo-pj)}
