@@ -252,9 +252,26 @@
       <div class="dato"><b>${pct1(BASE.deuda)}</b><small>Dentro de 5 años sin cambiar nada</small></div><div class="dato"><b>60 %</b><small>Límite de la UE</small></div></div>
       <p class="nota">${I('info', 16)}<span>Cálculo simplificado: tu déficit se repite 5 años, con el crecimiento del PIB previsto y el interés medio de la deuda.</span></p>`;
     } else {
-      h = `<h2>Apoyo ciudadano</h2><p class="explica">Indica, más o menos, qué parte de la población está contenta con tus decisiones. Se calcula con 7 grupos de población según cuánto ganan o pierden con cada cambio. Si el déficit se dispara, también baja.</p>
+      h = `<h2>Apoyo ciudadano</h2><p class="explica">Indica, más o menos, qué parte de la población está contenta con tus decisiones.</p>
       <div class="grid2"><div class="dato"><b>${fmt(BASE.ap.total, 0)}</b><small>Al empezar</small></div><div class="dato"><b>${fmt(e.ap.total, 0)}</b><small>Ahora</small></div></div>
-      <button class="btn btn-azul btn-ancho" data-ir="#resultados">${I('personas', 20)} ¿Quién gana y quién pierde?</button>
+      <h3 class="sub-h">¿Cómo se calcula?</h3>
+      <p class="explica">El apoyo es la media ponderada de lo contento que está cada grupo de gente (pensionistas, trabajadores, autónomos, parados, estudiantes…): cada grupo pesa según cuántas personas tiene. Todos empiezan en 50 y suben o bajan según lo que ganan o pierden con tus decisiones.</p>
+      <div class="formula">Apoyo = media ponderada de los grupos − castigos</div>
+      <p class="explica"><b>El juego lo afina por detrás</b>, como hacen los estudios de opinión, para que se parezca más a la realidad.</p>
+      <details class="afina"><summary>Ver qué afina</summary><ul>
+        <li><b>El bolsillo.</b> Cuenta cuántos euros gana o pierde cada persona del grupo, comparado con lo que cobra.</li>
+        <li><b>Lo pequeño casi no se nota.</b> Un cambio de unos 7 € al mes apenas cambia la opinión.</li>
+        <li><b>Duele más perder que ganar.</b> Que te suban un impuesto o te recorten algo enfada más de lo que alegra ganar lo mismo.</li>
+        <li><b>Los impuestos que se ven molestan más.</b> El IRPF o las cotizaciones de la nómina se notan más que el IVA, que va escondido en el precio.</li>
+        <li><b>Quien cobra una ayuda la nota mucho más.</b> Recortar el Ingreso Mínimo Vital enfada sobre todo a quien lo cobra.</li>
+        <li><b>Hay un límite.</b> Quien ya está muy enfadado, o muy contento, no lo está mucho más.</li>
+        <li><b>La justicia también cuenta.</b> A la gente le importa si el reparto le parece justo: quién paga más y quién recibe.</li>
+        <li><b>Si un servicio deja de funcionar, lo nota todo el mundo.</b> Recortar más de una cuarta parte de una partida molesta a todos, aunque no la usen.</li>
+        <li><b>Solidaridad.</b> Recortar ayudas a los más pobres molesta también a mucha gente que no las cobra.</li>
+        <li><b>Protestas y huelgas.</b> Si un grupo queda muy enfadado, el apoyo total baja algo más.</li>
+        <li><b>Déficit y deuda.</b> Si el déficit pasa del 3 % o la deuda no para de subir, la gente se preocupa y el apoyo baja.</li>
+      </ul></details>
+      ${actual && actual.r === 'resultados' ? '' : `<button class="btn btn-azul btn-ancho" data-ir="#resultados">${I('personas', 20)} ¿Quién gana y quién pierde?</button>`}
       <p class="nota">${I('info', 16)}<span>Es una simulación simplificada, no una encuesta real.</span></p>`;
     }
     abrirHoja(h);
@@ -875,6 +892,7 @@
     ${Math.abs(e.ap.justicia || 0) >= 0.05 ? `<p class="nota">${I('balanza', 16)}<span>${e.ap.justicia > 0 ? `Las rentas altas pagan ${millones(e.ap.pagoRicos)} más. El resto lo ve más justo y su apoyo sube` : `Las rentas altas pagan ${millones(-e.ap.pagoRicos)} menos. El resto lo ve injusto y su apoyo baja`} ${fmt(Math.abs(e.ap.justicia), 1)} puntos de media, más en los grupos con menos renta (estimación).</span></p>` : ''}
     ${(e.ap.protesta || 0) >= 0.05 ? `<p class="nota">${I('alerta', 16)}<span>Protestas y huelgas: ${e.ap.prin.filter(g => g.sat < 30).map(g => esc(g.nombre.replace(/ \(.*\)/, '').toLowerCase())).join(', ') || 'algún grupo'} ${e.ap.prin.filter(g => g.sat < 30).length > 1 ? 'están' : 'está'} muy enfadados y el apoyo total baja ${fmt(e.ap.protesta, 1)} puntos más.</span></p>` : ''}
     <p class="nota">${I('info', 16)}<span>Es una simulación simplificada, no una encuesta real. Los grupos de colores no se solapan y suman toda la población de 16 años o más.</span></p>
+    <button class="btn btn-claro btn-ancho" style="margin-top:12px" data-metro="apoyo">${I('info', 18)} ¿Cómo se calcula el apoyo?</button>
   </section>
   <div class="acciones">
     <button class="btn btn-claro" data-ir="#resumen">${I('atras', 20)} Seguir gobernando</button>
