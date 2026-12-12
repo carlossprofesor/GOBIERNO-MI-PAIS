@@ -425,7 +425,10 @@ async def partida_economista(p):
     await pdf_desde_pantalla(p, res, 'Economista')
     # Cambiar de modo a Básico desde Retos y volver
     await p.toque('[data-nav="retos"]', esperar=800)
-    await p.mirar('mapa de retos (Economista)')
+    await p.esperar(900)
+    p.inf.check('Retos: la primera vez sale el tutorial de los retos', await p.pg.locator('.tuto').count() == 1, f'[{p.vista}] retos', '')
+    await p.mirar('mapa de retos con su tutorial (Economista)')
+    if await p.pg.locator('.tuto [data-tuto="fin"]').count(): await p.toque('.tuto [data-tuto="fin"]', esperar=400)
     await p.toque('[data-acc="dif"]'); await p.hoja('elegir modo')
     await p.toque('.hoja [data-dif="basico"]', esperar=600); await p.hoja('tarjeta Básico desde Retos')
     await p.toque('.hoja [data-c="si"]', esperar=800)

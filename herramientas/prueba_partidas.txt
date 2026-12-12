@@ -1,6 +1,6 @@
-Prueba automática de «Gobierno mi país» · 11/12/2026 13:42 · completa · 4 casos · 629 s
+Prueba automática de «Gobierno mi país» · 12/12/2026 16:07 · completa · 4 casos · 592 s
 
-RESULTADO: TODO CUADRA (3442 comprobaciones bien)
+RESULTADO: TODO CUADRA (3432 comprobaciones bien)
 
 OK    Apoyo entre 0 y 100: 90 bien
 OK    Apoyo total ≤ media de los grupos (el castigo por déficit solo resta): 10 bien
@@ -22,10 +22,10 @@ OK    Deuda en 5 años = último año de la proyección: 90 bien
 OK    Déficit (% del PIB) = −saldo ÷ PIB: 90 bien
 OK    Ficha e Ingresos: lo que recauda cada tramo = modelo: 140 bien
 OK    Ficha: cada subpartida = modelo: 86 bien
-OK    Ficha: importe = modelo: 26 bien
+OK    Ficha: importe = modelo: 24 bien
 OK    Ficha: las subpartidas suman la partida: 14 bien
-OK    Ficha: «Apoyo» del cuadro = barra de arriba: 26 bien
-OK    Ficha: «Déficit» del cuadro = barra de arriba: 26 bien
+OK    Ficha: «Apoyo» del cuadro = barra de arriba: 24 bien
+OK    Ficha: «Déficit» del cuadro = barra de arriba: 24 bien
 OK    Fila de economía = modelo (PIB, empleo, IPC): 12 bien
 OK    Gastos: cada tarjeta = modelo: 88 bien
 OK    Gastos: las tarjetas suman el total: 8 bien
@@ -74,22 +74,24 @@ OK    Resultados: ingresos = modelo: 10 bien
 OK    Resultados: los tres objetivos (estrellas) = cifras: 10 bien
 OK    Resultados: saldo = modelo: 10 bien
 OK    Resultados: € por persona de cada grupo = modelo: 70 bien
-OK    Resumen (lo que se lee): entra − sale + efecto = hueco: 28 bien
-OK    Resumen: hueco = saldo: 28 bien
+OK    Resumen (lo que se lee): entra − sale + efecto = hueco: 26 bien
+OK    Resumen: hueco = saldo: 26 bien
 OK    Resumen: nota del efecto en la economía cuando lo hay: 4 bien
-OK    Resumen: «Lo que entra» = ingresos: 28 bien
-OK    Resumen: «Lo que sale» = gastos: 28 bien
+OK    Resumen: «Lo que entra» = ingresos: 26 bien
+OK    Resumen: «Lo que sale» = gastos: 26 bien
 OK    Reto 1: con todo eliminado y las fichas abiertas, al menos 2 estrellas: 2 bien
 OK    Reto 1: el déficit baja, pero menos de 0,1 puntos (es el mensaje del reto): 2 bien
+OK    Reto 1: las 7 partidas salen en una sola pantalla: 2 bien
 OK    Reto 2: Educación está fijada (no se puede mover): 2 bien
 OK    Reto 2: la primera estrella = el déficit no sube: 2 bien
 OK    Reto 2: la segunda estrella = y apoyo 50 o más: 2 bien
 OK    Reto Crisis: la economía cae (PIB en negativo): 2 bien
 OK    Retos: empieza el reto 1: 2 bien
+OK    Retos: la primera vez sale el tutorial de los retos: 2 bien
 OK    Sin errores en la consola ni archivos que falten: 10 bien
 OK    Textos sin NaN, undefined ni «−0»: 90 bien
 
-Aviso · Interfaz: botones pequeños para el dedo (197):
+Aviso · Interfaz: botones pequeños para el dedo (179):
    [movil-pequeno Básico] portada: botón pequeño (307×30): .creditos-link «© 2026 Carlos Sánchez Criado · Créditos »
    [movil-pequeno Básico] tarjeta del modo Básico: botón pequeño (307×30): .creditos-link «© 2026 Carlos Sánchez Criado · Créditos »
    [movil-pequeno Básico] crea tu personaje: botón pequeño (61×28): BUTTON «SEXO»
@@ -105,4 +107,4 @@ Aviso · Interfaz: botones pequeños para el dedo (197):
    [movil-pequeno Básico] resultados: botón pequeño (307×30): .creditos-link «© 2026 Carlos Sánchez Criado · Créditos »
    [movil-pequeno Básico] hoja del informe PDF: botón pequeño (307×30): .creditos-link «© 2026 Carlos Sánchez Criado · Créditos »
    [movil-pequeno Básico] mito de los sueldos de los políticos: botón pequeño (141×17): A «ver el documento oficial»
-   … y 182 más
+   … y 164 más
