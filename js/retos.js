@@ -137,7 +137,8 @@
   }
   function cumple(cond, ctx, previas) {
     if (!cond) return false;
-    return cond.split(/\s+y\s+/).every(at => {
+    // «o» une alternativas; dentro de cada una, «y» une condiciones que se tienen que cumplir todas
+    return cond.split(/\s+o\s+/).some(alt => alt.split(/\s+y\s+/).every(at => {
       at = at.trim();
       let m;
       if ((m = at.match(/^estrella_(\d)$/))) return !!previas[+m[1] - 1];
@@ -148,7 +149,7 @@
         return { '<=': a <= b + e, '>=': a >= b - e, '<': a < b - e, '>': a > b + e, '=': Math.abs(a - b) < 1e-4 }[m[2]];
       }
       throw new Error('Condición desconocida: ' + at);
-    });
+    }));
   }
   // Estrellas: cada una exige las anteriores
   function evaluar(reto, J, d, base, extra) {

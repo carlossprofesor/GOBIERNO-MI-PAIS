@@ -1203,6 +1203,13 @@
     const extra = { ha_abierto_fichas: lib.length > 0 && lib.every(x => RETO.vistas.has(x)), acierta_pregunta_inicial: RETO.acierto === true,
       receta_elegida: !!RETO.receta, años_jugados: final ? 5 : 0, recetas_probadas: final ? recetas.size : 0 };
     if (e.eco) extra.eco = { def: e.c.def, def5: e.eco.def5, saldo: e.c.saldo, deuda5: e.deuda, apoyo: e.ap.total, apoyoMin: e.apoyoMin };
+    // Reto de la crisis: empleos al 5.º año frente a no hacer nada
+    if (e.eco && RETO.r.avanzado && e.eco.anios && e.eco.anios.length) {
+      const J0 = Motor.nuevo(D); J0.st.avanzado = true;
+      const nada = Economia.calcular(J0, D, BASE, { recesion: true, shock: -0.03 * D.pib });
+      extra.empleos_5 = e.eco.anios[e.eco.anios.length - 1].empleos;
+      extra.empleos_5_sin_hacer_nada = nada.anios[nada.anios.length - 1].empleos;
+    }
     try {
       return Retos.evaluar(RETO.r, J, D, BASE_RETO, extra);
     } catch (err) { console.error(err); return [false, false, false]; }
@@ -1515,7 +1522,7 @@
     const x = e.eco;
     const a = {
       fecha: hoy.toLocaleString('es-ES', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
-      modo: NOMBRE_DIF[DIF], reto: RETO ? `${RETO.r.orden}. ${RETO.r.nombre}${RETO.receta ? ' (receta ' + RETO.receta + ')' : ''}` : 'Modo libre',
+      modo: NOMBRE_DIF[DIF], reto: RETO ? `${RETO.r.orden}. ${RETO.r.nombre}${RETO.receta ? ' (receta: ' + ({ neoliberal: 'austeridad', neokeynesiana: 'estímulo keynesiano' }[RETO.receta] || RETO.receta) + ')' : ''}` : 'Modo libre',
       evento: EVENTO && EVENTO.opcion ? `${EVENTO.id}, gravedad ${GRAV_TXT[EVENTO.grav] || EVENTO.grav}, respuesta ${EVENTO.opcion}` : 'Ninguno',
       codigo: codigoPartida()
     };
@@ -1863,8 +1870,8 @@
   function recetaCrisis(r) {
     abrirHoja(`<p class="etiqueta">Reto ${r.orden} · ${esc(r.nombre)}</p><h2>Elige tu receta</h2><p class="explica">${esc(r.texto)}</p>
       <div class="difs">
-        <button class="opcion-dif" data-receta="neoliberal"><span class="modo-ic m-eventos">${I('bajada', 20, '#fff')}</span><span><b>Neoliberal: recortar y ahorrar</b><small>Bajar el gasto para que la deuda no se dispare y vuelva la confianza.</small></span>${I('flecha', 16)}</button>
-        <button class="opcion-dif" data-receta="neokeynesiana"><span class="modo-ic m-avanzado">${I('subida', 20, '#fff')}</span><span><b>Neokeynesiana: gastar más</b><small>Subir el gasto para que la economía se recupere antes, aunque suba la deuda.</small></span>${I('flecha', 16)}</button>
+        <button class="opcion-dif" data-receta="neoliberal"><span class="modo-ic m-eventos">${I('bajada', 20, '#fff')}</span><span><b>Austeridad: recortar y ahorrar</b><small>Bajar el gasto para que la deuda no se dispare y vuelva la confianza.</small></span>${I('flecha', 16)}</button>
+        <button class="opcion-dif" data-receta="neokeynesiana"><span class="modo-ic m-avanzado">${I('subida', 20, '#fff')}</span><span><b>Estímulo keynesiano: gastar más</b><small>Subir el gasto para que la economía se recupere antes, aunque suba la deuda.</small></span>${I('flecha', 16)}</button>
       </div>`, h => {
       h.addEventListener('click', ev => { const b = ev.target.closest('[data-receta]'); if (b) { empezarReto(r, null); RETO.receta = b.dataset.receta; guardarReto(); refrescar(); } });
     });
