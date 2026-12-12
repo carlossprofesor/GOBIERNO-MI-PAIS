@@ -1,70 +1,70 @@
-Prueba automática de «Gobierno mi país» · 12/12/2026 15:56 · completa · 832 casos · 937 s
+Prueba automática de «Gobierno mi país» · 12/12/2026 17:15 · completa · 847 casos · 1031 s
 
-RESULTADO: TODO CUADRA (107213 comprobaciones bien)
+RESULTADO: TODO CUADRA (108667 comprobaciones bien)
 
 OK    Anexo: PIB del año 1 = PIB del «primer año»: 115 bien
 OK    Anexo: empleos del año 1 = empleos del «primer año»: 115 bien
 OK    Anexo: la deuda del último año = deuda en 5 años: 115 bien
-OK    Apoyo entre 0 y 100: 832 bien
-OK    Apoyo total ≤ media de los grupos (el castigo por déficit solo resta): 833 bien
-OK    Balanza (modelo): ingresos − gastos + efecto en la economía = saldo: 863 bien
-OK    Barra de arriba = modelo (apoyo): 2679 bien
-OK    Barra de arriba = modelo (deuda): 2679 bien
-OK    Barra de arriba = modelo (déficit): 2679 bien
-OK    Barra de arriba: flechas de cambio respecto al presupuesto real: 2679 bien
-OK    Barra de arriba: texto de la deuda: 2679 bien
-OK    Barra de arriba: texto del apoyo: 2679 bien
-OK    Barra de arriba: texto del déficit: 2679 bien
-OK    Barra de arriba: «Déficit» o «Superávit» bien puesto: 2679 bien
-OK    Básico: déficit exacto (calculado aparte): 149 bien
-OK    Básico: gastos exactos (calculados aparte): 149 bien
-OK    Básico: ingresos exactos (calculados aparte): 191 bien
+OK    Apoyo entre 0 y 100: 847 bien
+OK    Apoyo total ≤ media de los grupos (el castigo por déficit solo resta): 848 bien
+OK    Balanza (modelo): ingresos − gastos + efecto en la economía = saldo: 878 bien
+OK    Barra de arriba = modelo (apoyo): 2727 bien
+OK    Barra de arriba = modelo (deuda): 2727 bien
+OK    Barra de arriba = modelo (déficit): 2727 bien
+OK    Barra de arriba: flechas de cambio respecto al presupuesto real: 2727 bien
+OK    Barra de arriba: texto de la deuda: 2727 bien
+OK    Barra de arriba: texto del apoyo: 2727 bien
+OK    Barra de arriba: texto del déficit: 2727 bien
+OK    Barra de arriba: «Déficit» o «Superávit» bien puesto: 2727 bien
+OK    Básico: déficit exacto (calculado aparte): 154 bien
+OK    Básico: gastos exactos (calculados aparte): 154 bien
+OK    Básico: ingresos exactos (calculados aparte): 196 bien
 OK    Cambiar de modo en marcha = empezar en ese modo: 18 bien
-OK    Cazabulos: cada partida relacionada con su importe real: 21 bien
+OK    Cazabulos: cada partida relacionada con su importe real: 28 bien
 OK    Cazabulos: la cifra del mito: 11 bien
 OK    Cazabulos: textos sin NaN, undefined ni «−0»: 12 bien
 OK    Cazabulos: «de cada 1.000 €» bien calculado: 11 bien
 OK    Cazabulos: «si se eliminara» = déficit sin esa cifra: 10 bien
-OK    Cifras finitas (sin NaN ni infinitos): 832 bien
+OK    Cifras finitas (sin NaN ni infinitos): 847 bien
 OK    Datos: cada desglose es de una partida que existe: 137 bien
 OK    Datos: cada partida = suma de sus subpartidas: 31 bien
-OK    Datos: cada partida cuelga de una que existe: 159 bien
-OK    Datos: cada partida explica qué es: 159 bien
-OK    Datos: cada partida tiene fuente y enlace: 159 bien
-OK    Datos: cada parámetro es un número: 120 bien
+OK    Datos: cada partida cuelga de una que existe: 164 bien
+OK    Datos: cada partida explica qué es: 164 bien
+OK    Datos: cada partida tiene fuente y enlace: 164 bien
+OK    Datos: cada parámetro es un número: 126 bien
 OK    Datos: cada respuesta de una noticia tiene su efecto: 34 bien
 OK    Datos: el impacto de cada noticia es un número: 39 bien
 OK    Datos: gasto total = el de la IGAE: 1 bien
 OK    Datos: gasto − ingresos = déficit del Banco de España: 1 bien
 OK    Datos: jóvenes + adultos + mayores = toda la población de 16 años o más: 1 bien
 OK    Datos: los grupos suman toda la población de 16 años o más: 1 bien
-OK    Deuda en 5 años = último año de la proyección: 863 bien
-OK    Déficit (% del PIB) = −saldo ÷ PIB: 863 bien
-OK    Economía: más gasto no baja el PIB: 244 bien
-OK    Economía: más gasto sube el déficit: 244 bien
+OK    Deuda en 5 años = último año de la proyección: 878 bien
+OK    Déficit (% del PIB) = −saldo ÷ PIB: 878 bien
+OK    Economía: más gasto no baja el PIB: 254 bien
+OK    Economía: más gasto sube el déficit: 254 bien
 OK    Economía: más impuestos bajan el déficit: 54 bien
 OK    Economía: más impuestos no suben el PIB: 54 bien
 OK    Economía: subir un tipo no sube el PIB: 84 bien
 OK    Economía: subir un tipo recauda más (sin pasarse de la curva de Laffer): 84 bien
 OK    Ficha e Ingresos: lo que recauda cada tramo = modelo: 6998 bien
-OK    Ficha: +10 % da el importe real × 1,10: 443 bien
+OK    Ficha: +10 % da el importe real × 1,10: 458 bien
 OK    Ficha: +10 % en patrimonio o especiales recauda algo menos del 10 % (se escapa): 4 bien
-OK    Ficha: cada subpartida = modelo: 441 bien
-OK    Ficha: importe = modelo: 576 bien
+OK    Ficha: cada subpartida = modelo: 456 bien
+OK    Ficha: importe = modelo: 591 bien
 OK    Ficha: las subpartidas suman la partida: 90 bien
-OK    Ficha: «Apoyo» del cuadro = barra de arriba: 450 bien
-OK    Ficha: «Déficit» del cuadro = barra de arriba: 450 bien
-OK    Fila de economía = modelo (PIB, empleo, IPC): 1862 bien
-OK    Gastos: cada tarjeta = modelo: 6710 bien
-OK    Gastos: las tarjetas suman el total: 610 bien
-OK    Gastos: total = gastos: 610 bien
+OK    Ficha: «Apoyo» del cuadro = barra de arriba: 465 bien
+OK    Ficha: «Déficit» del cuadro = barra de arriba: 465 bien
+OK    Fila de economía = modelo (PIB, empleo, IPC): 1894 bien
+OK    Gastos: cada tarjeta = modelo: 6875 bien
+OK    Gastos: las tarjetas suman el total: 625 bien
+OK    Gastos: total = gastos: 625 bien
 OK    Imprevistos: Resultados enseña la noticia: 102 bien
-OK    Ingresos (lo que se lee): los tramos suman el cambio del impuesto: 1750 bien
+OK    Ingresos (lo que se lee): los tramos suman el cambio del impuesto: 1748 bien
 OK    Ingresos: cada «otro impuesto» = modelo: 10120 bien
 OK    Ingresos: lo que recauda cada impuesto = modelo: 1840 bien
-OK    Ingresos: los tramos suman el cambio del impuesto (modelo): 1750 bien
+OK    Ingresos: los tramos suman el cambio del impuesto (modelo): 1748 bien
 OK    Ingresos: total = ingresos: 460 bien
-OK    La barra de arriba dice lo mismo en todas las pantallas: 1820 bien
+OK    La barra de arriba dice lo mismo en todas las pantallas: 1853 bien
 OK    PDF = pantalla (PIB, empleo y precios): 115 bien
 OK    PDF = pantalla (déficit): 162 bien
 OK    PDF = pantalla (efecto en la economía): 105 bien
@@ -73,40 +73,40 @@ OK    PDF = pantalla (saldo): 162 bien
 OK    PDF = pantalla (tabla de resultados): 648 bien
 OK    PDF = pantalla (€ y apoyo de cada grupo): 1134 bien
 OK    PDF: cada fila sale impresa: 1077 bien
-OK    PDF: cada impuesto cambiado sale con su recaudación: 235 bien
-OK    PDF: cada partida cambiada = modelo: 480 bien
-OK    PDF: el código de la partida lleva cada cambio: 480 bien
+OK    PDF: cada impuesto cambiado sale con su recaudación: 242 bien
+OK    PDF: cada partida cambiada = modelo: 446 bien
+OK    PDF: el código de la partida lleva cada cambio: 446 bien
 OK    PDF: el código de la partida lleva el modo: 162 bien
 OK    PDF: ingresos − gastos + efecto = saldo: 162 bien
 OK    PDF: sin NaN, undefined ni «−0»: 162 bien
-OK    Pensiones: cada tarjeta = modelo: 1218 bien
-OK    Pensiones: gasto total = modelo: 174 bien
-OK    Resultados (lo que se lee): ingresos − gastos + efecto = saldo: 833 bien
-OK    Resultados: apoyo = modelo: 833 bien
-OK    Resultados: apoyo de cada grupo = modelo: 5831 bien
-OK    Resultados: cada grupo existe en el modelo: 5831 bien
-OK    Resultados: deuda = barra de arriba: 833 bien
-OK    Resultados: déficit (% PIB) = barra de arriba: 833 bien
-OK    Resultados: efectos en la economía = barra de arriba: 581 bien
-OK    Resultados: fila del efecto en la economía cuando lo hay: 833 bien
-OK    Resultados: filas de ingresos, gastos y saldo: 833 bien
-OK    Resultados: gastos = modelo: 833 bien
-OK    Resultados: ingresos = modelo: 833 bien
-OK    Resultados: los tres objetivos (estrellas) = cifras: 833 bien
-OK    Resultados: saldo = modelo: 833 bien
-OK    Resultados: € por persona de cada grupo = modelo: 5831 bien
-OK    Resumen (lo que se lee): entra − sale + efecto = hueco: 850 bien
-OK    Resumen: hueco = saldo: 850 bien
-OK    Resumen: nota del efecto en la economía cuando lo hay: 592 bien
-OK    Resumen: «Lo que entra» = ingresos: 850 bien
-OK    Resumen: «Lo que sale» = gastos: 850 bien
+OK    Pensiones: cada tarjeta = modelo: 1239 bien
+OK    Pensiones: gasto total = modelo: 177 bien
+OK    Resultados (lo que se lee): ingresos − gastos + efecto = saldo: 848 bien
+OK    Resultados: apoyo = modelo: 848 bien
+OK    Resultados: apoyo de cada grupo = modelo: 5936 bien
+OK    Resultados: cada grupo existe en el modelo: 5936 bien
+OK    Resultados: deuda = barra de arriba: 848 bien
+OK    Resultados: déficit (% PIB) = barra de arriba: 848 bien
+OK    Resultados: efectos en la economía = barra de arriba: 591 bien
+OK    Resultados: fila del efecto en la economía cuando lo hay: 848 bien
+OK    Resultados: filas de ingresos, gastos y saldo: 848 bien
+OK    Resultados: gastos = modelo: 848 bien
+OK    Resultados: ingresos = modelo: 848 bien
+OK    Resultados: los tres objetivos (estrellas) = cifras: 848 bien
+OK    Resultados: saldo = modelo: 848 bien
+OK    Resultados: € por persona de cada grupo = modelo: 5936 bien
+OK    Resumen (lo que se lee): entra − sale + efecto = hueco: 865 bien
+OK    Resumen: hueco = saldo: 865 bien
+OK    Resumen: nota del efecto en la economía cuando lo hay: 602 bien
+OK    Resumen: «Lo que entra» = ingresos: 865 bien
+OK    Resumen: «Lo que sale» = gastos: 865 bien
 OK    Retos: el reto se carga: 29 bien
 OK    Sin cambios: efecto en la economía cero: 3 bien
 OK    Sin cambios: el saldo es el del Banco de España (−50.807 M€): 3 bien
 OK    Sin cambios: ingresos, gastos y saldo del presupuesto real: 3 bien
 OK    Sin cambios: nadie gana ni pierde: 3 bien
 OK    Sin errores en la consola del navegador: 1 bien
-OK    Textos sin NaN, undefined ni «−0»: 3515 bien
+OK    Textos sin NaN, undefined ni «−0»: 3578 bien
 OK    Toques: IVA general +1 punto aplicado: 3 bien
 OK    Toques: Resultados enseña la noticia respondida: 1 bien
 OK    Toques: al aplicar se va al Resumen: 3 bien
@@ -125,10 +125,9 @@ OK    Toques: «Aplicar» lo guarda y va a donde ibas: 3 bien
 OK    Toques: «Descartar» deja todo como estaba y va a donde ibas: 3 bien
 OK    Toques: «Seguir cambiando» vuelve a la ficha: 3 bien
 OK    Toques: «Volver al presupuesto real» lo deja todo como al principio: 3 bien
-OK    «Si la eliminaras» = lo que pasa al eliminarla: 447 bien
+OK    «Si la eliminaras» = lo que pasa al eliminarla: 462 bien
 
-Aviso · Cazabulos: la cifra no es la suma de las partidas relacionadas (puede ser a propósito) (4):
+Aviso · Cazabulos: la cifra no es la suma de las partidas relacionadas (puede ser a propósito) (3):
    mito M01 Ayudas a inmigrantes: cifra 652.0 · partidas 200005.0
    mito M09 Lo que pagamos y recibimos de la Unión Europea: cifra 10985.0 · partidas 32195.0
    mito M11 RTVE: cifra 965.5 · partidas 3144.0
-   mito M12 Congreso y Senado: cifra 190.99 · partidas 268.0

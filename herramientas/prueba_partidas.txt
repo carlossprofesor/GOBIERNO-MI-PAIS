@@ -1,6 +1,6 @@
-Prueba automática de «Gobierno mi país» · 12/12/2026 16:07 · completa · 4 casos · 592 s
+Prueba automática de «Gobierno mi país» · 12/12/2026 17:09 · completa · 4 casos · 690 s
 
-RESULTADO: TODO CUADRA (3432 comprobaciones bien)
+RESULTADO: TODO CUADRA (3434 comprobaciones bien)
 
 OK    Apoyo entre 0 y 100: 90 bien
 OK    Apoyo total ≤ media de los grupos (el castigo por déficit solo resta): 10 bien
@@ -39,8 +39,8 @@ OK    Ingresos: los tramos suman el cambio del impuesto (modelo): 40 bien
 OK    Ingresos: total = ingresos: 10 bien
 OK    Interfaz: la página no se ensancha (móvil sin zoom): 90 bien
 OK    Interfaz: nada tapado por la barra de abajo: 224 bien
-OK    Interfaz: se abre la hoja: 74 bien
-OK    Interfaz: sin fallos: 300 bien
+OK    Interfaz: se abre la hoja: 75 bien
+OK    Interfaz: sin fallos: 301 bien
 OK    Nueva partida: empieza sin cambios: 4 bien
 OK    Nueva partida: vuelve a crear el personaje: 4 bien
 OK    PDF = pantalla (cada fila de Resultados): 52 bien
@@ -80,8 +80,8 @@ OK    Resumen: nota del efecto en la economía cuando lo hay: 4 bien
 OK    Resumen: «Lo que entra» = ingresos: 26 bien
 OK    Resumen: «Lo que sale» = gastos: 26 bien
 OK    Reto 1: con todo eliminado y las fichas abiertas, al menos 2 estrellas: 2 bien
-OK    Reto 1: el déficit baja, pero menos de 0,1 puntos (es el mensaje del reto): 2 bien
-OK    Reto 1: las 7 partidas salen en una sola pantalla: 2 bien
+OK    Reto 1: el déficit baja, pero menos de 0,2 puntos (es el mensaje del reto): 2 bien
+OK    Reto 1: las 13 partidas salen en una sola pantalla: 2 bien
 OK    Reto 2: Educación está fijada (no se puede mover): 2 bien
 OK    Reto 2: la primera estrella = el déficit no sube: 2 bien
 OK    Reto 2: la segunda estrella = y apoyo 50 o más: 2 bien
@@ -91,7 +91,7 @@ OK    Retos: la primera vez sale el tutorial de los retos: 2 bien
 OK    Sin errores en la consola ni archivos que falten: 10 bien
 OK    Textos sin NaN, undefined ni «−0»: 90 bien
 
-Aviso · Interfaz: botones pequeños para el dedo (179):
+Aviso · Interfaz: botones pequeños para el dedo (177):
    [movil-pequeno Básico] portada: botón pequeño (307×30): .creditos-link «© 2026 Carlos Sánchez Criado · Créditos »
    [movil-pequeno Básico] tarjeta del modo Básico: botón pequeño (307×30): .creditos-link «© 2026 Carlos Sánchez Criado · Créditos »
    [movil-pequeno Básico] crea tu personaje: botón pequeño (61×28): BUTTON «SEXO»
@@ -107,4 +107,4 @@ Aviso · Interfaz: botones pequeños para el dedo (179):
    [movil-pequeno Básico] resultados: botón pequeño (307×30): .creditos-link «© 2026 Carlos Sánchez Criado · Créditos »
    [movil-pequeno Básico] hoja del informe PDF: botón pequeño (307×30): .creditos-link «© 2026 Carlos Sánchez Criado · Créditos »
    [movil-pequeno Básico] mito de los sueldos de los políticos: botón pequeño (141×17): A «ver el documento oficial»
-   … y 164 más
+   … y 162 más
