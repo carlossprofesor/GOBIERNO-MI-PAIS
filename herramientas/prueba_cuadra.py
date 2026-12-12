@@ -217,7 +217,7 @@ class Prueba:
     # ---------- preparar la página ----------
     async def cargar(self, modo, juego=None, evento=None, reto=None):
         ls = {'perfil': {'pj': {'sexo': 'mujer', 'edad': 18, 'piel': 'clara', 'estilo': 'urbano'}, 'nick': 'Prueba'},
-              'tutorial': True, 'tutoModo': {'avanzado': True, 'eventos': True}, 'ajustes': {'anim': False},
+              'tutorial': True, 'tutoModo': {'avanzado': True, 'eventos': True, 'retos': True}, 'ajustes': {'anim': False},
               'sonido': {'musica': 0, 'efectos': 0, 'voz': 0, 'mudo': True}, 'dificultad': modo,
               'juego': juego or {'pct': {}, 'pts': {}}, 'evento': evento, 'reto': reto}
         await self.pg.goto('about:blank')

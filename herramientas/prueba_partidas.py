@@ -470,7 +470,7 @@ async def partida_retos(p):
     await pg.goto(p.url)
     await pg.evaluate("""() => { localStorage.clear(); localStorage.setItem('gmp.sonido', JSON.stringify({ musica: 0, efectos: 0, voz: 0, mudo: true }));
       localStorage.setItem('gmp.perfil', JSON.stringify({ pj: { sexo: 'hombre', edad: 18, piel: 'clara', estilo: 'casual' }, nick: 'Retador' }));
-      localStorage.setItem('gmp.tutorial', 'true'); localStorage.setItem('gmp.tutoModo', JSON.stringify({ avanzado: true, eventos: true })); }""")
+      localStorage.setItem('gmp.tutorial', 'true'); localStorage.setItem('gmp.tutoModo', JSON.stringify({ avanzado: true, eventos: true, retos: true })); }""")
     await pg.goto('about:blank'); await pg.goto(p.url + '#retos'); await p.esperar(1500)
     await p.mirar('mapa de retos')
     # Reto 1
@@ -486,12 +486,13 @@ async def partida_retos(p):
     r1 = await pg.evaluate('() => window.__prueba.reto()')
     inf.check('Retos: empieza el reto 1', r1 == 'N01', f'[{V}] reto 1', str(r1))
     await p.pantalla('reto 1 en marcha')
+    h1 = await pg.evaluate('() => location.hash')
+    inf.check('Reto 1: las 7 partidas salen en una sola pantalla', h1 == '#reto-lista' and await pg.locator('[data-lp]').count() == 7, f'[{V}] reto 1', h1)
+    for k in range(7):                                         # «Eliminar» en cada una, en la misma pantalla
+        await pg.locator('[data-lp-elim]').nth(k).click(); await p.esperar(200)
     for pid in ['F01.1.CASAREY', 'F01.1.ALTOSCARGOS', 'F01.1.PARTIDOS', 'F01.1.ELECT', 'F04.1.SIND', 'F04.1.SINDFP', 'F04.1.ORGCONS']:
-        await pg.evaluate('h => { location.hash = h; }', f'#ficha/{pid}'); await p.esperar(700)
-        await pg.evaluate("""() => { const r = document.querySelector('#app').lastElementChild.querySelector('[data-k=rango]');
-          r.value = -100; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); }""")
-        await p.esperar(250)
-        await p.toque('#aplicar', esperar=500)
+        await pg.evaluate('h => { location.hash = h; }', f'#ficha/{pid}'); await p.esperar(500)   # abrir su ficha (2.ª estrella)
+    await pg.evaluate('h => { location.hash = h; }', '#reto-lista'); await p.esperar(600)
     d = await p.pantalla('reto 1 con todo eliminado')
     baja = d['base']['def'] - d['m']['def']
     inf.check('Reto 1: el déficit baja, pero menos de 0,1 puntos (es el mensaje del reto)', 0 < baja < 0.1, f'[{V}] reto 1', f'{baja:.4f}')

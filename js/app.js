@@ -647,7 +647,7 @@
       const nombreG = g => g === 'todos' ? 'Toda la población' : (D.grupos.find(x => x.id === g) || { nombre: g }).nombre;
       return `${hudHTML()}
 <div class="heroe" style="--a:${a};--b:${b}">
-  <button class="btn-ico oscuro volver" data-ir="${P.padre && P.padre !== 'GASTO' && P.padre !== 'INGRESO' ? '#ficha/' + P.padre : ing ? '#ingresos' : '#panel'}" aria-label="Volver">${I('atras', 22)}</button>
+  <button class="btn-ico oscuro volver" data-ir="${RETO && destinoReto(RETO.r) === '#reto-lista' && RETO.rg.libres().includes(id) ? '#reto-lista' : P.padre && P.padre !== 'GASTO' && P.padre !== 'INGRESO' ? '#ficha/' + P.padre : ing ? '#ingresos' : '#panel'}" aria-label="Volver">${I('atras', 22)}</button>
   ${img ? `<img src="${img}" alt="">` : `<div class="patron"></div><div class="escena">${Ciudad.svg({ semilla: id.length * 7 + id.charCodeAt(0), ajuste: 'xMidYMax meet' })}</div><span class="marca-ilus">Ilustración provisional</span>`}
   <span class="tile-grande">${Iconos.ficha(id, 72)}</span>
 </div>
@@ -1214,11 +1214,14 @@
       return Retos.evaluar(RETO.r, J, D, BASE_RETO, extra);
     } catch (err) { console.error(err); return [false, false, false]; }
   }
-  const desbloqueado = (r, i) => (!r.avanzado || DIF !== 'basico') && (i === 0 || (progreso[RETOS[i - 1].id] || 0) >= 1);
+  // Todos los retos están abiertos y se juegan en el orden que se quiera (el de la crisis, solo en Economista o Imprevistos)
+  const desbloqueado = r => !r.avanzado || DIF !== 'basico';
   function destinoReto(r) {
     const ids = r.reglas.todoFija ? [...r.reglas.libres] : r.cambios.map(c => c.id);
     if (!ids.length) return '#panel';
     if (ids.every(x => D.tramos.some(t => t.id === x))) return '#ingresos';
+    // Varias partidas sueltas (Cazabulos): todas en una sola pantalla
+    if (r.reglas.todoFija && ids.length > 1 && ids.every(x => D.P[x])) return '#reto-lista';
     return r.reglas.todoFija ? '#ficha/' + ids[0] : '#panel';
   }
   function estrellasTxt(r, s) {
@@ -1237,7 +1240,6 @@
     const i = RETOS.findIndex(x => x.id === id), r = RETOS[i];
     if (!r) return;
     if (r.avanzado && DIF === 'basico') { aviso('Este reto solo se juega en los modos Economista o Imprevistos. Cambia el modo tocando «Modo: Básico» arriba.', 'candado'); return; }
-    if (!desbloqueado(r, i)) { aviso('Consigue al menos una estrella en el reto anterior para desbloquearlo.', 'candado'); return; }
     abrirHoja(fichaReto(r) + `<div class="acciones" style="margin-top:16px"><button class="btn btn-claro" data-hoja="cerrar">Ahora no</button><button class="btn btn-oro" data-empezar="${r.id}">${I('retos', 20)} Empezar</button></div>`, h => {
       h.addEventListener('click', ev => {
         if (ev.target.closest('[data-hoja="cerrar"]')) cerrarHoja();
@@ -1260,8 +1262,10 @@
     });
   }
   function empezarReto(r, acierto) {
-    const libre = RETO ? RETO.libre : { pct: { ...J.st.pct }, pts: { ...J.st.pts } };
+    // La partida libre (con su noticia de Imprevistos, si la hay) se guarda y el reto empieza sin noticia
+    const libre = RETO ? RETO.libre : { pct: { ...J.st.pct }, pts: { ...J.st.pts }, evento: EVENTO };
     J.st.pct = {}; J.st.pts = {};
+    EVENTO = null; LS.set('evento', null); aplicarEvento();
     aplicarCambiosReto(r);
     RETO = { r, rg: Retos.reglas(D, r), vistas: new Set(), acierto, libre };
     guardarReto(); guardar(); cerrarHoja();
@@ -1273,6 +1277,7 @@
   function salirReto() {
     if (!RETO) return;
     J.st.pct = { ...(RETO.libre.pct || {}) }; J.st.pts = { ...(RETO.libre.pts || {}) };
+    EVENTO = DIF === 'eventos' ? (RETO.libre.evento || null) : null; LS.set('evento', EVENTO); aplicarEvento();
     RETO = null; J.limpiarHist(); guardarReto(); guardar();
   }
   function irA(h) { if (location.hash === h) pintar(); else location.hash = h; }
@@ -1300,7 +1305,8 @@
       <h2>${n === 3 ? '¡Reto perfecto!' : n ? '¡Reto superado!' : 'Todavía no lo has conseguido'}</h2>
       <div class="estrellas-res">${est}</div>
       <div class="crits">${estrellasTxt(r, s)}</div>
-      ${n ? `<div class="aprendido"><h3>${I('info', 20)} Lo que has aprendido</h3><p>${esc(r.final)}</p></div>` : ''}
+      ${hechoTu(r)}
+      <div class="aprendido"><h3>${I('info', 20)} Lo que has aprendido</h3><p>${esc(r.final)}</p></div>
       ${n > antes && antes ? `<p class="nota">${I('estrella', 16)}<span>¡Has mejorado tu marca!</span></p>` : ''}
     </div>
     <div class="acciones" style="margin-top:16px">${n ? `<button class="btn btn-claro" data-f="repetir">${I('reiniciar', 18)} Repetir</button>${sig && (!sig.avanzado || DIF !== 'basico') ? `<button class="btn btn-oro" data-f="sig">Siguiente reto ${I('flecha', 18)}</button>` : `<button class="btn btn-oro" data-f="mapa">Volver a los retos</button>`}`
@@ -1320,11 +1326,85 @@
     Sonido.estrellas(n);
     setTimeout(() => Sonido.voz(n === 3 ? 'reto-final-perfecto' : n ? 'reto-final-superado' : 'reto-final-intentar'), 1700);
   }
+  // «Lo que has hecho tú»: de dónde salió el dinero, qué grupos lo notan más y el apoyo antes y después
+  function hechoTu(r) {
+    const e = estado(), fijos = new Set(r.cambios.map(c => c.id));
+    const filas = Object.keys(J.st.pct).filter(id => !fijos.has(id) && D.P[id]).map(id => {
+      const v = J.efReal(id) - D.P[id].imp, ing = J.esIngreso(id);
+      return { v, txt: `${ing ? (v >= 0 ? 'Recaudas más con' : 'Recaudas menos con') : (v >= 0 ? 'Subes' : 'Recortas')} ${D.P[id].nombre}: ${millones(v, true)}` };
+    }).concat(Object.keys(J.st.pts).filter(t => !fijos.has(t)).map(t => {
+      const tr = D.tramos.find(x => x.id === t), v = deltaDe(t), pts = J.st.pts[t];
+      const nom = tr ? `${D.P[tr.pid].nombre.split(':')[0]} (${tr.nombre})` : (D.P[t] ? D.P[t].nombre : t);
+      return { v, txt: `${pts > 0 ? 'Subes' : 'Bajas'} ${fmt(Math.abs(pts), pts % 1 ? 1 : 0)} ${Math.abs(pts) === 1 ? 'punto' : 'puntos'} ${nom}: ${millones(v, true)}` };
+    })).filter(f => Math.abs(f.v) >= 0.5).sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
+    const base = {}; (BASE.ap.prin || []).forEach(g => { base[g.id] = g.sat; });
+    const grupos = e.ap.prin.map(g => ({ g, d: g.sat - (base[g.id] ?? 50) })).filter(x => Math.abs(x.d) >= 0.5).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 3);
+    const lista = filas.length ? `<ul class="hecho-l">${filas.slice(0, 4).map(f => `<li>${esc(f.txt)}</li>`).join('')}${filas.length > 4 ? `<li>Y ${filas.length - 4} ${filas.length - 4 === 1 ? 'cambio' : 'cambios'} más</li>` : ''}</ul>` : '<p>No has hecho más cambios que los que pedía el reto.</p>';
+    const gtxt = grupos.length ? `<p><b>Quién lo nota más:</b> ${grupos.map(x => `${esc(x.g.nombre.toLowerCase())} (${x.d > 0 ? 'más' : 'menos'} contentos)`).join(', ')}.</p>` : '';
+    return `<div class="aprendido hecho"><h3>${I('balanza', 20)} Lo que has hecho tú</h3>${lista}${gtxt}<p><b>Apoyo ciudadano:</b> ${fmt(BASE.ap.total, 1)} → ${fmt(e.ap.total, 1)}</p></div>`;
+  }
   function confeti() {
     const c = document.createElement('div'); c.className = 'confeti'; c.style.cssText = 'position:fixed;inset:0;z-index:72';
     for (let i = 0; i < 50; i++) c.innerHTML += `<i style="left:${(i * 37) % 100}%;background:${['#F2C45B', '#20B99A', '#3986F6', '#EF716B', '#F49B48'][i % 5]};--d:${(i % 12) * .08}s"></i>`;
     document.body.appendChild(c); setTimeout(() => c.remove(), 3500);
   }
+
+  // Reto con varias partidas sueltas (Cazabulos): todas en una pantalla, con «Eliminar», deslizador y enlace a su ficha
+  const RetoLista = {
+    html() {
+      if (!RETO || destinoReto(RETO.r) !== '#reto-lista') return `${hudHTML()}<div class="contenedor con-nav"><section class="tarjeta" style="margin-top:16px"><p>No hay ningún reto de este tipo en curso.</p><button class="btn btn-oro" data-ir="#retos">Ir a los retos</button></section></div>`;
+      const r = RETO.r, ids = RETO.rg.libres();
+      return `${hudHTML()}
+<div class="contenedor con-nav">
+  <section class="tarjeta lista-cab aparece" style="margin-top:16px">
+    <div class="cab"><span class="chip oro">${I('retos', 14)} Reto ${r.orden} · ${esc(r.nombre)}</span></div>
+    <p class="explica" style="margin-bottom:10px">${esc(r.texto)}</p>
+    <div class="datos3" style="grid-template-columns:1fr 1fr">
+      <div class="dato"><b class="num" data-k="quitado">–</b><small>lo que has quitado al año</small></div>
+      <div class="dato"><b class="num" data-k="def">–</b><small>el déficit (antes ${fmt(BASE.c.def, 2)} %)</small></div>
+    </div>
+    <p class="nota" data-k="frase" style="margin-top:10px">${I('info', 16)}<span>–</span></p>
+  </section>
+  ${ids.map((id, i) => `<section class="tarjeta lista-p aparece" style="--i:${i + 1};margin-top:12px" data-lp="${id}">
+    <div class="lp-cab"><span class="lp-ico">${Iconos.ficha(id, 40)}</span><div><h3>${esc(D.P[id].nombre)}</h3><p class="etiqueta"><span data-k="imp">–</span> · antes ${millones(D.P[id].imp)}</p></div></div>
+    <div class="lp-fila"><input type="range" min="-100" max="100" step="1" value="${J.st.pct[id] || 0}" aria-label="Cambio de ${esc(D.P[id].nombre)}" data-k="rango"><b class="num lp-pct" data-k="pct">0 %</b></div>
+    <div class="acciones lp-acc"><button class="btn btn-claro" data-lp-ficha="${id}"><span data-k="vista"></span> Ver su ficha</button><button class="btn btn-coral" data-lp-elim="${id}">${I('cerrar', 16)} <span data-k="elim">Eliminar</span></button></div>
+  </section>`).join('')}
+  <div class="acciones" style="margin-top:16px"><button class="btn btn-claro" data-acc="reto-info">${I('info', 18)} Ver las estrellas</button><button class="btn btn-oro" data-acc="reto-fin">Terminar</button></div>
+</div>`;
+    },
+    montar(el) {
+      $$('[data-lp]', el).forEach(c => {
+        const id = c.dataset.lp, rg = $('[data-k="rango"]', c);
+        let arrastra = false;
+        rg.addEventListener('input', () => { J.setPct(id, +rg.value, arrastra); arrastra = true; cambio(); });
+        rg.addEventListener('change', () => { arrastra = false; });
+      });
+      el.addEventListener('click', ev => {
+        const f = ev.target.closest('[data-lp-ficha]'), e = ev.target.closest('[data-lp-elim]');
+        if (f) irA('#ficha/' + f.dataset.lpFicha);
+        else if (e) { const id = e.dataset.lpElim, ya = (J.st.pct[id] || 0) <= -100; Sonido.efecto(ya ? 'reiniciar' : 'bajar'); J.setPct(id, ya ? 0 : -100); cambio(); }
+      });
+    },
+    refrescar(el, e) {
+      if (!RETO) return;
+      let quitado = 0;
+      $$('[data-lp]', el).forEach(c => {
+        const id = c.dataset.lp, pc = J.st.pct[id] || 0, v = J.efReal(id), q = k => $(`[data-k="${k}"]`, c);
+        quitado += D.P[id].imp - v;
+        q('imp').textContent = v <= 0.0005 ? 'Eliminada' : millones(v);
+        q('pct').textContent = pctTxt(pc); q('pct').className = 'num lp-pct ' + (pc > 0 ? 'sube' : pc < 0 ? 'baja' : '');
+        if (+q('rango').value !== pc) q('rango').value = pc;
+        q('elim').textContent = pc <= -100 ? 'Recuperar' : 'Eliminar';
+        q('vista').innerHTML = RETO.vistas.has(id) ? I('check', 16) : I('ojo', 16);
+        c.classList.toggle('hecha', pc <= -100);
+      });
+      $('[data-k="quitado"]', el).textContent = millones(quitado);
+      $('[data-k="def"]', el).textContent = e.c.def < 0 ? 'superávit ' + fmt(-e.c.def, 2) + ' %' : fmt(e.c.def, 2) + ' %';
+      const deficit = -BASE.c.saldo, parte = deficit > 0 ? quitado / deficit * 100 : 0;
+      $('[data-k="frase"] span', el).textContent = quitado > 0.0005 ? `Es el ${fmt(parte, parte < 1 ? 2 : 1)} % de lo que falta cada año (el déficit son ${millones(deficit)}).` : 'Quita estas partidas y mira cuánto baja de verdad el déficit.';
+    }
+  };
 
   const MapaRetos = {
     html() {
@@ -1332,8 +1412,8 @@
       const pos = i => [50, 74, 60, 30, 24, 44][i % 6], PASO = 150;  // PASO: alto de cada reto en el mapa (círculo, estrellas y nombre de 2 líneas)
       return `<div class="mapa-cab"><div class="contenedor">
         <p class="etiqueta" style="color:var(--dorado)">Modo retos</p><h1>Retos del Gobierno</h1>
-        <p>Supera cada reto para desbloquear el siguiente. Cuantas más estrellas, mejor.</p>
-        <button class="chip-dif" data-acc="dif" style="margin-top:10px">Modo: ${NOMBRE_DIF[DIF]} · cambiar</button>
+        <p>Puedes jugarlos en el orden que quieras. Cuantas más estrellas, mejor.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="chip-dif" data-acc="dif">Modo: ${NOMBRE_DIF[DIF]} · cambiar</button><button class="chip-dif" data-acc="tuto-retos">${I('info', 14)} Cómo funcionan</button></div>
         <div class="mapa-total"><span class="tile" style="width:44px;height:44px;--a:#FFD978;--b:#D9A23A">${I('estrella', 24, '#fff')}</span><div><b class="num">${tengo} / ${total}</b><small>estrellas conseguidas</small></div>
         ${RETO ? `<button class="btn btn-cristal btn-varias" data-acc="reto-info" style="margin-left:auto;min-height:44px;font-size:var(--t-s)">Reto en curso: ${esc(RETO.r.nombre)}</button>` : ''}</div>
       </div></div>
@@ -1350,7 +1430,10 @@
         <div style="height:${(RETOS.length - 1) * PASO + 190}px"></div>
       </div></div>`;
     },
-    montar(el) { el.addEventListener('click', ev => { const b = ev.target.closest('[data-reto]'); if (b) abrirReto(b.dataset.reto); }); }
+    montar(el) {
+      el.addEventListener('click', ev => { const b = ev.target.closest('[data-reto]'); if (b) abrirReto(b.dataset.reto); });
+      if (!(LS.get('tutoModo', {}) || {}).retos) setTimeout(() => { if (actual && actual.r === 'retos' && !$('.hoja') && !$('.tuto')) empezarTutorial(TUTO_RET); }, 700);
+    }
   };
 
 
@@ -1602,8 +1685,14 @@
     { sel: null, t: () => 'Cada noticia cambia tus cuentas y tu economía. Tú eliges cómo responder entre varias opciones: piénsalo bien, porque cada una tiene sus consecuencias.' },
     { sel: '.balanza', t: () => 'Después verás qué hizo de verdad el Gobierno y si tu respuesta se parece. Solo llega una noticia por partida. ¡A gobernar!' }
   ];
+  // Tutorial de los retos: sale la primera vez que se abre el mapa de retos, y con el botón «Cómo funcionan». Voces: tutorial-ret-NN.
+  const PASOS_RET = [
+    { sel: null, t: () => 'Los retos son misiones aparte. Cuando empiezas uno, tu partida libre se guarda y la recuperas tal cual al salir.' },
+    { sel: '.nivel', t: () => 'Cada reto te dice qué tienes que conseguir y qué pide cada estrella. Puedes volver a leerlo cuando quieras. Puedes jugarlos en el orden que quieras.' },
+    { sel: null, t: () => 'Al terminar verás tus estrellas y lo que has aprendido. Puedes repetirlo para mejorar tu marca.' }
+  ];
   const conVoz = (lista, pre, parte) => lista.map((p, i) => Object.assign({}, p, { voz: pre + String(i + 1).padStart(2, '0'), parte }));
-  const TUTO_GEN = conVoz(PASOS_TUTO, 'tutorial-', 'general'), TUTO_ECO = conVoz(PASOS_ECO, 'tutorial-eco-', 'avanzado'), TUTO_IMP = conVoz(PASOS_IMP, 'tutorial-imp-', 'eventos');
+  const TUTO_GEN = conVoz(PASOS_TUTO, 'tutorial-', 'general'), TUTO_ECO = conVoz(PASOS_ECO, 'tutorial-eco-', 'avanzado'), TUTO_IMP = conVoz(PASOS_IMP, 'tutorial-imp-', 'eventos'); const TUTO_RET = conVoz(PASOS_RET, 'tutorial-ret-', 'retos');
   // Lo que falta por ver al entrar a jugar: el general y el del modo (Imprevistos incluye el de Economista si no se ha visto)
   function pasosPendientes() {
     const vistos = LS.get('tutoModo', {}) || {};
@@ -1887,8 +1976,8 @@
     if (RETO && r !== 'retos') return 'reto';
     return 'gobierno';
   }
-  const RUTAS = { inicio: Inicio, avatar: Crear, resumen: Resumen, panel: Panel, ficha: Ficha, resultados: Resultados, ingresos: Ingresos, pensiones: Pensiones, retos: MapaRetos, mitos: Mitos, mito: Mito };
-  const CON_NAV = { resumen: 'resumen', panel: 'gastos', ficha: 'gastos', resultados: 'resultados', ingresos: 'ingresos', pensiones: 'gastos', retos: 'retos', mitos: 'resumen', mito: 'resumen' };
+  const RUTAS = { inicio: Inicio, avatar: Crear, resumen: Resumen, panel: Panel, ficha: Ficha, resultados: Resultados, ingresos: Ingresos, pensiones: Pensiones, retos: MapaRetos, mitos: Mitos, mito: Mito, 'reto-lista': RetoLista };
+  const CON_NAV = { resumen: 'resumen', panel: 'gastos', ficha: 'gastos', resultados: 'resultados', ingresos: 'ingresos', pensiones: 'gastos', retos: 'retos', mitos: 'resumen', mito: 'resumen', 'reto-lista': 'retos' };
   let actual = null;
   function pintar() {
     if (!D || !J) return; // aún se están cargando los datos: se pinta al terminar
@@ -1923,7 +2012,7 @@
     const nav = $('#nav');
     nav.classList.toggle('oculto', !CON_NAV[r]);
     $$('button', nav).forEach(b => { if (b.dataset.nav === CON_NAV[r]) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-    document.title = { inicio: 'Gobierno mi país', avatar: 'Crea tu personaje · Gobierno mi país', resumen: 'Resumen · Gobierno mi país', panel: 'Gastos · Gobierno mi país', ficha: (D.P[Ficha.id] || {}).nombre + ' · Gobierno mi país', resultados: 'Resultados · Gobierno mi país', ingresos: 'Ingresos · Gobierno mi país', pensiones: 'Pensiones · Gobierno mi país', retos: 'Retos · Gobierno mi país', mitos: 'Cazabulos · Gobierno mi país', mito: 'Mito y realidad · Gobierno mi país' }[r];
+    document.title = { inicio: 'Gobierno mi país', avatar: 'Crea tu personaje · Gobierno mi país', resumen: 'Resumen · Gobierno mi país', panel: 'Gastos · Gobierno mi país', ficha: (D.P[Ficha.id] || {}).nombre + ' · Gobierno mi país', resultados: 'Resultados · Gobierno mi país', ingresos: 'Ingresos · Gobierno mi país', pensiones: 'Pensiones · Gobierno mi país', retos: 'Retos · Gobierno mi país', mitos: 'Cazabulos · Gobierno mi país', mito: 'Mito y realidad · Gobierno mi país', 'reto-lista': 'Reto · Gobierno mi país' }[r];
     if (r === 'ficha' && J.esIngreso(Ficha.id)) $$('button', nav).forEach(b => { if (b.dataset.nav === 'ingresos') b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   }
   // Cifras grandes en casillas estrechas (móvil, tarjetas de pensiones en el ordenador): si no caben, la letra se hace
@@ -2057,6 +2146,7 @@
     else if (a === 'exportar') exportarPartida();
     else if (a === 'importar') confirmarCarga(importarPartida);
     else if (a === 'tutorial') elegirTutorial();
+    else if (a === 'tuto-retos') empezarTutorial(TUTO_RET);
     else if (a === 'eco') hojaEconomia();
     else if (a === 'dif') hojaDificultad();
     else if (a === 'evento-ver') verdad();

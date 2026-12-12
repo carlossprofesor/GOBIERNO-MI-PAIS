@@ -88,6 +88,8 @@ body{padding-top:var(--barra-proto)}
 .btn-oro:active{box-shadow:0 2px 0 #B8862A,0 6px 14px rgba(242,196,91,.3),var(--brillo)}
 .btn-azul{color:#fff;background:linear-gradient(180deg,#5A9CFF,var(--electrico) 60%,#2E74E0);box-shadow:0 5px 0 #1E58B4,0 10px 22px rgba(57,134,246,.3),var(--brillo)}
 .btn-azul:active{box-shadow:0 2px 0 #1E58B4}
+.btn-coral{color:#fff;background:linear-gradient(180deg,#F58A84,var(--coral) 60%,#D4524C);box-shadow:0 5px 0 #A93A35,0 10px 22px rgba(239,113,107,.3),var(--brillo)}
+.btn-coral:active{box-shadow:0 2px 0 #A93A35}
 .btn-cristal{color:#fff;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.28);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .btn-cristal:hover{background:rgba(255,255,255,.16)}
 .btn-claro{color:var(--tinta);background:#fff;box-shadow:inset 0 0 0 1.5px var(--linea),0 3px 0 var(--linea)}
@@ -634,6 +636,11 @@ html.sin-anim *,html.sin-anim *::before,html.sin-anim *::after{animation-duratio
 .aprendido{text-align:left;margin-top:14px;background:linear-gradient(135deg,#EAF2FF,#F4F8FF);border-radius:var(--r-m);padding:14px}
 .aprendido h3{display:flex;gap:8px;align-items:center;font-size:var(--t-m);margin-bottom:6px;color:var(--electrico)}
 .aprendido p{color:var(--tinta-2);font-weight:500}
+.aprendido.hecho{background:linear-gradient(135deg,#FFF6E3,#FFFBF2)}
+.aprendido.hecho h3{color:#B7791F}
+.aprendido.hecho p+p{margin-top:6px}
+.hecho-l{margin:0 0 8px 18px;padding:0;color:var(--tinta-2);font-weight:500}
+.hecho-l li{margin:2px 0}
 .mapa-cab{color:#fff;padding:26px 0 70px;border-radius:0 0 var(--r-xl) var(--r-xl);background:radial-gradient(100% 120% at 80% 0%,#2D5A88,var(--petroleo) 45%,var(--noche))}
 .mapa-cab h1{font-size:var(--t-3xl);margin:6px 0 8px}
 .mapa-cab p{color:#C9D6E6;font-weight:600}
@@ -912,3 +919,17 @@ body.con-aplicar .con-nav{padding-bottom:calc(160px + env(safe-area-inset-bottom
 body.con-aplicar .toast{bottom:calc(156px + env(safe-area-inset-bottom))}
 .toast.con-boton{animation-duration:6s}
 .toast-btn{flex:none;margin-left:4px;padding:7px 12px;border-radius:var(--r-full);background:var(--dorado);color:var(--noche);font-weight:800;font-size:var(--t-xs);white-space:nowrap}
+
+/* Reto con varias partidas en una pantalla (Cazabulos) */
+.lista-p .lp-cab{display:flex;gap:12px;align-items:center}
+.lista-p .lp-cab h3{font-size:var(--t-m);margin:0}
+.lista-p .lp-fila{display:flex;gap:12px;align-items:center;margin-top:12px}
+.lista-p .lp-fila input{flex:1}
+.lista-p .lp-pct{min-width:64px;text-align:right;font-weight:800}
+.lista-p .lp-pct.baja{color:var(--turquesa-osc)}
+.lista-p .lp-pct.sube{color:var(--coral-osc)}
+.lista-p .lp-acc{margin-top:12px}
+.lista-p.hecha{outline:2px solid var(--turquesa);outline-offset:-2px}
+.lista-p input[type=range]{--pista:#DCE5F0}
+.lista-p .lp-acc{grid-template-columns:1fr 1fr;gap:8px}
+.lista-p .lp-acc .btn{min-height:44px;font-size:var(--t-s);padding:0 10px}
