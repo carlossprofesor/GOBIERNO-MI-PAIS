@@ -144,7 +144,7 @@
       return dlt ? Object.assign({}, g, { sat: Math.max(0, Math.min(100, g.sat + dlt)) }) : g;
     });
     const tot = prin.reduce((a, g) => a + g.personas, 0);
-    const total = Math.max(0, Math.min(100, prin.reduce((a, g) => a + g.sat * g.personas, 0) / tot - (ap.penal || 0)));
+    const total = Math.max(0, Math.min(100, prin.reduce((a, g) => a + g.sat * g.personas, 0) / tot - (ap.penal || 0) - (ap.protesta || 0)));
     return Object.assign({}, ap, { prin, total });
   }
   let BASE;
@@ -873,6 +873,7 @@
     <div class="grupos">${e.ap.prin.slice().sort((x, y) => y.personas - x.personas).map(g => this.grupo(g)).join('')}</div>
     <div class="quienes" style="margin-top:12px">${e.ap.capas.map(g => `<span class="chip ${g.sat >= 52.5 ? 'baja' : g.sat <= 47.5 ? 'alerta' : ''}">${esc(g.nombre.replace(/ \(.*\)/, ''))}: ${fmt(g.sat, 0)}</span>`).join('')}</div>
     ${Math.abs(e.ap.justicia || 0) >= 0.05 ? `<p class="nota">${I('balanza', 16)}<span>${e.ap.justicia > 0 ? `Las rentas altas pagan ${millones(e.ap.pagoRicos)} más. El resto lo ve más justo y su apoyo sube` : `Las rentas altas pagan ${millones(-e.ap.pagoRicos)} menos. El resto lo ve injusto y su apoyo baja`} ${fmt(Math.abs(e.ap.justicia), 1)} puntos de media, más en los grupos con menos renta (estimación).</span></p>` : ''}
+    ${(e.ap.protesta || 0) >= 0.05 ? `<p class="nota">${I('alerta', 16)}<span>Protestas y huelgas: ${e.ap.prin.filter(g => g.sat < 30).map(g => esc(g.nombre.replace(/ \(.*\)/, '').toLowerCase())).join(', ') || 'algún grupo'} ${e.ap.prin.filter(g => g.sat < 30).length > 1 ? 'están' : 'está'} muy enfadados y el apoyo total baja ${fmt(e.ap.protesta, 1)} puntos más.</span></p>` : ''}
     <p class="nota">${I('info', 16)}<span>Es una simulación simplificada, no una encuesta real. Los grupos de colores no se solapan y suman toda la población de 16 años o más.</span></p>
   </section>
   <div class="acciones">
@@ -1535,7 +1536,7 @@
     }
     a.grupos = e.ap.prin.slice().sort((p, q) => q.personas - p.personas).map(g => [g.nombre, s1(g.relI || 0, 2) + ' %', s1(g.relG || 0, 2) + ' %', fmt(g.sat, 1)]);
     const pen = x && x.pen.length ? x.pen[x.pen.length - 1] : 0;
-    a.apoyo = `Apoyo total ${fmt(e.ap.total, 1)} · justicia ${s1(e.ap.justicia || 0, 2)} · castigo por déficit -${fmt(e.ap.penal || 0, 2)} · castigo por deuda a 5 años -${fmt(pen, 2)}`;
+    a.apoyo = `Apoyo total ${fmt(e.ap.total, 1)} · justicia ${s1(e.ap.justicia || 0, 2)} · castigo por déficit -${fmt(e.ap.penal || 0, 2)} · protestas -${fmt(e.ap.protesta || 0, 2)} · castigo por deuda a 5 años -${fmt(pen, 2)}`;
     return a;
   }
   function exportarPartida() {

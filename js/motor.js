@@ -66,6 +66,20 @@
     d.D = raw.Desgloses.map(r => ({ id: r.id, pid: r.id_partida, tipo: r.tipo, nombre: r.nombre, imp: num(r.importe), anio: r['año'], fuente: r.fuente, enlace: r.enlace, que: r.que_es, benef: r.beneficiarios, oficial: r.nombre_oficial, tipoImp: num(r.tipo_impositivo) }));
     for (const r of raw.Parametros) d.par[r.id] = num(r.valor);
     d.grupos = raw.Grupos.map(r => ({ id: r.id, nombre: r.nombre, tipo: r.tipo, personas: num(r.personas), ingreso: num(r.ingreso_tipico), que: r.que_es }));
+    // Quienes reciben de verdad algunas ayudas (capas ocultas, no salen en pantalla): así el apoyo no se reparte entre un grupo enorme.
+    // Personas: Imserso dic-2024 (no contributivas), SAAD dic-2024 (dependencia), Seguridad Social 2024 (nacimiento); IMV y orfandad de 16 o más, y los ingresos, estimación de Claude
+    { const gi = id => (d.grupos.find(g => g.id === id) || {}).ingreso || 16387;
+      const nuevas = [
+        ['benef_pnc', 'Cobran una pensión no contributiva', 457380, 7251],
+        ['benef_dependencia', 'Personas con prestación de dependencia', 1494311, Math.round(gi('pensionistas') * .75)],
+        ['benef_imv', 'Cobran el Ingreso Mínimo Vital (16 o más)', 1300000, 6000],
+        ['benef_bono_joven', 'Cobran el Bono Alquiler Joven', 70000, gi('jovenes')],
+        ['benef_orfandad', 'Cobran pensión de orfandad (16 o más)', 200000, 10000],
+        ['benef_nacimiento', 'Permiso por nacimiento este año', 471644, gi('trabajadores_privado')]];
+      for (const [id, nombre, personas, ingreso] of nuevas) d.grupos.push({ id, nombre, tipo: 'capa', personas, ingreso, que: '', oculta: true });
+      const GA = { 'F10.2.NOCONT': 'benef_pnc:alta', 'F10.1.NOCONT': 'benef_pnc:alta', 'F10.1.OTROS': 'benef_dependencia:alta; familias_hijos:baja',
+        'F10.7.IMV': 'benef_imv:alta', 'F10.6.BAJ': 'benef_bono_joven:alta', 'F10.3.ORF': 'benef_orfandad:alta', 'F10.4.NAC': 'benef_nacimiento:alta' };
+      for (const [id, g] of Object.entries(GA)) if (d.P[id]) d.P[id].grupos = g; }
     for (const r of raw.General) d.G[r.id] = num(r[String(d.anio)]);
     d.pib = d.G.G_PIB; d.pob = d.G.G_POB; d.deuda0 = d.G.G_DEUDA;
     d.tramos = d.D.filter(x => x.tipo === 'tramo');
@@ -88,13 +102,20 @@
     'I01.TAH': 'rentas_altas:alta; pensionistas:media; todos:baja',
     'I02.T21': 'todos:alta', 'I02.T10': 'todos:alta', 'I02.T4': 'todos:alta; pensionistas:media; otros:media'
   };
+  const SOLID = new Set(['F10.2.NOCONT', 'F10.1.NOCONT', 'F10.1.OTROS', 'F10.7.IMV', 'F10.7.OTROS']);
   // Cómo se reparten las capas entre los grupos principales para el apoyo total
   const CAPAS = {
     jovenes: { estudiantes: .4, trabajadores_privado: .4, parados: .2 },
     adultos: { trabajadores_privado: .6, empleados_publicos: .15, autonomos: .15, parados: .1 },
     mayores: { pensionistas: 1 },
     familias_hijos: { trabajadores_privado: .6, empleados_publicos: .2, autonomos: .1, otros: .1 },
-    rentas_altas: { trabajadores_privado: .4, empleados_publicos: .2, autonomos: .3, pensionistas: .1 }
+    rentas_altas: { trabajadores_privado: .4, empleados_publicos: .2, autonomos: .3, pensionistas: .1 },
+    benef_pnc: { pensionistas: .63, otros: .37 },
+    benef_dependencia: { pensionistas: .73, otros: .27 },
+    benef_imv: { otros: .4, parados: .4, trabajadores_privado: .2 },
+    benef_bono_joven: { trabajadores_privado: .7, estudiantes: .2, parados: .1 },
+    benef_orfandad: { estudiantes: .6, otros: .4 },
+    benef_nacimiento: { trabajadores_privado: .7, empleados_publicos: .15, autonomos: .15 }
   };
   // Cómo responde la base de cada impuesto a su tipo (solo en Economista e Imprevistos). [parámetro, valor si falta, forma]
   //  renta: elasticidad de la renta declarada al tipo neto, la base cambia ε · Δpuntos / (100 − tipo)
@@ -249,6 +270,10 @@
         while (x) { anc *= factor(x); x = d.P[x].padre; }
         const dPct = (base * factor(id) - base - fuga(id)) * anc + base * (anc - 1);
         if (Math.abs(dPct) > 1e-9) { if (ing) imp(-dPct, d.P[id].grupos, id); else repartir(dPct, d.P[id].grupos, accG); }
+        // Servicios que dejan de funcionar (lo recortado por encima de P_FUNC_UMBRAL lo nota todo el mundo, ×P_FUNC_MULT)
+        if (!ing && base > 0) { const corte = 1 - factor(id) * anc, uF = d.par.P_FUNC_UMBRAL ?? .25, kF = d.par.P_FUNC_MULT ?? 2; if (kF && corte > uF) repartir(-base * (corte - uF) * kF, 'todos:alta', accG); }
+        // Solidaridad — recortar ayudas a los más vulnerables molesta también al resto (P_SOLID × lo recortado)
+        if (!ing && dPct < 0 && SOLID.has(id)) { const kS = d.par.P_SOLID ?? 1; if (kS) repartir(dPct * kS, 'todos:media', accG); }
         if (ing && deltaTipo(id)) imp(-deltaTipo(id) * anc, d.P[id].grupos, id);
       }
       for (const t of d.tramos) {
@@ -287,7 +312,7 @@
         for (const [p, f] of Object.entries(CAPAS[c.id] || {})) {
           const g = prin.find(x => x.id === p); if (!g) continue;
           const parte = Math.min(1, f * c.personas / g.personas);
-          g.z += c.z * parte;
+          g.z += (G[c.id] && G[c.id].oculta && tope > 0 ? tope * Math.tanh(c.z / tope) : c.z) * parte; // las capas pequeñas de beneficiarios pasan su cambio ya saturado
           g.eur += c.eur * parte; g.rel += c.rel * parte; g.relI += c.relI * parte; g.relG += c.relG * parte;
         }
       }
@@ -307,12 +332,17 @@
       for (const g of prin) g.sat = satDe(g.z);
       const tot = prin.reduce((a, g) => a + g.personas, 0);
       let total = prin.reduce((a, g) => a + g.sat * g.personas, 0) / tot;
+      // Grupo muy enfadado — si un grupo baja de P_PROTESTA_UMBRAL, protestas y huelgas restan al total (P_PROTESTA × lo que baja de ahí, según su peso)
+      const S0 = d.par.P_PROTESTA_UMBRAL ?? 30, kP = d.par.P_PROTESTA ?? 1;
+      const pMax = d.par.P_PROTESTA_MAX ?? 60; // se mide sin saturar: cuanto más se hunde un grupo, más protesta (con tope)
+      const protesta = kP * prin.reduce((a, g) => a + Math.min(pMax, Math.max(0, S0 - (ini + g.z))) * g.personas, 0) / tot;
+      total -= protesta;
       const c = cuentas();
       const umbral = Math.max(d.par.P_LIM_DEF ?? 3, B.def);
       const penal = Math.max(0, (defEco ?? c.def) - umbral) * (d.par.P_PEN_DEFICIT ?? 2);
       total = Math.max(0, Math.min(100, total - penal));
       const jTotal = prin.reduce((a, g) => a + (g.justicia || 0) * g.personas, 0) / tot;
-      return { total, prin, capas, penal, pagoRicos, justicia: jTotal };
+      return { total, prin, capas: capas.filter(c => !G[c.id].oculta), penal, pagoRicos, justicia: jTotal, protesta };
     }
 
     function foto() { return JSON.stringify({ pct: st.pct, pts: st.pts }); }
